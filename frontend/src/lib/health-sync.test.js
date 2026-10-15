@@ -178,7 +178,7 @@ describe('reading weigh-ins back', () => {
     expect(h.calls.map(c => c[0])).toEqual(['requestRead', 'read'])   // the write permissions are not asked for
     expect(reads()[0][1].since).toBeLessThan(Date.now())
     expect(st.S.bodyweight).toEqual([
-      { d: '2026-09-17', w: 80, t: reading('a', 17, 80).time, src: 'hc' },
+      { d: '2026-09-17', w: 80, t: reading('a', 17, 80).time, at: reading('a', 17, 80).time, src: 'hc' },
       { d: '2026-09-18', w: 81, t: 1 },   // typed by hand: kept
     ])
     expect(file().read).toMatchObject({ on: true, error: null, added: 1 })

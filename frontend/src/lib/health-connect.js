@@ -96,7 +96,9 @@ export function healthRecords(S, { nameOf, speedUnit }) {
 // The other direction, also off until turned on: weight another app logged in Health Connect (a
 // smart scale's app, a fitness tracker) becomes an openGym weigh-in. One weigh-in per day, as
 // everywhere else, so a day with several readings takes the last one. Such a weigh-in is marked
-// `src: 'hc'`; one you type yourself never is, and is never replaced by a reading. A reading is
+// `src: 'hc'` and keeps when the reading was taken as `at` — not `t`, which is the save stamp the
+// sync moves to the time of every change (lib/sync-merge.js stampChange). One you type yourself
+// is never marked, and is never replaced by a reading. A reading is
 // taken once (`seen`, by its Health Connect id), so a weigh-in you delete here does not come back
 // on the next read.
 
@@ -134,11 +136,11 @@ export function mergeHealthWeights(bodyweight, readings, { unit = 'kg', seen = {
     const w = roundTenth(unit === 'lb' ? kg * LB_PER_KG : kg)
     const have = out.find(b => b.d === d)
     if (!have) {
-      out.push({ d, w, t: time, src: HC_SOURCE })
+      out.push({ d, w, t: time, at: time, src: HC_SOURCE })
       added++
-    } else if (have.src === HC_SOURCE && time > (Number(have.t) || 0)) {
+    } else if (have.src === HC_SOURCE && time > (Number(have.at) || 0)) {
       // A later reading the same day, over one read before. A day you typed yourself stays yours.
-      Object.assign(have, { w, t: time })
+      Object.assign(have, { w, t: time, at: time })
       updated++
     }
   }

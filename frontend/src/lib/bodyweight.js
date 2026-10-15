@@ -1,7 +1,23 @@
 // Weigh-ins read back week by week (Discord 'Weight'). From one morning to the next, body weight
 // moves with water, salt and the last meal by more than it moves in a month, so the number worth
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
-import { weekKey } from './format.js'
+import { weekKey, isoOf } from './format.js'
+
+/**
+ * Where a weigh-in sits in time, for a chart or a "last 30 days": on its own day `d`, at the time
+ * of day it was taken when that is known. `t` is not that: it is when the entry was last saved,
+ * the stamp the sync keeps the newer copy of a day by, and a weigh-in added to an earlier day, or
+ * read in from Health Connect, is saved after its day — plotted at `t`, a month of readings all
+ * landed on today. So `at` (when a Health Connect reading was taken) or `t` count only when they
+ * fall on `d`; otherwise it is midday of `d`.
+ */
+export function weighInTime(b) {
+  for (const v of [b?.at, b?.t]) {
+    const n = Number(v)
+    if (n > 0 && isoOf(new Date(n)) === b.d) return n
+  }
+  return new Date(b?.d + 'T12:00:00').getTime()
+}
 
 /**
  * The weigh-ins grouped into weeks, newest week first. Each week carries its mean, how many

@@ -100,13 +100,13 @@ describe('mergeHealthWeights', () => {
 
   it('adds a day you did not log, in your unit, marked as read', () => {
     const r = mergeHealthWeights([], [reading('a', 18, 7, 80)], { unit: 'lb', now: NOW })
-    expect(r.bodyweight).toEqual([{ d: '2026-09-18', w: 176.4, t: day(18, 7), src: 'hc' }])
+    expect(r.bodyweight).toEqual([{ d: '2026-09-18', w: 176.4, t: day(18, 7), at: day(18, 7), src: 'hc' }])
     expect(r).toMatchObject({ added: 1, updated: 0, seen: { a: day(18, 7) } })
   })
 
   it('takes the last reading of a day with several', () => {
     const r = mergeHealthWeights([], [reading('late', 18, 21, 80.4), reading('early', 18, 6, 79.8)], { now: NOW })
-    expect(r.bodyweight).toEqual([{ d: '2026-09-18', w: 80.4, t: day(18, 21), src: 'hc' }])
+    expect(r.bodyweight).toEqual([{ d: '2026-09-18', w: 80.4, t: day(18, 21), at: day(18, 21), src: 'hc' }])
   })
 
   it('never replaces a weigh-in you typed yourself', () => {
@@ -117,9 +117,10 @@ describe('mergeHealthWeights', () => {
   })
 
   it('a later reading the same day replaces one read before, an earlier one does not', () => {
-    const read = [{ d: '2026-09-18', w: 80, t: day(18, 7), src: 'hc' }]
+    // `t` as the store leaves it: re-stamped to the time the import was saved (stampChange).
+    const read = [{ d: '2026-09-18', w: 80, t: NOW, at: day(18, 7), src: 'hc' }]
     expect(mergeHealthWeights(read, [reading('b', 18, 20, 79.5)], { now: NOW }).bodyweight)
-      .toEqual([{ d: '2026-09-18', w: 79.5, t: day(18, 20), src: 'hc' }])
+      .toEqual([{ d: '2026-09-18', w: 79.5, t: day(18, 20), at: day(18, 20), src: 'hc' }])
     expect(mergeHealthWeights(read, [reading('c', 18, 5, 81)], { now: NOW }).updated).toBe(0)
   })
 
