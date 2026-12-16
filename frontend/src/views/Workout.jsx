@@ -79,6 +79,7 @@ import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import FocusView from './FocusView.jsx'
+import FollowAlong, { followAlongWas } from './FollowAlong.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -1433,6 +1434,10 @@ function ActiveWorkout() {
   // so I view only what I have yet to do"). This screen's own memory: a reload folds it back.
   // Keyed by index like the units, so a different number of exercises starts over.
   const [openedState, setOpenedState] = useState(() => ({ len: A.entries.length, keys: new Set() }))
+  // Follow-along (views/FollowAlong.jsx): this session on one big screen. A live session only; it
+  // opens again by itself when the app comes back to a session it was open in.
+  const followable = !A.backfill && !editing
+  const [following, setFollowing] = useState(() => followable && followAlongWas(A.id))
   const opened = openedState.len === A.entries.length ? openedState.keys : new Set()
   const finished = u => u.every(idx => A.entries[idx].sets.length > 0 && A.entries[idx].sets.every(s => s.done))
   // A unit you opened stays open when it moves (hold-to-move): remembered by its exercises, not
@@ -2134,6 +2139,7 @@ function ActiveWorkout() {
         { icon: 'plusCircle', label: t('Add exercise'), onClick: addExercise },
         { icon: 'note', label: A.note ? t('Edit session note') : t('Add session note'), onClick: sessionNoteSheet },
         { icon: 'layout', label: t('Layout'), sub: LAYOUT_LABEL[workoutView] || LAYOUT_LABEL.cards, onClick: openLayoutMenu },
+        followable && A.entries.length > 0 && { icon: 'phoneScreen', label: t('Follow-along'), sub: t('Full screen, one set at a time'), onClick: () => setFollowing(true) },
       ] },
       { more: [{ items: [
         !editing && { icon: 'clipboard', label: t('Add routine'), sub: t('Bring another routine into this session'), onClick: addRoutineToSessionSheet },
@@ -3137,6 +3143,8 @@ function ActiveWorkout() {
       </button>
     })()}
     <div className="workout-end-spacer" />
+    {following && followable && <FollowAlong actionsFor={blockProps} onAdvanceUnit={advanceFocusUnit}
+      onFinish={() => finishWorkoutSheet({ onDiscard: discardWorkout })} onClose={() => setFollowing(false)} />}
   </WorkoutScrollAnchor>
 }
 

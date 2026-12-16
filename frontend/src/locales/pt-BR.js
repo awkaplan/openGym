@@ -4,6 +4,11 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "Modo guiado",
+  "Full screen, one set at a time": "Tela cheia, uma série por vez",
+  "Leave Follow-along?": "Sair do modo guiado?",
+  "The workout keeps going on the normal screen.": "O treino continua na tela normal.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

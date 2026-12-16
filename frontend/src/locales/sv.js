@@ -1,5 +1,10 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "Följ med",
+  "Full screen, one set at a time": "Helskärm, ett set i taget",
+  "Leave Follow-along?": "Lämna Följ med?",
+  "The workout keeps going on the normal screen.": "Passet fortsätter på den vanliga skärmen.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

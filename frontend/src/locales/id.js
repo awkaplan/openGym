@@ -1,5 +1,10 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "Mode ikuti",
+  "Full screen, one set at a time": "Layar penuh, satu set setiap kali",
+  "Leave Follow-along?": "Keluar dari mode ikuti?",
+  "The workout keeps going on the normal screen.": "Latihan tetap berjalan di layar biasa.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Dibuat oleh seseorang dari komunitas, bukan pelatih. Berlatihlah sesuai batas kemampuanmu.",
   // --- Home: change today's plan in rotation mode (#1974) ---

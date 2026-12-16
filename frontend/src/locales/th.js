@@ -1,5 +1,10 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "โหมดทำตาม",
+  "Full screen, one set at a time": "เต็มหน้าจอ ทีละเซ็ต",
+  "Leave Follow-along?": "ออกจากโหมดทำตาม?",
+  "The workout keeps going on the normal screen.": "การฝึกยังดำเนินต่อบนหน้าจอปกติ",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---

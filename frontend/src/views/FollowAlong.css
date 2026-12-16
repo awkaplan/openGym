@@ -1,0 +1,56 @@
+/* Follow-along (views/FollowAlong.jsx): black, whatever the theme, so the phone on the rack is one
+   picture and a few big buttons. Sized against the screen's height: the animation takes whatever
+   the name, the line, the counter and the button leave. */
+.fa-screen{position:fixed;inset:0;z-index:95;background:#000;color:#fff;outline:none;
+  display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;
+  padding:calc(var(--sat,0px) + 14px) 20px calc(var(--sab,0px) + 18px);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.fa-bar{flex:none;height:6px;border-radius:3px;background:#1c1c1e;overflow:hidden}
+.fa-bar i{display:block;height:100%;border-radius:3px;background:var(--green,#30d158);transition:width 300ms ease}
+
+.fa-head{flex:none;padding-top:16px}
+.fa-name{margin:0;font-size:clamp(1.75rem,8vw,2.5rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fff;overflow-wrap:anywhere}
+.fa-line{margin:6px 0 0;font-size:clamp(1.05rem,5vw,1.375rem);font-weight:600;color:#8e8e93;font-variant-numeric:tabular-nums}
+.fa-line.is-warmup{color:var(--orange,#ff9f0a)}
+.fa-line.is-side{color:var(--blue,#0a84ff)}
+.fa-line.is-intense{color:var(--red,#ff453a)}
+.fa-line.is-superset{color:var(--purple,#bf5af2)}
+
+.fa-media{flex:1 1 auto;min-height:0;margin:14px -20px 0;display:flex}
+.fa-media .exmedia{flex:1;height:100%;margin:0;border-radius:0}
+.fa-media .exmedia :is(img,video,.exmedia-x){width:100%;height:100%;object-fit:contain}
+
+.fa-count{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px}
+.fa-round{flex:none;width:clamp(76px,24vw,104px);aspect-ratio:1;border-radius:50%;background:#1c1c1e;color:#fff;
+  display:grid;place-items:center;font-size:clamp(2rem,10vw,2.75rem);transition:transform 120ms ease,background 120ms}
+.fa-round:active{transform:scale(.94);background:#2c2c2e}
+.fa-round:disabled{opacity:.35}
+.fa-n{flex:1;min-width:0;text-align:center;font-size:clamp(5rem,28vw,7.5rem);font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.fa-n small{display:block;font-size:1rem;font-weight:600;letter-spacing:0;color:#8e8e93;margin-top:4px}
+
+.fa-clock{flex:none;text-align:center;font-size:clamp(5rem,30vw,8rem);font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;padding-top:14px}
+.fa-clock-set{padding-top:16px}
+.fa-kicker{flex:none;margin:18px 0 -10px;font-size:1rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8e8e93}
+
+.fa-actions{flex:none;display:flex;gap:12px;padding-top:16px}
+.fa-go,.fa-btn{flex:1;min-height:84px;border-radius:24px;font-size:1.75rem;font-weight:800;display:grid;place-items:center;
+  transition:transform 120ms ease,filter 120ms}
+.fa-go:active,.fa-btn:active{transform:scale(.97);filter:brightness(.9)}
+.fa-go{background:var(--green,#30d158);color:#000}
+.fa-go.is-warmup{background:var(--orange,#ff9f0a)}
+.fa-go.is-side{background:var(--blue,#0a84ff);color:#fff}
+.fa-go.is-intense{background:var(--red,#ff453a);color:#fff}
+.fa-go.is-superset{background:var(--purple,#bf5af2);color:#fff}
+.fa-btn{background:#1c1c1e;color:#fff}
+
+.fa-done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.fa-done .icn{font-size:6rem;color:var(--green,#30d158)}
+
+/* A short phone, or one turned sideways despite the lock: keep the counter and the button whole. */
+@media (max-height:620px){
+  .fa-round{width:68px}
+  .fa-n{font-size:4.5rem}
+  .fa-clock{font-size:4.5rem}
+  .fa-go,.fa-btn{min-height:64px;font-size:1.375rem}
+}
+@media (prefers-reduced-motion:reduce){.fa-bar i,.fa-round,.fa-go,.fa-btn{transition:none}}

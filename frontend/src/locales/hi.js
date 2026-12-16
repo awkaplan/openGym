@@ -1,5 +1,10 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "साथ-साथ मोड",
+  "Full screen, one set at a time": "फ़ुल स्क्रीन, एक बार में एक सेट",
+  "Leave Follow-along?": "साथ-साथ मोड छोड़ें?",
+  "The workout keeps going on the normal screen.": "वर्कआउट सामान्य स्क्रीन पर चलता रहेगा।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

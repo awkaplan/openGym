@@ -1,5 +1,10 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "Režim s vedením",
+  "Full screen, one set at a time": "Celá obrazovka, jedna série po druhé",
+  "Leave Follow-along?": "Opustit režim s vedením?",
+  "The workout keeps going on the normal screen.": "Trénink pokračuje na běžné obrazovce.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---

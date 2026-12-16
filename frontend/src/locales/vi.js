@@ -1,5 +1,10 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "Chế độ tập theo",
+  "Full screen, one set at a time": "Toàn màn hình, từng hiệp một",
+  "Leave Follow-along?": "Thoát chế độ tập theo?",
+  "The workout keeps going on the normal screen.": "Buổi tập vẫn tiếp tục trên màn hình thường.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

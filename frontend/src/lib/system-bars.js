@@ -15,7 +15,7 @@ const barsPlugin = () => pluginP || (pluginP = (async () => {
   const platform = Capacitor.getPlatform()
   if (platform === 'android') {
     const icons = registerPlugin('BarIcons')
-    return { setLight: light => icons.setStyle({ light }), setAccent: accent => icons.setAccent({ accent }) }
+    return { setLight: light => icons.setStyle({ light }), setAccent: accent => icons.setAccent({ accent }), setImmersive: on => icons.setImmersive({ on }) }
   }
   if (platform === 'ios' && SystemBars) {
     return { setLight: light => SystemBars.setStyle({ style: light ? 'LIGHT' : 'DARK' }) }
@@ -48,5 +48,17 @@ export async function setSystemAccent(accent) {
     if (p?.setAccent) await p.setAccent(accent)
   } catch {
     // An APK from before setAccent: the handles keep the theme's green.
+  }
+}
+
+// Follow-along (views/FollowAlong.jsx) hides the status and navigation bars while it is open, so the
+// whole screen is the workout; a swipe from the edge shows them for a moment (BarIconsPlugin
+// .setImmersive). Android only. An APK from before it leaves the bars where they are.
+export async function setSystemBarsHidden(hidden) {
+  try {
+    const p = await barsPlugin()
+    if (p?.setImmersive) await p.setImmersive(!!hidden)
+  } catch {
+    // An older APK without setImmersive.
   }
 }

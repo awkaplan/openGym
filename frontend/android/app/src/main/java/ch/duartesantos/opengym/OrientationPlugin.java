@@ -54,4 +54,22 @@ public class OrientationPlugin extends Plugin {
             call.resolve();
         });
     }
+
+    /**
+     * lock() for a while, without saving it: Follow-along (views/FollowAlong.jsx) stands the screen
+     * upright while it is open, then the page calls lock() with the saved choice again.
+     */
+    @PluginMethod
+    public void hold(PluginCall call) {
+        final String mode = call.getString("mode", "auto");
+        final Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            activity.setRequestedOrientation(requested(mode));
+            call.resolve();
+        });
+    }
 }

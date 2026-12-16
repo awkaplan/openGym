@@ -1,5 +1,10 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "מצב מודרך",
+  "Full screen, one set at a time": "מסך מלא, סט אחד בכל פעם",
+  "Leave Follow-along?": "לצאת מהמצב המודרך?",
+  "The workout keeps going on the normal screen.": "האימון ממשיך במסך הרגיל.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "נוצר על ידי מישהו מהקהילה, לא על ידי מאמן. התאמנו בגבולות היכולת שלכם.",
   // --- Home: change today's plan in rotation mode (#1974) ---

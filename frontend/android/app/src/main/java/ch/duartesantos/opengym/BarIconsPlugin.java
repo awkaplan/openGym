@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.os.Build;
 import android.view.Window;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -54,6 +55,32 @@ public class BarIconsPlugin extends Plugin {
         AccentTheme.save(activity, accent);
         activity.runOnUiThread(() -> {
             AccentTheme.apply(activity);
+            call.resolve();
+        });
+    }
+
+    /**
+     * Follow-along (views/FollowAlong.jsx) hides the status and navigation bars while it is open, so
+     * the whole screen is the workout. A swipe in from the edge shows them for a moment, and they
+     * hide again on their own. Every Android version, not only 15: the bars take room everywhere.
+     */
+    @PluginMethod
+    public void setImmersive(PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        final Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            Window window = activity.getWindow();
+            WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+            if (on) {
+                bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                bars.hide(WindowInsetsCompat.Type.systemBars());
+            } else {
+                bars.show(WindowInsetsCompat.Type.systemBars());
+            }
             call.resolve();
         });
     }

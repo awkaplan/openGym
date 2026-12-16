@@ -1,5 +1,10 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Follow-along": "Modo guiado",
+  "Full screen, one set at a time": "Ecrã inteiro, uma série de cada vez",
+  "Leave Follow-along?": "Sair do modo guiado?",
+  "The workout keeps going on the normal screen.": "O treino continua no ecrã normal.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treina dentro dos teus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

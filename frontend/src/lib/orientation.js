@@ -37,6 +37,19 @@ export async function applyOrientation(mode = readOrientation()) {
   }
 }
 
+// Follow-along (views/FollowAlong.jsx) stands the screen upright while it is open, whatever the
+// setting says, and gives the setting back when it closes. hold() is lock() without saving the mode,
+// so the choice in Settings is never overwritten. An APK from before hold() stays as it was.
+export async function holdPortrait() {
+  if (!orientationSupported()) return
+  try {
+    const h = await plugin()
+    if (h) await h.p.hold({ mode: 'portrait' })
+  } catch { /* an older APK: the saved setting stays in charge */ }
+}
+
+export const releasePortrait = () => applyOrientation(readOrientation())
+
 export function setOrientation(mode, storage = globalThis.localStorage) {
   if (!ORIENTATIONS.includes(mode)) mode = 'auto'
   try {
