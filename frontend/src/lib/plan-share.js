@@ -11,6 +11,8 @@
 import { cleanCircuit } from './circuit.js'
 import { normalizeTempo } from './tempo.js'
 import { cleanRepHold } from './rep-hold.ts'
+import { effortTargetOf, effortTargetFields, effortTargetLabel } from './effort-target.ts'
+import { effortOf } from './history/effort.ts'
 import { warmupModeOf, ownRowsOf } from './warmup-ramp.js'
 import { routineNoteOf } from './routine-note.ts'
 import { EXIDX, canonicalExId, isBodyweightEq, isCustomEx } from './exercises.ts'
@@ -26,7 +28,7 @@ import { dbLoadOf } from './dumbbells.ts'
 import { MAX_TRIPLE_SETS, tmAtFor } from './progression.ts'
 import { sequenceOf, REST } from './rotation.js'
 import { loopIds } from './queue.ts'
-import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
+import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount, fmtNum } from './format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { convertStep, convertWeight } from './units.js'
 import { exUnitPin, withExUnit, viewTarget, exUnitOf } from './ex-unit.js'
@@ -135,6 +137,8 @@ function cleanEx(e, unit) {
     if (e.speed != null) o.speed = e.speed
     if (hasIncline(e)) o.incline = clampIncline(e.incline)
     if (hasLevel(e)) o.level = clampLevel(e.level)
+    // A weighted vest or a ruck (lib/carried-load.ts), converted with the plan's unit like any load.
+    if (e.weight > 0) o.weight = e.weight
   } else if (mode === 'time') {
     // Written out even though 'reps' is the fallback for a non-cardio id: a plan file that
     // dropped the mode would turn a 45-second plank into a 45-rep one at the other end.
@@ -221,6 +225,8 @@ function cleanEx(e, unit) {
   if (mode === 'reps' && normalizeTempo(e.tempo)) o.tempo = normalizeTempo(e.tempo)
   // Hold each rep (lib/rep-hold.ts) too: a rehab plan without its holds is a different plan.
   if (mode === 'reps' && cleanRepHold(e.repHold)) o.repHold = cleanRepHold(e.repHold)
+  // How hard the sets should feel (lib/effort-target.ts), stored as RPE so either scale reads it.
+  Object.assign(o, effortTargetExport(e, mode))
   const warm = cleanWarmupSets(e.warmupSets)
   if (warm) o.warmupSets = warm
   // The warm-up choice and a block of your own (lib/warmup-ramp.js) travel with the routine: the
@@ -232,6 +238,14 @@ function cleanEx(e, unit) {
   const intens = cleanIntensifier(e.intensifier)
   if (intens) o.intensifier = intens
   return o
+}
+
+/** The effort target a reps slot carries, as plan-file fields ({} for none). */
+function effortTargetExport(e, mode) {
+  const target = mode === 'reps' ? effortTargetOf(e) : null
+  if (!target) return {}
+  const f = effortTargetFields(target)
+  return f.rpeMax ? f : { rpeMin: f.rpeMin }
 }
 
 /** Clamped the same way buildSets clamps it on the way out — the stepper showed a hand-edited
@@ -279,7 +293,8 @@ function cleanIntensifier(x) {
     return { type, count: Math.max(1, Math.round(Number(x.count)) || 1), pct: Math.max(5, Math.round(Number(x.pct)) || 20), ...(x.on === 'last' ? { on: 'last' } : {}) }
   }
   if (type === 'restpause') {
-    return { type, totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 1), restSec: Math.max(5, Math.round(Number(x.restSec)) || 15) }
+    // `on: 'last'`: the last set goes on in bursts, the others stay straight; left out, one long set.
+    return { type, totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 1), restSec: Math.max(5, Math.round(Number(x.restSec)) || 15), ...(x.on === 'last' ? { on: 'last' } : {}) }
   }
   if (type === 'cluster') {
     return { type, size: Math.min(50, Math.max(1, Math.round(Number(x.size)) || 3)), restSec: Math.max(5, Math.round(Number(x.restSec)) || 20) }
@@ -429,9 +444,9 @@ export function parsePlan(raw, destinationUnit = 'kg') {
       const inc = Number(e.inc)   // a string step passed "> 0" and then reached the weight sums as one
       const engine = { ...cleanFailureSets(e, modeOf(e)), ...cleanTmFields(e, modeOf(e), sourceUnit || destination) }
       const { tm: _tm, tmU: _tmU, tmInc: _tmInc, accPct: _accPct, intSets: _intSets, intReps: _intReps, intPct: _intPct, intWins: _intWins, backoffPct: _backoffPct, backoffReps: _backoffReps, failureSets: _failureSets, ...e2 } = e
-      const { warmupSets, warmup: _warmup, warmupRows: _warmupRows, intensifier, restSec, restOff: _restOff, warmupRestSec, warmupRestOff: _warmOff, sideRestSec: _sideRest, sideRestOff: _sideOff, subs: _subs, subCfg: _subCfg, nextRestSec: _nextRestSec, nextRestOff: _nextRestOff, pyramid: _pyramid, pyramidRest: _pyramidRest, pyramidWeight: _pyramidWeight, sgName: _sgName, sgRest: _sgRest, sgGap: _sgGap, sgCircuit: _sgCircuit, incline: _incline, level: _level, tempo: _tempo, repHold: _repHold, inc: _inc, ...passthrough } = e2
+      const { warmupSets, warmup: _warmup, warmupRows: _warmupRows, intensifier, restSec, restOff: _restOff, warmupRestSec, warmupRestOff: _warmOff, sideRestSec: _sideRest, sideRestOff: _sideOff, subs: _subs, subCfg: _subCfg, nextRestSec: _nextRestSec, nextRestOff: _nextRestOff, pyramid: _pyramid, pyramidRest: _pyramidRest, pyramidWeight: _pyramidWeight, sgName: _sgName, sgRest: _sgRest, sgGap: _sgGap, sgCircuit: _sgCircuit, incline: _incline, level: _level, tempo: _tempo, repHold: _repHold, inc: _inc, rpeMin: _rpeMin, rpeMax: _rpeMax, ...passthrough } = e2
       if (!known.has(passthrough.id)) passthrough.id = canonicalExId(passthrough.id)
-      return convertedExercise({ ...passthrough, ...engine, ...cleanNextRest(e), ...(pyramid.length ? { pyramid } : {}), ...(pyramidRest.length ? { pyramidRest } : {}), ...(pyramidWeight.length ? { pyramidWeight } : {}), ...(warm ? { warmupSets: warm } : {}), ...warmChoice, ...(intens ? { intensifier: intens } : {}), ...(rest ? { restSec: rest } : restOff ? { restOff: true } : {}), ...(warmOff ? { warmupRestOff: true } : warmRest ? { warmupRestSec: warmRest } : {}), ...(sideOff ? { sideRestOff: true } : sideRest ? { sideRestSec: sideRest } : {}), ...(subs.length ? { subs } : {}), ...(sgName ? { sgName } : {}), ...(sgRest ? { sgRest } : {}), ...(sgGap ? { sgGap } : {}), ...(sgCircuit ? { sgCircuit } : {}), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...(Number.isFinite(inc) && inc > 0 ? { inc } : {}), ...(normalizeTempo(_tempo) ? { tempo: normalizeTempo(_tempo) } : {}), ...(modeOf(e) === 'reps' && cleanRepHold(_repHold) ? { repHold: cleanRepHold(_repHold) } : {}) }, sourceUnit || destination, destination)
+      return convertedExercise({ ...passthrough, ...engine, ...cleanNextRest(e), ...(pyramid.length ? { pyramid } : {}), ...(pyramidRest.length ? { pyramidRest } : {}), ...(pyramidWeight.length ? { pyramidWeight } : {}), ...(warm ? { warmupSets: warm } : {}), ...warmChoice, ...(intens ? { intensifier: intens } : {}), ...(rest ? { restSec: rest } : restOff ? { restOff: true } : {}), ...(warmOff ? { warmupRestOff: true } : warmRest ? { warmupRestSec: warmRest } : {}), ...(sideOff ? { sideRestOff: true } : sideRest ? { sideRestSec: sideRest } : {}), ...(subs.length ? { subs } : {}), ...(sgName ? { sgName } : {}), ...(sgRest ? { sgRest } : {}), ...(sgGap ? { sgGap } : {}), ...(sgCircuit ? { sgCircuit } : {}), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...(Number.isFinite(inc) && inc > 0 ? { inc } : {}), ...(normalizeTempo(_tempo) ? { tempo: normalizeTempo(_tempo) } : {}), ...(modeOf(e) === 'reps' && cleanRepHold(_repHold) ? { repHold: cleanRepHold(_repHold) } : {}), ...effortTargetExport(e, modeOf(e)) }, sourceUnit || destination, destination)
     })
   }))
   // Exercise units (#657): only kg or lb, and only for exercises the plan still holds.
@@ -553,15 +568,17 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
 // As parts: the sets line, then what comes on top of it, each printed on a line of its own so the
 // sets line never wraps in the middle of "4 × 12 · 35 kg".
 // `at`: where a training-max rule stands and its TM (progression.ts tmAtFor), as on the routine row.
-function schemeParts(e, unit, speedUnit, at) {
+// `scale`: the effort scale the profile logs (history/effort.ts), for the exercise's target.
+function schemeParts(e, unit, speedUnit, at, scale = 'rir') {
   const sets = e.sets || 1
   const mode = modeOf(e)
   if (mode === 'cardio') {
-    const body = `${e.min || 20} min @ ${fmtSpeed(e.speed || 8, speedUnit)}`
+    const body = `${e.min || 20} min @ ${fmtSpeed(e.speed || 8, speedUnit)}` + (e.weight > 0 ? ` · +${fmtNum(e.weight)} ${unit}` : '')
     return [sets > 1 ? `${sets} × ${body}` : body]
   }
   const line = exLine({ ...e, reps: e.reps ?? 10 }, unit, speedUnit, at)
-  const extras = [intensifierLine(e.intensifier), backoffLine(e), failureLine(e)].filter(Boolean)
+  const effort = mode === 'reps' ? effortTargetLabel(e, scale) : ''
+  const extras = [intensifierLine(e.intensifier), backoffLine(e), failureLine(e), effort && t('Aim for {0}', effort)].filter(Boolean)
   return [line, ...extras]
 }
 // Top set, then % back-off (lib/backoff.js), named on paper: the rows otherwise read as straight sets.
@@ -636,7 +653,7 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
     + `<div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
-    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}${boxes}</div></div>`
+    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined, state ? effortOf(state) : undefined))}${boxes}</div></div>`
 }
 
 // A routine as a run of blocks that each stay whole on a page: one per exercise, one per superset.
@@ -740,7 +757,7 @@ function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
     + (pic ? `<div class="gc-pic"><img src="${esc(pic)}" alt="" width="180" height="180"></div>` : '')
     + `<div class="gc-txt"><div class="gc-top"><span class="ex-num">${n}</span><div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div></div>`
     + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
-    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined))}</div>`
+    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit, state ? tmAtFor(state, stored) : undefined, state ? effortOf(state) : undefined))}</div>`
     + rest
     + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
     + boxes

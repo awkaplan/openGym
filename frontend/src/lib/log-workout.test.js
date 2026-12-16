@@ -398,9 +398,15 @@ describe('cardio (#942): minutes at a speed, as a cardio set finished on the pho
     const r = build(profile(), { date: TODAY, exercises: [{ exercise: 'treadmill', sets: [{ minutes: 30, distance: 5 }, { minutes: 10 }] }] })
     expect(r.workout.entries[0].sets).toEqual([{ min: 30, speed: 10, km: 5, done: true }, { min: 10, speed: 0, done: true }])
   })
+  it('"45 min walk with a 20 lb vest": the vest on the row, in the profile\'s unit, out of volume (lib/carried-load.ts)', () => {
+    const r = build(profile(), { date: TODAY, unit: 'lb', exercises: [{ exercise: 'treadmill', sets: [{ minutes: 45, speed: 5.5, weight: 20 }] }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.workout.entries[0].sets).toEqual([{ min: 45, speed: 5.5, w: 9.1, done: true }])
+    expect(r.workout.vol).toBe(0)
+  })
   it('refuses what a cardio set is not, and minutes on a lift', () => {
     const p = (sets, ex = 'treadmill') => build(profile(), { date: TODAY, exercises: [{ exercise: ex, sets }] }).problems?.[0]?.problem || ''
-    expect(p([{ minutes: 20, weight: 10 }])).toMatch(/not weight/)
+    expect(p([{ minutes: 20, weight: 500 }])).toMatch(/load carried/)
     expect(p([{ minutes: 20, reps: 10 }])).toMatch(/not reps/)
     expect(p([{ minutes: 2.5 }])).toMatch(/whole minutes/)
     expect(p([{ minutes: 20, speed: 8, distance: 3 }])).toMatch(/not both/)
@@ -476,5 +482,147 @@ describe('the user\'s own exercises (#1595, #1596)', () => {
     const S = profile({ customEx: [{ ...custom, n: 'Frob row' }] })
     const r = createCustomExercise(S, { name: 'Frobnicator', body_part: 'back' })
     expect(r.problems[0].candidates[0]).toEqual({ id: custom.id, name: 'Frob row' })
+  })
+})
+
+describe('logged as a routine\'s own session (routineId), as one started from it and finished', () => {
+  const push = { id: 'rp', name: 'Push Day', ex: [
+    { id: '0025', sets: 3, reps: 5, weight: 60, mode: 'reps', sg: 's1' },
+    { id: '0426', sets: 3, reps: 10, weight: 20, mode: 'reps', sg: 's1' },
+    { id: '0043', sets: 3, reps: 5, weight: 100, mode: 'reps' },
+  ] }
+  const rehab = { id: 'rr', name: 'Rehab', excludeFromProgression: true, ex: [{ id: '0294', sets: 2, reps: 15, weight: 5, mode: 'reps' }] }
+  const S0 = () => profile({ routines: [push, rehab] })
+  const did = (over = {}) => ({
+    date: TODAY, routineId: 'rp',
+    exercises: [
+      { exercise: '0025', sets: [{ reps: 5, weight: 60 }, { reps: 5, weight: 60 }, { reps: 4, weight: 60 }] },
+      { exercise: 'dumbbell curl', sets: [{ reps: 12, weight: 12 }] },
+    ],
+    ...over,
+  })
+
+  it('carries the routine as the app stores it: routineIds, routineId, rid, the slot target and planned, the name', async () => {
+    const { plannedOf } = await import('./progression.ts')
+    const r = build(S0(), did())
+    expect(r.problems).toBeUndefined()
+    const w = r.workout
+    expect(w.routineIds).toEqual(['rp'])
+    expect(w.routineId).toBe('rp')
+    expect(w.name).toBe('Push Day')
+    // Bench took its slot: the plan beside the prescription, the routine's rid. Its superset partner
+    // was not done, so the lone tag goes (cleanupSg), as Finish leaves it.
+    const bench = w.entries[0]
+    expect(bench).toMatchObject({ id: '0025', rid: 'rp', planned: plannedOf(push.ex[0]) })
+    expect(bench.target).toMatchObject({ id: '0025', sets: 3, reps: 5, weight: 60 })
+    expect(bench.sg).toBeUndefined()
+    expect(bench.sets).toEqual([{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }, { w: 60, r: 4, done: true }])
+    // The curl is not in the routine: added beside it, with the routine's rid like an add mid-session.
+    const curl = w.entries[1]
+    expect(curl).toMatchObject({ id: '0294', rid: 'rp' })
+    expect(curl.planned).toBeTruthy()
+    expect(r.resolved.map(x => x.slot)).toEqual(['routine', 'added'])
+    // The squat nobody did is not in it, as Finish drops an exercise with no set done.
+    expect(w.entries.map(e => e.id)).toEqual(['0025', '0294'])
+    expect(w.vol).toBe(workoutVolume(w))
+  })
+
+  it('both partners of a superset done keep the superset', () => {
+    const r = build(S0(), did({ exercises: [
+      { exercise: '0025', sets: [{ reps: 5, weight: 60 }] },
+      { exercise: '0426', sets: [{ reps: 10, weight: 20 }] },
+    ] }))
+    expect(r.workout.entries.map(e => e.sg)).toEqual(['s1', 's1'])
+  })
+
+  it('reads back as the routine\'s own: its last session, the coach week ticked off', async () => {
+    const { lastEntryFor, entryRoutineId } = await import('./history.ts')
+    const { queueDone } = await import('./queue.ts')
+    const S = S0()
+    S.queue = { ids: ['rp', 'rr'], since: NOW - 3 * 86400000 }
+    expect(queueDone(S, TODAY)).toEqual([])
+    const r = build(S, did())
+    expect(appendLoggedWorkout(S, r, { now: NOW }).added).toBe(true)
+    const w = S.workouts[0]
+    expect(entryRoutineId(w, w.entries[0])).toBe('rp')
+    expect(lastEntryFor(S, '0025', 'rp')).toMatchObject({ d: TODAY, rid: 'rp' })
+    expect(queueDone(S, TODAY)).toEqual(['rp'])
+    // Freestyle, the same sets tick nothing off.
+    const F = S0()
+    F.queue = { ids: ['rp', 'rr'], since: NOW - 3 * 86400000 }
+    appendLoggedWorkout(F, build(F, did({ routineId: undefined })), { now: NOW })
+    expect(queueDone(F, TODAY)).toEqual([])
+  })
+
+  it('a routine kept out of progression keeps its session out too', () => {
+    const r = build(S0(), { date: TODAY, routineId: 'rr', exercises: [{ exercise: '0294', sets: [{ reps: 15, weight: 5 }] }] })
+    expect(r.workout.entries[0].noProg).toBe(true)
+    expect(r.workout.excludeFromProgression).toBe(true)
+  })
+
+  it('an unknown routine is a question with the routines to pick from, never a guess', () => {
+    const r = build(S0(), did({ routineId: 'push' }))
+    expect(r.workout).toBeUndefined()
+    expect(r.problems[0]).toMatchObject({ field: 'routine_id' })
+    expect(r.problems[0].candidates).toEqual([{ id: 'rp', name: 'Push Day' }])
+    const none = build(S0(), did({ routineId: 'zzz' }))
+    expect(none.problems[0].candidates.map(c => c.id)).toEqual(['rp', 'rr'])
+  })
+
+  it('a slot logged another way than the routine has it is a problem, not a mismatched target', () => {
+    const r = build(S0(), did({ exercises: [{ exercise: '0025', sets: [{ seconds: 30 }] }] }))
+    expect(r.problems[0]).toMatchObject({ field: 'exercises[0].sets' })
+    expect(r.problems[0].problem).toMatch(/reps/)
+  })
+
+  it('a routine session gets a different id from the same sets freestyle, and the freestyle id did not move', () => {
+    const free = build(S0(), did({ routineId: undefined }))
+    const own = build(S0(), did())
+    expect(free.workout.id).not.toBe(own.workout.id)
+    expect(free.workout.routineIds).toEqual([])
+  })
+})
+
+describe('per-side sets: left and right as the app logs a unilateral exercise', () => {
+  it('a rep set is one row with its two sides, the target per side, the volume both sides', async () => {
+    const { isSideSet } = await import('./workout-model.ts')
+    const r = build(profile(), { date: TODAY, exercises: [{ exercise: 'dumbbell lunge', sets: [
+      { weight: 10, left: { reps: 10 }, right: { reps: 9 } },
+      { left: { reps: 8, weight: 12 }, right: { reps: 8, weight: 10 }, rir: 1 },
+    ] }] })
+    expect(r.problems).toBeUndefined()
+    const e = r.workout.entries[0]
+    expect(e.target.side).toBe(true)
+    expect(e.sets.every(isSideSet)).toBe(true)
+    expect(e.sets[0]).toMatchObject({ r: 19, w: 10, done: true, sides: { L: { w: 10, r: 10, done: true }, R: { w: 10, r: 9, done: true } } })
+    expect(e.sets[1]).toMatchObject({ r: 16, w: 12, rir: 1, sides: { L: { w: 12, r: 8, rir: 1 }, R: { w: 10, r: 8, rir: 1 } } })
+    expect(r.workout.vol).toBe(workoutVolume(r.workout))
+    expect(r.workout.vol).toBe(10 * 19 + 12 * 8 + 10 * 8)
+  })
+
+  it('a hold is one row per side, as buildSets lays a per-side hold out', () => {
+    const r = build(profile(), { date: TODAY, exercises: [{ exercise: 'side plank', sets: [{ left: { seconds: 30 }, right: { seconds: 25 } }] }] })
+    expect(r.problems).toBeUndefined()
+    const e = r.workout.entries[0]
+    expect(e.target).toMatchObject({ mode: 'time', side: true })
+    expect(e.sets).toEqual([{ sec: 30, w: 0, done: true, side: 'L' }, { sec: 25, w: 0, done: true, side: 'R' }])
+  })
+
+  it('half a pair, or reps on the set beside the sides, is a problem', () => {
+    const half = build(profile(), { date: TODAY, exercises: [{ exercise: 'dumbbell lunge', sets: [{ left: { reps: 10 }, right: { reps: 10 } }, { reps: 10 }] }] })
+    expect(half.problems[0].field).toBe('exercises[0].sets')
+    const both = build(profile(), { date: TODAY, exercises: [{ exercise: 'dumbbell lunge', sets: [{ reps: 20, left: { reps: 10 }, right: { reps: 10 } }] }] })
+    expect(both.problems[0].problem).toMatch(/each side/)
+    const zero = build(profile(), { date: TODAY, exercises: [{ exercise: 'dumbbell lunge', sets: [{ left: { reps: 10 }, right: { reps: 0 } }] }] })
+    expect(zero.problems[0].field).toBe('exercises[0].sets[0].right')
+  })
+
+  it('a routine slot per side takes per-side sets, and refuses totals', () => {
+    const lunge = build(profile(), { date: TODAY, exercises: [{ exercise: 'dumbbell lunge', sets: [{ reps: 1 }] }] }).workout.entries[0].id
+    const S = profile({ routines: [{ id: 'rl', name: 'Legs', ex: [{ id: lunge, sets: 2, reps: 20, weight: 10, mode: 'reps', side: true }] }] })
+    const ok = build(S, { date: TODAY, routineId: 'rl', exercises: [{ exercise: lunge, sets: [{ weight: 10, left: { reps: 10 }, right: { reps: 10 } }] }] })
+    expect(ok.workout.entries[0]).toMatchObject({ rid: 'rl', target: { side: true } })
+    const totals = build(S, { date: TODAY, routineId: 'rl', exercises: [{ exercise: lunge, sets: [{ reps: 20, weight: 10 }] }] })
+    expect(totals.problems[0].problem).toMatch(/per side/)
   })
 })

@@ -6183,4 +6183,13 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  "Aim for {0}": "เป้าหมาย {0}",
+  "Carrying {0}": "แบกน้ำหนัก {0}",
+  "Nothing carried": "ไม่มีน้ำหนักเพิ่ม",
+  "One long set": "เซ็ตยาวเซ็ตเดียว",
+  "Target effort": "ความหนักเป้าหมาย",
+  "Vest or pack": "เสื้อถ่วงน้ำหนักหรือเป้",
+  "Vest or pack ({0})": "เสื้อถ่วงน้ำหนักหรือเป้ ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "น้ำหนักที่คุณแบกระหว่างนี้ เช่น เสื้อถ่วงน้ำหนัก ระบบจะบันทึกไว้กับเซ็ตและไม่นับรวมในปริมาณงาน",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "เซ็ตสุดท้ายของคุณจะเป็นเซ็ตเรสต์-พอส: หลังจำนวนครั้งของเซ็ตนั้น ทำอีก {0} ครั้งแบ่งเป็นชุดสั้น ๆ พัก {1} วินาทีก่อนแต่ละชุด เซ็ตอื่นยังเหมือนเดิม",
 }

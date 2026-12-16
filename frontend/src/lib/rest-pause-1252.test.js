@@ -55,3 +55,44 @@ describe('rest-pause read back', () => {
     expect(readSession({ id: LIFT, target: cfg(), sets: old }).ok).toBe(true)
   })
 })
+
+// "Set 3 is a rest-pause set: after the base set, rest 15-20 s and add reps": `on: 'last'` keeps
+// every set the plan builds and turns only the last one into its own activation set plus bursts.
+describe('rest-pause on the last set only', () => {
+  const last = (extra = {}) => cfg({ intensifier: { type: 'restpause', totalReps: 4, restSec: 15, on: 'last' }, ...extra })
+  it('keeps the sets, and only the last goes on in bursts', () => {
+    const rows = built(last())
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toEqual({ w: 60, r: 8, done: false })
+    expect(rows[1]).toEqual({ w: 60, r: 8, done: false })
+    expect(rows[2]).toMatchObject({ w: 60, r: 12, type: 'restpause', act: true })
+    expect(rows[2].clusters.map(c => c.r).reduce((a, b) => a + b, 0)).toBe(4)
+    expect(setLabel(LIFT, rows[2], last())).toContain('60×8+')
+  })
+  it('the last set keeps its own weight and reps (a ramp, a pyramid), and warm-ups stay in front', () => {
+    const rows = applyIntensifierPlan([{ w: 30, r: 5, done: false, phase: 'warmup' }, { w: 60, r: 10, done: false }, { w: 65, r: 8, done: false }], last())
+    expect(rows.map(r => (isWarmupRow(r) ? 'warm' : r.type || 'straight'))).toEqual(['warm', 'straight', 'restpause'])
+    expect(rows[2]).toMatchObject({ w: 65, r: 12, act: true })
+  })
+  it('per side: the last row splits its bursts across both limbs', () => {
+    const rows = applyIntensifierPlan([makeSideSet({ w: 20, r: 8 }), makeSideSet({ w: 20, r: 8 })], last({ side: true }))
+    expect(rows[0].type).toBeUndefined()
+    expect(rows[1].sides.L).toMatchObject({ r: 4 + 2, act: true })
+    expect(rows[1].sides.R).toMatchObject({ r: 4 + 2, act: true })
+  })
+  it('is read by the sets themselves: bursts on top do not make a short last set a hit', () => {
+    const rows = built(last()).map(r => ({ ...r, done: true }))
+    expect(readSession({ id: LIFT, target: last(), sets: rows }).ok).toBe(true)
+    // The last set's own reps came up short (6 of 8), the bursts made the total look fine.
+    const short = rows.map((r, i) => (i === 2 ? { ...r, r: 6 + 4 } : r))
+    const read = readSession({ id: LIFT, target: last(), sets: short })
+    expect(read.ok).toBe(false)
+    expect(read.reps).toEqual([8, 8, 6])
+  })
+  it('linear progression adds weight off three good sets, as a straight exercise would', () => {
+    const entry = { id: LIFT, target: last(), sets: built(last()).map(r => ({ ...r, done: true })) }
+    const S = { unit: 'kg', workouts: [{ d: '2026-11-01', entries: [entry] }] }
+    const p = nextPrescription(S, { ...last(), prog: 'linear' })
+    expect(p).toMatchObject({ kind: 'up', weight: 62.5 })
+  })
+})

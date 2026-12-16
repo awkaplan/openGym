@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+  "Aim for {0}": "लक्ष्य: {0}",
+  "Carrying {0}": "अतिरिक्त भार {0}",
+  "Nothing carried": "कोई अतिरिक्त भार नहीं",
+  "One long set": "एक लंबा सेट",
+  "Target effort": "लक्ष्य मेहनत",
+  "Vest or pack": "वेस्ट या बैग",
+  "Vest or pack ({0})": "वेस्ट या बैग ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "इस दौरान आप जो उठाकर चलते हैं, जैसे वज़न वाली वेस्ट। यह सेट के साथ दर्ज होता है और वॉल्यूम में नहीं गिना जाता।",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "आपका आख़िरी सेट रेस्ट-पॉज़ सेट बन जाता है: उसके रेप्स के बाद छोटे बर्स्ट में बंटे {0} और, हर एक से पहले {1} सेकंड आराम। बाकी सेट सामान्य रहते हैं।",
 }

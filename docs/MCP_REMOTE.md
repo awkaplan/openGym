@@ -129,13 +129,18 @@ preview writes with `dry_run`, save after the user agrees.
 | list_favourites | Workouts or Plans: See (the exercises you starred) |
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
-| log_workout | Workouts: Change directly |
-| create_routine, update_routine, delete_routine, create_exercise | Plans: Change directly |
+| log_workout, update_workout, delete_workout | Workouts: Change directly |
+| create_routine, update_routine, delete_routine, create_exercise, plan_day | Plans: Change directly |
 | log_bodyweight | Body weight: Change directly |
 
-`update_routine` with `expected_revision` and `delete_routine` (which needs it, and
-`confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved
-comes back as a conflict to read again, never a retry against data nobody looked at.
+`update_routine` and `update_workout` with `expected_revision`, and `delete_routine` and
+`delete_workout` (which need it, and `confirm: true`), write over exactly the revision the user saw,
+or not at all: a profile that moved comes back as a conflict to read again, never a retry against
+data nobody looked at. `delete_workout` with `dry_run: true` answers with that revision.
+
+`log_workout` with `routine_id` reads the routine, so the token also needs Plans at See for it; when
+the session completes a rotation pass the app runs, or uses a coach's target for the day, saving it
+changes the plan too, which needs Plans at Change directly.
 
 An exercise the library lacks becomes one of your own through `create_exercise`, or through
 `create_custom` on a routine's exercise: no session is logged to make it. Both are part of the

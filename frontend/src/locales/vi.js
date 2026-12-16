@@ -6138,4 +6138,13 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  "Aim for {0}": "Mục tiêu {0}",
+  "Carrying {0}": "Mang thêm {0}",
+  "Nothing carried": "Không mang thêm tạ",
+  "One long set": "Một hiệp dài",
+  "Target effort": "Mức gắng sức mục tiêu",
+  "Vest or pack": "Áo tạ hoặc ba lô",
+  "Vest or pack ({0})": "Áo tạ hoặc ba lô ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Thứ bạn mang theo trong lúc tập, như áo tạ. Được ghi kèm hiệp và không tính vào tổng khối lượng.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Hiệp cuối của bạn thành hiệp rest-pause: sau số rep của nó, thêm {0} rep chia thành các đợt ngắn, nghỉ {1} giây trước mỗi đợt. Các hiệp khác giữ nguyên.",
 };

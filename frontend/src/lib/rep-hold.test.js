@@ -138,7 +138,11 @@ describe('written by the MCP routine tools (routine-write)', () => {
   const S = () => ({ unit: 'kg', routines: [{ id: 'r1', name: 'Rehab', ex: [{ id: BRIDGE, mode: 'reps', sets: 3, reps: 10, repHold: 5 }] }], week: {} })
   it('hold_sec sets it, 0 takes it away, and leaving it out keeps it', () => {
     expect(createRoutine(S(), { name: 'New', exercises: [{ exercise: BRIDGE, sets: 3, reps: 10, hold_sec: 6 }] }).routine.ex[0].repHold).toBe(6)
-    expect(updateRoutine(S(), 'r1', { exercises: [{ exercise: BRIDGE, hold_sec: 0 }] }).routine.ex[0]).not.toHaveProperty('repHold')
+    // Taken away as 0, not by deleting the key: the server puts a missing repHold back for an
+    // unstamped writer (api/sync-stamps.js keepKeys), and cleanRepHold reads 0 as none.
+    const cleared = updateRoutine(S(), 'r1', { exercises: [{ exercise: BRIDGE, hold_sec: 0 }] }).routine.ex[0]
+    expect(cleared.repHold).toBe(0)
+    expect(cleanRepHold(cleared.repHold)).toBeFalsy()
     expect(updateRoutine(S(), 'r1', { exercises: [{ exercise: BRIDGE, reps: 12 }] }).routine.ex[0].repHold).toBe(5)
   })
   it('refuses a hold on a timed exercise or out of range', () => {

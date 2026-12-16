@@ -6137,4 +6137,13 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  "Aim for {0}": "Target: {0}",
+  "Carrying {0}": "Membawa {0}",
+  "Nothing carried": "Tanpa beban bawaan",
+  "One long set": "Satu set panjang",
+  "Target effort": "Target usaha",
+  "Vest or pack": "Rompi atau ransel",
+  "Vest or pack ({0})": "Rompi atau ransel ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Beban yang kamu bawa selama latihan ini, seperti rompi pemberat. Dicatat bersama set dan tidak dihitung dalam volume.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Set terakhirmu jadi set rest-pause: setelah repetisinya, {0} lagi dibagi menjadi rangkaian pendek, istirahat {1} detik sebelum tiap rangkaian. Set lainnya tetap biasa.",
 };

@@ -72,7 +72,7 @@ export interface ExerciseCfg {
   restMin?: number
   /** Triple progression's per-set aims a session was built with. */
   rowReps?: unknown
-  /** A planned intensifier: a drop set (count drops of pct%, on 'last' set only), rest-pause (totalReps of bursts) or clusters (mini-sets of size), restSec between. */
+  /** A planned intensifier: a drop set (count drops of pct%, on 'last' set only), rest-pause (totalReps of bursts, as one long set or on the 'last' set only) or clusters (mini-sets of size), restSec between. */
   intensifier?: { type?: string; count?: number; pct?: number; on?: string; size?: number; restSec?: number; totalReps?: number; [key: string]: unknown } | null
   backoffStep?: unknown
   /** The undulating day a session was (0 medium, 1 heavy, 2 light). */

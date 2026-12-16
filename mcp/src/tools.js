@@ -36,6 +36,8 @@ import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
 import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
+import { normalizeTempo } from '../../frontend/src/lib/tempo.js'
+import { effortTargetOf } from '../../frontend/src/lib/effort-target.ts'
 import { favIds } from '../../frontend/src/lib/favourites.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
 import { t } from './i18n.js'
@@ -48,7 +50,7 @@ import { t } from './i18n.js'
 // through the same local-noon construction the handlers use and insist it comes back unchanged;
 // as a zod refine that is a -32602 at the SDK boundary instead of a confident wrong answer.
 const localIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-const todayIso = () => localIso(new Date())
+export const todayIso = () => localIso(new Date())
 export const isoDate = () => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, t('date_format')).refine(
   v => { const d = new Date(v + 'T12:00:00'); return !Number.isNaN(d.getTime()) && localIso(d) === v },
   { message: t('invalid_date') }
@@ -306,6 +308,14 @@ export const getRoutine = {
           rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
           // Hold each rep (lib/rep-hold.ts): seconds every rep is held, rep exercises only.
           hold_sec: mode === 'reps' && cleanRepHold(cfg.repHold) ? cleanRepHold(cfg.repHold) : undefined,
+          // Lifting tempo (lib/tempo.js), "3-1-1-0": lowering, pause, lift, pause.
+          tempo: mode === 'reps' ? normalizeTempo(cfg.tempo) || undefined : undefined,
+          // How hard the work sets should feel (lib/effort-target.ts), in both scales: RIR is 10 - RPE.
+          ...effortTargetOut(mode === 'reps' ? effortTargetOf(cfg) : null),
+          // A drop-set, rest-pause or cluster set (the editor's Set type), in create_routine's words.
+          intensifier: mode === 'reps' ? intensifierOut(cfg.intensifier) : undefined,
+          // The exercise's own note (cues, a link), shown with it in the workout.
+          note: typeof cfg.note === 'string' && cfg.note.trim() ? cfg.note : undefined,
           warmups: warmupsOf(S, cfg, mode),
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
@@ -318,13 +328,29 @@ export const getRoutine = {
   }
 }
 
+const range = (lo, hi) => (hi > lo ? [lo, hi] : lo)
+function effortTargetOut(target) {
+  if (!target) return {}
+  return { target_rpe: range(target.rpeMin, target.rpeMax), target_rir: range(10 - target.rpeMax, 10 - target.rpeMin) }
+}
+function intensifierOut(x) {
+  if (x?.type === 'dropset') return { type: 'dropset', on: x.on === 'last' ? 'last' : 'every', drops: x.count || 1, percent: x.pct || 20 }
+  if (x?.type === 'restpause') return { type: 'restpause', on: x.on === 'last' ? 'last' : 'one_set', extra_reps: x.totalReps || 0, rest_sec: x.restSec || 15 }
+  if (x?.type === 'cluster') return { type: 'cluster', mini_set_reps: x.size || 3, rest_sec: x.restSec || 20 }
+  return undefined
+}
+
 /** get_week_plan — what's scheduled each weekday + today, and the coach week when one is running. */
+export const WEEK_PLAN_MAX_DAYS = 42
 const DAY_NAMES = t('weekday_names')
 export const getWeekPlan = {
   name: 'get_week_plan',
   description: t('tool_get_week_plan'),
-  schema: {},
-  handler: () => {
+  schema: {
+    from: isoDate().optional().describe(t('arg_week_from')),
+    days: z.number().int().min(1).max(WEEK_PLAN_MAX_DAYS).optional().describe(t('arg_week_days', { max: WEEK_PLAN_MAX_DAYS }))
+  },
+  handler: ({ from, days: span } = {}) => {
     const S = getState()
     if (!S) return noState()
     const today = new Date()
@@ -350,8 +376,10 @@ export const getWeekPlan = {
       if (ids.length && queueNext(S, iso, isoToday) === ids[0]) return 'coach'
       return ids.length ? 'weekday' : 'rest'
     }
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i, 12)
+    // The window `days` covers: seven days from today unless asked for another start or length.
+    const [fy, fm, fd] = (from || isoToday).split('-').map(Number)
+    const days = Array.from({ length: span || 7 }, (_, i) => {
+      const d = new Date(fy, fm - 1, fd + i, 12)
       const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
       const ids = effectiveRoutineIds(S, iso, isoToday)
       return { date: iso, weekday: d.getDay(), weekday_name: DAY_NAMES[d.getDay()], routine_ids: ids, routine_names: ids.map(nameOf), planned_by: plannedBy(iso, ids) }
@@ -398,12 +426,14 @@ export const listWorkouts = {
   schema: {
     from: isoDate().optional().describe(t('arg_from_workouts')),
     to: isoDate().optional().describe(t('arg_to')),
-    limit: z.number().int().min(1).max(200).optional().describe(t('arg_workout_limit'))
+    limit: z.number().int().min(1).max(200).optional().describe(t('arg_workout_limit')),
+    offset: z.number().int().min(0).optional().describe(t('arg_workout_offset'))
   },
-  handler: ({ from, to, limit }) => {
+  handler: ({ from, to, limit, offset }) => {
     const S = getState()
     if (!S) return noState()
     const lim = Math.min(Math.max(limit || 25, 1), 200)
+    const off = Math.max(0, Math.floor(offset || 0))
     // `to` is documented as defaulting to today, and had no default at all. A row dated in the
     // future — another device with a wrong clock — was listed first as the most recent session.
     const hi = to || todayIso()
@@ -413,9 +443,11 @@ export const listWorkouts = {
       if (w.d > hi) return false
       return true
     })
-    const filtered = matching.slice(0, lim)
+    const filtered = matching.slice(off, off + lim)
+    const more = off + filtered.length < matching.length
     return withCustomsIndexed(S, () => ({
       unit: S.unit || 'kg',
+      revision: typeof S._rev === 'number' ? S._rev : null,
       // total_count is all-time and predates the filter — kept as it is, since callers read it
       // that way. matching_count is how many are in the from/to range, and truncated says the
       // limit cut the list: without them "how many sessions did I do in March" was unanswerable,
@@ -424,6 +456,10 @@ export const listWorkouts = {
       matching_count: matching.length,
       returned_count: filtered.length,
       truncated: filtered.length < matching.length,
+      // Paging through the range: the next page starts at next_offset (null on the last one).
+      offset: off,
+      has_more: more,
+      next_offset: more ? off + filtered.length : null,
       workouts: filtered.map(w => ({
         // The only thing that identifies a session uniquely. Two workouts on one day is
         // ordinary — a lifting session and an evening run — and without an id here the second
@@ -501,6 +537,8 @@ export const getWorkout = {
       }
       return {
         id: w.id || null,
+        // The profile's revision, for update_workout / delete_workout's expected_revision.
+        revision: typeof S._rev === 'number' ? S._rev : null,
         date: w.d,
         routine_id: w.routineId || null,
         routine_name: w.name || null,

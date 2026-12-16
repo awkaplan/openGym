@@ -119,7 +119,8 @@ export function workoutRows(S, { from = null, to = null } = {}) {
         let setNote = setNoteOf(s)
         tagNow = setTagCell(s)
         if (cardio(s)) {
-          push([no, type, '', '', unit, '', '', '', distanceKm(s), n(Math.round((Number(s.min) || 0) * 60)), s.incline != null ? n(s.incline) : '', hasLevel(s) ? n(s.level) : ''], setNote)
+          // A weighted vest or a ruck (lib/carried-load.ts) in the weight column.
+          push([no, type, '', s.w > 0 ? n(s.w) : '', unit, '', '', '', distanceKm(s), n(Math.round((Number(s.min) || 0) * 60)), s.incline != null ? n(s.incline) : '', hasLevel(s) ? n(s.level) : ''], setNote)
           continue
         }
         const effort = x => [x.rpe != null ? n(x.rpe) : '', x.rir != null ? n(x.rir) : '']

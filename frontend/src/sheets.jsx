@@ -2,6 +2,7 @@ import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
 import { normalizeTempo, repSec } from './lib/tempo.js'
+import { effortTargetOf, effortTargetLabel, EFFORT_TARGET_PRESETS } from './lib/effort-target.ts'
 import { cleanRepHold, REP_HOLD_MAX } from './lib/rep-hold.ts'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
@@ -102,6 +103,7 @@ import { loadHealth, healthCaps } from './lib/health-sync.js'
 import { vitalsReadable } from './lib/health-caps.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
+import { cleanCarried, carriedMax } from './lib/carried-load.ts'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd, deviceZone } from './lib/finish-workout.ts'
@@ -2675,7 +2677,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
 const intensifierToSave = x => (x.type === 'dropset'
   ? (({ on, ...rest }) => ({ ...rest, count: Math.max(1, Math.round(x.count) || 0), pct: Math.max(5, Number(x.pct) || 0), ...(on === 'last' ? { on: 'last' } : {}) }))(x)
   : x.type === 'restpause'
-    ? { ...x, totalReps: Math.max(1, Math.round(x.totalReps) || 0), restSec: Math.max(5, Number(x.restSec) || 0) }
+    ? (({ on, ...rest }) => ({ ...rest, totalReps: Math.max(1, Math.round(x.totalReps) || 0), restSec: Math.max(5, Number(x.restSec) || 0), ...(on === 'last' ? { on: 'last' } : {}) }))(x)
     : x.type === 'cluster'
       ? { ...x, size: Math.max(1, Math.round(x.size) || 0), restSec: Math.max(5, Number(x.restSec) || 0) }
       : x)
@@ -2980,7 +2982,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // The treadmill's grade, only when it has one, so a flat slot keeps the shape it had.
     const incline = clampIncline(c.incline)
     const level = clampLevel(c.level)
-    if (cardio) saveAs({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
+    // A weighted vest or a ruck (lib/carried-load.ts), only when there is one.
+    const carried = cleanCarried(c.weight, st.unit)
+    if (cardio) saveAs({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...(carried > 0 ? { weight: carried } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
     else if (mode === 'distance') saveAs({ sets, mode: 'distance', m: Math.max(1, Math.round(c.m) || 20), weight: Math.max(0, c.weight || 0), ...flags, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
     else if (mode === 'time') saveAs({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
     else {
@@ -2999,6 +3003,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const out = { sets, mode: 'reps', reps, weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withSubs, ...(planBands.length ? { bands: planBands } : {}) }
       const tempo = normalizeTempo(c.tempo)
       if (tempo) out.tempo = tempo
+      // How hard the work sets should feel (lib/effort-target.ts), as RPE: written only when set.
+      const effort = effortTargetOf(c)
+      if (effort) { out.rpeMin = effort.rpeMin; if (effort.rpeMax > effort.rpeMin) out.rpeMax = effort.rpeMax }
       // Hold each rep (lib/rep-hold.ts): written only when set.
       const repHold = cleanRepHold(c.repHold)
       if (repHold) out.repHold = repHold
@@ -3079,6 +3086,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         {/* The resistance level it starts at on a bike, a rower or a cross trainer. */}
         {(levelFits(ex) || c.level > 0) && <Stepper label={t('Level')} value={c.level || 0} step={1} decimal={false} max={LEVEL_MAX}
           onChange={v => setC(x => ({ ...x, level: clampLevel(v) }))} />}
+        {/* A weighted vest or a ruck (lib/carried-load.ts): on a walk, a hike, the stairs. A bike or
+            a rower has its level instead, unless one was planned already. */}
+        {(!levelFits(ex) || c.weight > 0) && <Stepper label={t('Vest or pack ({0})', st.unit)} value={c.weight || 0} step={st.unit === 'lb' ? 5 : 2.5} max={carriedMax(st.unit)}
+          onChange={v => setC(x => ({ ...x, weight: cleanCarried(v, st.unit) }))} />}
       </> : mode === 'distance' ? <>
         {/* A carry or a sled (Reddit, #1011): metres per set, and the load. */}
         <Stepper label={t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
@@ -3093,7 +3104,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       </> : <>
         {/* Rest-pause trains as one work set (the activation set and its bursts, #1252), so
             "Sets" has nothing left to mean and only invites a mismatch. */}
-        {c.intensifier?.type !== 'restpause' && !pyramid && !cycleSets &&
+        {!(c.intensifier?.type === 'restpause' && c.intensifier.on !== 'last') && !pyramid && !cycleSets &&
           <Stepper label={triple ? t('Sets from') : t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />}
         {!ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
@@ -3150,7 +3161,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       <div className="small dim" style={{ marginTop: 8 }}>{t('A set left at 0 rest uses the exercise’s rest.')}</div>
       {!bw && <div className="small dim" style={{ marginTop: 4 }}>{t('A set left at 0 weight starts from that set’s weight last time.')}</div>}
     </div>}
-    {c.intensifier?.type === 'restpause' && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
+    {c.intensifier?.type === 'restpause' && c.intensifier.on !== 'last' && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
       {t('Rest-pause is one long set, so "Sets" isn’t used here. Want warm-ups first? Add them below.')}
     </div>}
     {/* Planned warm-ups: the session used to start at the work weight and you added every
@@ -3356,6 +3367,23 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         subtitle={normalizeTempo(c.tempo) ? t('{0} s per rep, a guide in the workout counts it for you.', repSec(c.tempo)) : t('Like 3-1-1-0: three seconds down, one at the bottom, one up.')}
         value={normalizeTempo(c.tempo) || t('None')} accessory="chevron"
         onClick={() => tempoSheet({ value: normalizeTempo(c.tempo), onDone: v => setC(x => ({ ...x, tempo: v || undefined })) })} />}
+      {/* How hard the work sets should feel, "~2 RIR" (lib/effort-target.ts): shown in the scale
+          the profile logs, stored as RPE so switching RIR and RPE in Settings keeps its meaning. */}
+      {mode === 'reps' && (() => {
+        const scale = effortOf(st)
+        const cur = effortTargetOf(c)
+        const key = x => `${x.rpeMin}-${x.rpeMax}`
+        const presets = EFFORT_TARGET_PRESETS.map(([rpeMin, rpeMax]) => ({ rpeMin, rpeMax }))
+        // A target set elsewhere (an assistant, a shared plan) that is no preset is offered as it is.
+        const all = cur && !presets.some(p => key(p) === key(cur)) ? [cur, ...presets] : presets
+        return <SelectRow icon="gauge" iconTint="var(--acc)" title={t('Target effort')} sheetTitle={t('Target effort')}
+          value={cur ? key(cur) : ''}
+          onChange={v => setC(x => {
+            const hit = all.find(p => key(p) === v)
+            return { ...x, rpeMin: hit ? hit.rpeMin : undefined, rpeMax: hit && hit.rpeMax > hit.rpeMin ? hit.rpeMax : undefined }
+          })}
+          options={[{ value: '', label: t('None') }, ...all.map(p => ({ value: key(p), label: effortTargetLabel(p, scale) }))]} />
+      })()}
     </div>}
     {/* Hold each rep (lib/rep-hold.ts, rehab feedback): seconds every rep stops in the position
         before going back to rest. 0 is off and writes nothing, so a slot without keeps its shape. */}
@@ -3428,7 +3456,14 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
             onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, pct: v } }))} />
         </div>
       </>}
-      {c.intensifier?.type === 'restpause' && <div className="row cfgrow" style={{ marginBottom: 8 }}>
+      {c.intensifier?.type === 'restpause' && <>
+        {/* The calendar way, "set 3 is a rest-pause set": the sets above stay, the last one goes on
+            in bursts. One long set is how rest-pause always planned here (#1252). */}
+        <Segmented className="seg-drops" value={c.intensifier.on === 'last' ? 'last' : 'one'}
+          onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, on: v === 'last' ? 'last' : undefined } }))}
+          options={[{ value: 'one', label: t('One long set') }, { value: 'last', label: t('Last set only') }]} />
+      </>}
+      {c.intensifier?.type === 'restpause' && <div className="row cfgrow" style={{ marginBottom: 8, marginTop: 8 }}>
         <Stepper label={t('Rest-pause reps')} value={c.intensifier.totalReps} step={1} min={1} decimal={false}
           onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, totalReps: v } }))} />
         <Stepper label={t('Rest (s)')} value={c.intensifier.restSec} step={5} min={5} decimal={false}
@@ -3447,7 +3482,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
             : t('Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.', c.intensifier.count, c.intensifier.pct)
           : c.intensifier.type === 'cluster'
             ? t('Every set becomes a cluster: {0} reps in mini-sets of {1}, {2}s to breathe between them, same weight throughout. Heavy work with fewer ugly last reps.', c.reps || 0, c.intensifier.size, c.intensifier.restSec)
-          : t('One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.', c.reps || 0, c.intensifier.totalReps, c.intensifier.restSec)}
+          : c.intensifier.on === 'last'
+            ? t('Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.', c.intensifier.totalReps, c.intensifier.restSec)
+            : t('One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.', c.reps || 0, c.intensifier.totalReps, c.intensifier.restSec)}
       </div>}
     </>}
     {/* What a dumbbell weight means, for this routine's slot (cfg.dbLoad). Picking what the

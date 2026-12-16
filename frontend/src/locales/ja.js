@@ -6104,4 +6104,13 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+  "Aim for {0}": "目標 {0}",
+  "Carrying {0}": "加重 {0}",
+  "Nothing carried": "加重なし",
+  "One long set": "長い1セット",
+  "Target effort": "目標のきつさ",
+  "Vest or pack": "ベストまたはザック",
+  "Vest or pack ({0})": "ベストまたはザック（{0}）",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "ウエイトベストなど、この運動中に身につける重さです。セットに記録され、総負荷量には含まれません。",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "最後のセットがレストポーズになります。そのセットの回数のあと、残り{0}回を短いバーストに分け、各バーストの前に{1}秒休憩します。ほかのセットは通常どおりです。",
 }

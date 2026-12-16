@@ -11,11 +11,12 @@
    logged workout. */
 import crypto from 'node:crypto'
 import { z } from 'zod'
-import { getRoutine, withCustomsIndexed } from './tools.js'
+import { getRoutine, withCustomsIndexed, todayIso } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
-import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS, TM_LIMITS } from '../../frontend/src/lib/routine-write.ts'
+import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, planDay, weekdayIds, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS, TM_LIMITS, PLAN_DAY_AHEAD, TARGET_RIR_MAX, INTENSIFIER_LIMITS } from '../../frontend/src/lib/routine-write.ts'
+import { MAX_PYRAMID_SETS } from '../../frontend/src/lib/pyramid.js'
 import { ROUTINE_POLICIES } from '../../frontend/src/lib/progression.ts'
 import { TM_DEFAULTS } from '../../frontend/src/lib/training-max.ts'
 import { BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from '../../frontend/src/lib/backoff.js'
@@ -55,7 +56,7 @@ export async function writePlan({ change, exact = null, dryRun = false, env, fet
     if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data on the server yet: open openGym and sign in on a device once, then try again')
     const rev = got.body.rev ?? 0
     if (exact != null && rev !== exact) {
-      return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.` }
+      return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read what you were changing again (get_routine, get_workout or get_week_plan), show the user what it is now, and ask before trying again.` }
     }
     const S = structuredClone(doc)
     const out = change(S)
@@ -70,7 +71,7 @@ export async function writePlan({ change, exact = null, dryRun = false, env, fet
       return { saved: true, ...shown, revision: put.body?.rev ?? null }
     }
     if (exact != null) {
-      return { saved: false, conflict: true, revision: put.body?.rev ?? null, message: 'Another device saved in between. Nothing was saved: read the routine again and ask the user before trying again.' }
+      return { saved: false, conflict: true, revision: put.body?.rev ?? null, message: 'Another device saved in between. Nothing was saved: read what you were changing again and ask the user before trying again.' }
     }
     if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number') throw fail('EAPI', 'the openGym server answered 409 without the current profile; nothing was saved')
     got = { status: 200, body: { state: put.body.state, rev: put.body.rev, wid: put.body.wid } }
@@ -101,6 +102,22 @@ const warmupRowSchema = z.looseObject({
 const warmupsSchema = z.union([z.array(warmupRowSchema).max(WARMUP_LIMITS.maxRows), z.enum(['auto', 'none'])])
   .describe(`Warm-up sets before the work sets, lightest first, at most ${WARMUP_LIMITS.maxRows}, each with reps and exactly one of percent, weight or bar. Saved as percents of the work weight, as the app's "Keep these warm-ups" does, so they climb with progression. "auto": the app's generated ramp. "none" or []: no warm-ups. Omit to keep what the slot has. Rep exercises only.`)
 
+// One effort value, a [low, high] range, or [] to take the target away.
+const effortValue = (lo, hi) => z.number().min(lo).max(hi)
+const effortSchema = (lo, hi) => z.union([effortValue(lo, hi), z.array(effortValue(lo, hi)).max(2)])
+const intensifierSchema = z.union([
+  z.literal('none'),
+  z.looseObject({
+    type: z.enum(['dropset', 'restpause', 'cluster', 'none']).describe('dropset, restpause or cluster; none takes it away.'),
+    on: z.enum(['last', 'every', 'one_set']).optional().describe('Which sets. dropset: "every" (the default) or "last". restpause: "one_set" (the default, the whole exercise is one long rest-pause set) or "last" (the planned sets stay straight and the last one goes on in bursts, "set 3 rest-pause"). Not for cluster.'),
+    drops: z.number().int().min(INTENSIFIER_LIMITS.drops[0]).max(INTENSIFIER_LIMITS.drops[1]).optional().describe('dropset: drops after the set, with no rest (default 1).'),
+    percent: z.number().int().min(INTENSIFIER_LIMITS.percent[0]).max(INTENSIFIER_LIMITS.percent[1]).optional().describe('dropset: how much lighter each drop is, percent (default 20).'),
+    extra_reps: z.number().int().min(1).max(ROUTINE_LIMITS.maxReps).optional().describe('restpause: the reps wanted past the set\'s own, split into short bursts (default the set\'s reps).'),
+    mini_set_reps: z.number().int().min(1).max(50).optional().describe('cluster: reps in each mini-set (default about a third of the reps).'),
+    rest_sec: z.number().int().min(INTENSIFIER_LIMITS.restSec[0]).max(INTENSIFIER_LIMITS.restSec[1]).optional().describe('restpause: rest before each burst (default 15). cluster: rest between mini-sets (default 20).'),
+  }),
+]).describe('A drop-set, rest-pause or cluster set, as the app\'s Set type plans it, e.g. {type: "restpause", on: "last", extra_reps: 6, rest_sec: 15}. Numbers left out keep what the slot has. Rep exercises without pyramid sets; "none" takes it away.')
+
 const exerciseSchema = z.looseObject({
   exercise: z.string().min(1).max(120).describe('Exercise name as the user said it ("barbell squat"), or an exercise id from search_exercises or an earlier answer (an id never matches the wrong exercise).'),
   create_custom: z.boolean().optional().describe(`Make this the user's own exercise when the library has nothing matching, as log_workout does (named with its first ${CUSTOM_NAME_MAX} characters). Only after the user confirms the name; listed under new_custom_exercises. Not for cardio: make that with create_exercise first.`),
@@ -125,14 +142,21 @@ const exerciseSchema = z.looseObject({
   minutes: z.number().int().min(1).max(360).optional().describe('Cardio target duration in whole minutes. Only for cardio-mode slots; distance-mode slots are rejected. A note does not set this numeric target.'),
   speed: z.number().positive().optional().describe('Positive cardio target speed in speed_unit, or the profile speed unit when omitted. Omit to keep the existing/default speed. For cardio-mode slots only; distance-mode slots are rejected.'),
   incline: z.number().min(0).max(40).optional().describe('Cardio incline in percent (0–40), only on incline-capable cardio such as treadmill/walking in cardio mode. Distance-mode slots are rejected; 0 clears an existing incline.'),
-  weight: z.number().min(0).optional().describe('Planned load in `unit`; omit or 0 to start from what the user lifted last time. Not on an exercise loaded with bands (use bands).'),
+  weight: z.number().min(0).optional().describe('Planned load in `unit`; omit or 0 to start from what the user lifted last time. Not on an exercise loaded with bands (use bands). On cardio it is the load carried through it, a weighted vest or a pack (0 for none): {exercise: "walking", minutes: 45, weight: 10}.'),
   side: z.boolean().optional().describe('Per side (lunges, one-arm rows, side planks). For reps, `reps` stays the TOTAL of both sides, as the app logs it: 3 × 16 per side is 8 each side, and an odd total is rounded up to even. For a hold, the whole hold is done once per side. false switches it off. One-limb exercises start per side already.'),
   bodyweight: z.boolean().optional().describe('Done with the body as the load (no weight asked per set). true sets the weight to 0 unless you pass `weight` too, which is then the load added (a dip belt). Omit to keep what the library says.'),
   increment: z.number().positive().optional().describe('This exercise\'s own progression step: the weight added each time it moves up, in `unit` (e.g. 2.5), or seconds for a hold. Omit for the default step.'),
   warmups: warmupsSchema.optional(),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
   hold_sec: z.number().int().min(0).max(REP_HOLD_MAX).optional().describe(`Hold each rep: seconds every rep stops in the position before going back to rest (1 to ${REP_HOLD_MAX}), as rehab plans write "3 × 10, hold 5 s". Rep exercises only. 0 takes it away; omitted, update_routine keeps what the slot has.`),
-  note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
+  tempo: z.string().max(20).optional().describe('Lifting tempo, lowering-pause-lift-pause in seconds, each 0 to 9 or X for explosive: "3-1-1-0", or "3-0-1-0" for "3-second lowering". The workout shows it and can count it out. Rep exercises only; "" takes it away.'),
+  pyramid: z.array(z.union([z.number().int().min(1).max(ROUTINE_LIMITS.maxReps), z.literal('max')])).max(MAX_PYRAMID_SETS).optional().describe(`One rep target per work set, in order, when sets differ: [12, 10, 8], or "max" for as many reps as possible (at most ${MAX_PYRAMID_SETS} sets). It sets sets and reps, so give it instead of them; [] goes back to sets × reps. As in the app's pyramid sets, the exercise is then not progressed automatically. Per side: each target is the total of both sides.`),
+  pyramid_weight: z.array(z.number().min(0)).max(MAX_PYRAMID_SETS).optional().describe('Each work set\'s own load in `unit`, one per pyramid target, e.g. "40 for set 1, then 35, 35" is pyramid [12, 15, 15] with pyramid_weight [40, 35, 35]. 0 for a set starts it from what that set lifted last time. Not on a bodyweight exercise. [] takes them away.'),
+  pyramid_rest_sec: z.array(z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec)).max(MAX_PYRAMID_SETS).optional().describe('The rest after each work set, seconds, one per pyramid target; 0 uses the exercise\'s rest_sec. "150 s before set 3" is [0, 150, 0]. [] takes them away.'),
+  target_rir: effortSchema(0, TARGET_RIR_MAX).optional().describe(`How hard the work sets should feel, in reps in reserve (0 is failure, at most ${TARGET_RIR_MAX}, half steps): 2 for "~2 RIR", or a range [1, 3] for "1 to 3 in reserve". The workout shows it in the scale the user logs. Rep exercises only; [] takes it away. Not with target_rpe.`),
+  target_rpe: effortSchema(6, 10).optional().describe('The same target as RPE (6 to 10, half steps): 8, or a range [7, 9]. Rep exercises only; [] takes it away. Not with target_rir.'),
+  intensifier: intensifierSchema.optional(),
+  note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe(`A note shown with this exercise in the workout (at most ${ROUTINE_LIMITS.maxNote} characters): cues, how to load it, a demo link, when to roll back. Give targets the fields above can hold (rest, tempo, holds, per-set reps and loads) in those fields rather than here.`),
 })
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
 // The length is judged on the tidied name (routine-write.ts), which answers with a problem to
@@ -150,6 +174,7 @@ export const createRoutineTool = {
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. For cardio, set numeric targets on that exercise, for example {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent on incline-capable cardio. A note is text only and does not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
     'Rep ranges and progression: `policy` on the routine or an exercise ("double"), and `reps_min` with `reps` for the range, e.g. {exercise: "bench press", reps_min: 8, reps: 12}, and `increment` for its own weight step. `side: true` plans it per side, with `reps` the total of both sides (8 each side is reps 16); `bodyweight: true` for a bodyweight exercise, where `weight` is the load added. Supersets: the same `superset` label on exercises next to each other. Band exercises: `bands` by the profile\'s band names, never a weight.',
     'Warm-ups: `warmups` on an exercise, e.g. [{bar: true, reps: 10}, {percent: 50, reps: 5}, {percent: 75, reps: 3}], or "auto" / "none".',
+    'Tempo: `tempo` ("3-0-1-0" for a three-second lowering). Sets that differ: `pyramid` (reps per set) with `pyramid_weight` (load per set) and `pyramid_rest_sec` (rest after each set), e.g. {exercise: "hammer curl", pyramid: [12, 15, 15], pyramid_weight: [40, 35, 35]}; such an exercise is not progressed automatically. Effort: `target_rir` (2, or [1, 3]) or `target_rpe`. Drop-sets, rest-pause and clusters: `intensifier`, e.g. {type: "restpause", on: "last", extra_reps: 6} for "set 3 rest-pause". An exercise `note` holds up to 2000 characters for cues and links.',
     'An exercise the user confirms is not in the library is made as their own with create_custom (and body_part when the name does not say); the answer lists it under new_custom_exercises. A name close to one library exercise is planned as that one, so check the names in the answer.',
     '`folder` files it under that folder in Plan: when the user keeps related routines in a folder (a programme, a training block), put the new one there too, and ask when it is not clear which.',
     'Training max rules, per exercise: {exercise: "squat", policy: "wendler", training_max: 140} runs 5/3/1 (5s, 3s, 5/3/1 with the last set as many reps as possible, then a deload week); policy "accumulation" with reps_min and reps builds reps at a share of the training max, then a few heavy intensification sessions. Top set and back-off: back_off_percent (and back_off_reps). sets_to_failure: "last", "all" or set numbers.',
@@ -179,7 +204,7 @@ export const updateRoutineTool = {
   description: [
     'Change a routine: rename it, replace its exercise list, append exercises, move it to another folder, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. For cardio, set numeric targets on the exercise itself, e.g. {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent when supported. Notes are text only and do not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
-    'Each exercise takes the same reps_min, policy, training_max (and the other training-max numbers), back_off_percent, back_off_reps, sets_to_failure, superset, bands, side, bodyweight, increment, hold_sec, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
+    'Each exercise takes the same reps_min, policy, training_max (and the other training-max numbers), back_off_percent, back_off_reps, sets_to_failure, superset, bands, side, bodyweight, increment, hold_sec, tempo, pyramid, pyramid_weight, pyramid_rest_sec, target_rir, target_rpe, intensifier, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
     '`folder` moves it to that folder (an existing one from list_routines, or a new name) and "" takes it out of its folder; omit it to leave it where it is.',
     '`note` replaces the routine\'s own note and "" clears it; omit it to leave the note as it is.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
@@ -261,4 +286,39 @@ export const createExerciseTool = {
   }),
 }
 
-export const ROUTINE_TOOLS = [createRoutineTool, updateRoutineTool, deleteRoutineTool, createExerciseTool]
+// What a date holds, with the routines' names, for plan_day's answer.
+const dayView = (S, v) => {
+  if (!v) return { follows: 'weekly_plan' }
+  if (v.rest) return { rest: true }
+  const name = id => (S.routines || []).find(r => r && r.id === id)?.name ?? null
+  return { routine_ids: v.routine_ids, routine_names: v.routine_ids.map(name) }
+}
+
+export const planDayTool = {
+  name: 'plan_day',
+  description: [
+    'Plan one date in the user\'s openGym plan, as tapping a day in the app\'s Plan does: the routines to train that day (several are trained as one session, in the order given), a rest day, or back to the weekly plan. It syncs to their devices; get_week_plan reads it back as "override".',
+    'For a plan that runs by date rather than by weekday (a calendar, an A/B rotation, a session moved to Friday), create the routines first, then plan each date. A date can be today or up to a year ahead; a session already done is logged with log_workout, not planned.',
+    'routine_ids from list_routines; [] puts the date back on the weekly plan, and so does naming just the routines its weekday already has. rest: true makes it a rest day. The answer has `before` and `after` for that date.',
+    'Call with dry_run: true first when you interpreted anything. Pass expected_revision (from list_routines or get_routine) to save only over the plan the user saw.',
+  ].join(' '),
+  schema: {
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD').describe(`The date to plan, YYYY-MM-DD: today or up to ${PLAN_DAY_AHEAD} days ahead.`),
+    routine_ids: z.array(z.string().min(1).max(80)).max(20).optional().describe('The routines for that date, in order. [] for the weekly plan again. Not with rest.'),
+    rest: z.literal(true).optional().describe('Make the date a rest day. Not with routine_ids.'),
+    expected_revision: z.number().int().min(0).optional(),
+    dry_run: z.boolean().optional(),
+  },
+  handler: async (p, { env = process.env, fetchImpl, today = todayIso() } = {}) => writePlan({
+    env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
+    change: S => { const r = planDay(S, p, today); return r.problems ? r : { ...r, what: `plan for ${r.date}` } },
+    view: (S, out) => ({
+      date: out.date,
+      before: dayView(S, out.before),
+      after: dayView(S, out.after),
+      weekly_plan: dayView(S, { routine_ids: weekdayIds(S, out.date) }),
+    }),
+  }),
+}
+
+export const ROUTINE_TOOLS = [createRoutineTool, updateRoutineTool, deleteRoutineTool, createExerciseTool, planDayTool]

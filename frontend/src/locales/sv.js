@@ -6219,4 +6219,13 @@ export default {
   "Hold each rep (s)": "Håll varje rep (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
+  "Aim for {0}": "Sikta på {0}",
+  "Carrying {0}": "Bär {0}",
+  "Nothing carried": "Ingen extra vikt",
+  "One long set": "Ett långt set",
+  "Target effort": "Målansträngning",
+  "Vest or pack": "Väst eller ryggsäck",
+  "Vest or pack ({0})": "Väst eller ryggsäck ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Det du bär under passet, till exempel en viktväst. Det noteras med setet och räknas inte in i volymen.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Ditt sista set blir ett rest-pause-set: efter dess reps {0} till uppdelade i korta burstar med {1} s vila före varje. De andra seten är som vanligt.",
 }

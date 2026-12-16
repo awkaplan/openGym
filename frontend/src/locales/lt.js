@@ -6168,4 +6168,13 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
+  "Aim for {0}": "Tikslas: {0}",
+  "Carrying {0}": "Nešama {0}",
+  "Nothing carried": "Be papildomo svorio",
+  "One long set": "Viena ilga serija",
+  "Target effort": "Tikslinės pastangos",
+  "Vest or pack": "Liemenė ar kuprinė",
+  "Vest or pack ({0})": "Liemenė ar kuprinė ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Ką nešiesi šios veiklos metu, pavyzdžiui, svorių liemenę. Tai pažymima prie serijos ir neįskaičiuojama į tūrį.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Tavo paskutinė serija tampa „rest-pause“ serija: po jos pakartojimų dar {0} papildomų trumpomis serijomis, prieš kiekvieną ilsintis {1} s. Kitos serijos lieka įprastos.",
 }

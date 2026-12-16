@@ -6227,4 +6227,13 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  "Aim for {0}": "الهدف: {0}",
+  "Carrying {0}": "حمل إضافي {0}",
+  "Nothing carried": "بلا حمل إضافي",
+  "One long set": "مجموعة واحدة طويلة",
+  "Target effort": "الجهد المستهدف",
+  "Vest or pack": "سترة أو حقيبة ظهر",
+  "Vest or pack ({0})": "سترة أو حقيبة ظهر ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "ما تحمله أثناء هذا التمرين، مثل سترة الأوزان. يُسجَّل مع المجموعة ولا يُحسب في حجم التدريب.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "تصبح مجموعتك الأخيرة مجموعة ريست بوز: بعد تكراراتها، {0} تكرارات إضافية موزعة على دفعات قصيرة، مع {1} ثانية راحة قبل كل دفعة. تبقى المجموعات الأخرى عادية.",
 }

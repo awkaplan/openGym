@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  "Aim for {0}": "목표 {0}",
+  "Carrying {0}": "추가 무게 {0}",
+  "Nothing carried": "추가 무게 없음",
+  "One long set": "긴 한 세트",
+  "Target effort": "목표 강도",
+  "Vest or pack": "조끼 또는 배낭",
+  "Vest or pack ({0})": "조끼 또는 배낭 ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "이 운동 중에 지니는 무게예요. 예: 웨이트 조끼. 세트와 함께 기록되고 볼륨에는 포함되지 않아요.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "마지막 세트가 레스트포즈 세트가 됩니다: 그 세트의 반복 후, 짧은 버스트로 나눠 {0}회를 더 하며 매번 전에 {1}초씩 쉽니다. 나머지 세트는 그대로예요.",
 }

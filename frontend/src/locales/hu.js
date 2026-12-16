@@ -6175,4 +6175,13 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  "Aim for {0}": "Cél: {0}",
+  "Carrying {0}": "Plusz teher: {0}",
+  "Nothing carried": "Nincs plusz teher",
+  "One long set": "Egy hosszú sorozat",
+  "Target effort": "Célzott megerőltetés",
+  "Vest or pack": "Mellény vagy hátizsák",
+  "Vest or pack ({0})": "Mellény vagy hátizsák ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Amit közben viszel, például súlymellény. A sorozatnál rögzítjük, és nem számít bele a volumenbe.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Az utolsó sorozatod rest-pause sorozat lesz: az ismétlései után további {0} rövid burstökre bontva, mindegyik előtt {1} mp pihenővel. A többi sorozat marad a régi.",
 }

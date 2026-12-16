@@ -6079,4 +6079,13 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  "Aim for {0}": "Tavoite: {0}",
+  "Carrying {0}": "Lisäkuorma {0}",
+  "Nothing carried": "Ei lisäkuormaa",
+  "One long set": "Yksi pitkä sarja",
+  "Target effort": "Tavoiterasitus",
+  "Vest or pack": "Liivi tai reppu",
+  "Vest or pack ({0})": "Liivi tai reppu ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Mitä kannat suorituksen aikana, esimerkiksi painoliivi. Se merkitään sarjaan, eikä sitä lasketa volyymiin.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Viimeisestä sarjastasi tulee rest-pause-sarja: sen toistojen jälkeen {0} lisää lyhyinä osina, joista jokaista ennen {1} s tauko. Muut sarjat pysyvät tavallisina.",
 }

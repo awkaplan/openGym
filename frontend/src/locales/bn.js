@@ -6251,4 +6251,13 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  "Aim for {0}": "লক্ষ্য: {0}",
+  "Carrying {0}": "বহন করছেন {0}",
+  "Nothing carried": "কোনো বাড়তি ভার নেই",
+  "One long set": "একটি লম্বা সেট",
+  "Target effort": "লক্ষ্য পরিশ্রম",
+  "Vest or pack": "ভেস্ট বা ব্যাগ",
+  "Vest or pack ({0})": "ভেস্ট বা ব্যাগ ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "এই সময়ে আপনি যা বহন করেন, যেমন ওজনযুক্ত ভেস্ট। এটি সেটের সাথে লেখা থাকে এবং ভলিউমে গোনা হয় না।",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "আপনার শেষ সেট রেস্ট-পজ সেট হয়ে যায়: তার রেপের পরে আরও {0} রেপ ছোট ছোট বার্স্টে ভাগ করে, প্রতিটির আগে {1} সে. বিশ্রাম। বাকি সেটগুলো সাধারণ থাকে।",
 }

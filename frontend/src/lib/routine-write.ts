@@ -11,7 +11,7 @@
 // does not have, comes back as a problem with candidates instead of a guess, unless the description
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
-import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
+import { pickedExerciseConfig, cleanupSg, modeOf, isBw, NOTE_MAX } from './history.ts'
 import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
@@ -27,7 +27,14 @@ import { failureFieldsOf } from './failure-selection.ts'
 import type { FailureSelection } from './failure-selection.ts'
 import { cleanRoutineNote, ROUTINE_NOTE_MAX } from './routine-note.ts'
 import { convertStep } from './units.js'
+import { normalizeTempo } from './tempo.js'
+import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, flatFromPyramid, PYRAMID_MAX, MAX_PYRAMID_SETS } from './pyramid.js'
+import { dayPick, setDayPick } from './day-pick.ts'
+import type { ISODate } from '../types/model.ts'
 import { cleanRepHold, REP_HOLD_MAX } from './rep-hold.ts'
+import { effortTargetFields, rirToRpe } from './effort-target.ts'
+import { carriedMax } from './carried-load.ts'
+import type { EffortTarget } from './effort-target.ts'
 import type { LogProfile, CustomExercise } from './log-workout.ts'
 import type { Routine, RoutineSlot } from '../types/model.ts'
 
@@ -55,8 +62,15 @@ export interface PlanSlot extends RoutineSlot {
   warmup?: string
   warmupRows?: { wb?: boolean; wp?: number; r: number }[]
   warmupSets?: number
-  intensifier?: { type?: string } | null
+  intensifier?: { type?: string; on?: string; count?: number; pct?: number; totalReps?: number; restSec?: number; size?: number } | null
+  /** How hard the work sets should feel, as RPE (lib/effort-target.ts); 0 is none. */
+  rpeMin?: number
+  rpeMax?: number
   pyramid?: unknown
+  pyramidRest?: number[]
+  pyramidWeight?: number[]
+  /** Lifting tempo, "3-1-1-0" (lib/tempo.js). */
+  tempo?: string
   /** Training-max rules (lib/training-max.ts) and % back-off (lib/backoff.js), as the editor stores them. */
   tm?: number
   tmU?: 'kg' | 'lb'
@@ -119,6 +133,13 @@ export interface RoutineExerciseInput {
   back_off_percent?: unknown
   back_off_reps?: unknown
   sets_to_failure?: unknown
+  tempo?: unknown
+  pyramid?: unknown
+  pyramid_weight?: unknown
+  pyramid_rest_sec?: unknown
+  target_rir?: unknown
+  target_rpe?: unknown
+  intensifier?: unknown
   [key: string]: unknown
 }
 
@@ -146,7 +167,7 @@ export interface RoutineProblem {
 
 const LB_TO_KG = 0.45359237
 export const WARMUP_LIMITS = { maxRows: MAX_OWN_WARMUPS, minPct: OWN_PCT_MIN, maxPct: OWN_PCT_MAX, maxReps: OWN_REPS_MAX }
-export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280, maxIncKg: 50, maxIncSec: 600 }
+export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: NOTE_MAX, maxIncKg: 50, maxIncSec: 600 }
 // JS getDay() order, the state's own (S.week is keyed 0 Sunday … 6 Saturday).
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -308,8 +329,21 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   if (hold != null) {
     if (hold > 0 && mode !== 'reps') problems.push({ field: `${at}.hold_sec`, problem: 'a hold on every rep is for an exercise done in reps' })
     else if (cleanRepHold(hold)) slot.repHold = cleanRepHold(hold)
-    else delete slot.repHold
+    else emptyKey(slot, 'repHold', 0)
   }
+  // Tempo (lib/tempo.js), the editor's Tempo row: "3-1-1-0" (lowering, pause, lift, pause), a
+  // digit or X each. "" takes it away. The editor offers it on rep exercises only.
+  if (ex?.tempo != null) {
+    const raw = typeof ex.tempo === 'string' ? ex.tempo.trim() : String(ex.tempo)
+    const tempo = normalizeTempo(raw)
+    if (raw && mode !== 'reps') problems.push({ field: `${at}.tempo`, problem: 'a tempo is for an exercise done in reps' })
+    else if (!raw) emptyKey(slot, 'tempo', '')
+    else if (!tempo) problems.push({ field: `${at}.tempo`, input: ex.tempo, problem: 'four parts, lowering-pause-lift-pause, each 0 to 9 or X, not all 0: "3-1-1-0", or "3-0-1-0" for a three-second lowering' })
+    else slot.tempo = tempo
+  }
+  applySetTargets(S, ex, slot, mode, unit, at, problems)
+  applyEffortTarget(ex, slot, mode, at, problems)
+  applyIntensifier(ex, slot, mode, at, problems)
   if (cardio) {
     const minutes = check('minutes', ex?.minutes, 1, 360)
     if (minutes != null) {
@@ -339,6 +373,8 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     const w = num(ex.weight)
     const kg = w == null ? null : unit === 'lb' ? w * LB_TO_KG : w
     if (w == null || w < 0 || kg! > ROUTINE_LIMITS.maxKg) problems.push({ field: `${at}.weight`, problem: `must be 0 to ${ROUTINE_LIMITS.maxKg} kg` })
+    // On cardio it is a load carried through it, a weighted vest (lib/carried-load.ts), not a lift.
+    else if (cardio && kg! > carriedMax('kg')) problems.push({ field: `${at}.weight`, problem: `a load carried through cardio (a vest, a pack) is at most ${carriedMax('kg')} kg` })
     else {
       const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
       slot.weight = unit === profileUnit ? w : Math.round((unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG) * 10) / 10
@@ -357,6 +393,163 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
 // is only taken under the rule that reads it, so nothing lands on a slot that would quietly ignore
 // it. A cleared one is written as its empty value, never deleted: like `folder`, these are keys a
 // v1.3.9 app does not drop, so the server would put a deleted one back (api/sync-stamps.js keepKeys).
+// Takes a setting away by its empty value, not by deleting the key: an MCP write reaches the server
+// unstamped, and keepKeys (api/sync-stamps.js) puts back any key the stored copy has that a v1.3.9
+// app would not have dropped itself (V139_DROPS), which repHold, tempo and the pyramid lists are not.
+// Every reader takes 0, '' and [] as "not set" (cleanRepHold, normalizeTempo, isPyramid).
+function emptyKey<K extends 'repHold' | 'tempo' | 'pyramid' | 'pyramidRest' | 'pyramidWeight'>(slot: PlanSlot, k: K, empty: PlanSlot[K]): void {
+  if (k in slot) slot[k] = empty
+}
+
+// How hard the work sets should feel (lib/effort-target.ts), the editor's Target effort row:
+// `target_rir` 2 or [1, 3] (reps in reserve, 0 is failure), or `target_rpe` 8 or [7, 9]. Stored
+// as RPE either way, so it reads in whichever scale the profile logs. [] takes it away, written
+// as 0 since the server keeps a deleted key (emptyKey). Rep exercises only, as in the editor.
+export const TARGET_RIR_MAX = 4
+function applyEffortTarget(ex: RoutineExerciseInput | null | undefined, slot: PlanSlot, mode: string, at: string, problems: RoutineProblem[]): void {
+  const rir = ex?.target_rir, rpe = ex?.target_rpe
+  if (rir == null && rpe == null) return
+  if (rir != null && rpe != null) { problems.push({ field: `${at}.target_rir`, problem: 'give target_rir or target_rpe, not both' }); return }
+  const field = rir != null ? 'target_rir' : 'target_rpe'
+  const want = rir ?? rpe
+  const list = Array.isArray(want) ? want : [want]
+  if (!list.length) {
+    if ('rpeMin' in slot || 'rpeMax' in slot) Object.assign(slot, effortTargetFields(null))
+    return
+  }
+  if (mode !== 'reps') { problems.push({ field: `${at}.${field}`, problem: 'an effort target is for an exercise done in reps' }); return }
+  const [lo, hi] = rir != null ? [0, TARGET_RIR_MAX] : [6, 10]
+  const nums = list.map(num)
+  const fits = list.length <= 2 && nums.every(v => v != null && v >= lo && v <= hi && Number.isInteger(v * 2))
+  if (!fits) {
+    problems.push({ field: `${at}.${field}`, input: want, problem: rir != null ? `reps in reserve, ${lo} to ${hi} in half steps: 2, or a range [1, 3]; [] takes it away` : `RPE ${lo} to ${hi} in half steps: 8, or a range [7, 9]; [] takes it away` })
+    return
+  }
+  const rpes = nums.map(v => (rir != null ? rirToRpe(v!) : v!))
+  const target: EffortTarget = { rpeMin: Math.min(...rpes), rpeMax: Math.max(...rpes) }
+  Object.assign(slot, effortTargetFields(target))
+}
+
+// Drop-sets, rest-pause and cluster sets (the editor's Set type): `intensifier` {type, on, ...}.
+// A drop-set: `drops` (1 to 5), `percent` lighter each drop (5 to 50), on every set or `on: "last"`.
+// Rest-pause: `extra_reps` past the set's own, split into bursts `rest_sec` apart (5 to 120); as one
+// long set (`on: "one_set"`), or `on: "last"` for the last of the planned sets (the calendar's "set 3 rest-pause").
+// Cluster: `mini_set_reps` per mini-set, `rest_sec` between. "none" takes it away (the server
+// lets an MCP write drop this key: V139_DROPS). Rep exercises without pyramid sets, as in the editor.
+export const INTENSIFIER_LIMITS = { drops: [1, 5], percent: [5, 50], restSec: [5, 120] } as const
+function applyIntensifier(ex: RoutineExerciseInput | null | undefined, slot: PlanSlot, mode: string, at: string, problems: RoutineProblem[]): void {
+  const want = ex?.intensifier as Record<string, unknown> | null | undefined
+  if (want == null) return
+  const field = `${at}.intensifier`
+  const type = typeof want === 'string' ? want : want?.type
+  if (type === 'none') { delete slot.intensifier; return }
+  if (typeof want !== 'object' || !['dropset', 'restpause', 'cluster'].includes(type as string)) {
+    problems.push({ field, input: want, problem: 'an object with type "dropset", "restpause" or "cluster", or "none" to take it away' }); return
+  }
+  if (mode !== 'reps') { problems.push({ field, problem: 'drop-sets, rest-pause and cluster sets are for an exercise done in reps' }); return }
+  if (isPyramid(slot)) { problems.push({ field, problem: 'not with pyramid sets, which already shape every set: pass pyramid: [] as well to go back to sets × reps' }); return }
+  const before = slot.intensifier?.type === type ? slot.intensifier : null
+  const whole = (k: string, lo: number, hi: number, fallback: number): number | null => {
+    if (want[k] == null) return fallback
+    const v = num(want[k])
+    if (v == null || !Number.isInteger(v) || v < lo || v > hi) { problems.push({ field: `${field}.${k}`, problem: `whole numbers, ${lo} to ${hi}` }); return null }
+    return v
+  }
+  const on = want.on
+  // A drop-set goes on "every" set or the "last"; rest-pause is "one_set" (one long set) or the "last" of the planned sets.
+  const other = type === 'dropset' ? 'every' : 'one_set'
+  if (on != null && type === 'cluster') { problems.push({ field: `${field}.on`, problem: 'a cluster cuts every set into mini-sets; leave on out' }); return }
+  if (on != null && on !== 'last' && on !== other) { problems.push({ field: `${field}.on`, input: on, problem: `"last" for the last set only, or "${other}"` }); return }
+  const last = on == null ? before?.on === 'last' : on === 'last'
+  const [rlo, rhi] = INTENSIFIER_LIMITS.restSec
+  if (type === 'dropset') {
+    const count = whole('drops', INTENSIFIER_LIMITS.drops[0], INTENSIFIER_LIMITS.drops[1], before?.count || 1)
+    const pct = whole('percent', INTENSIFIER_LIMITS.percent[0], INTENSIFIER_LIMITS.percent[1], before?.pct || 20)
+    if (count == null || pct == null) return
+    slot.intensifier = { type: 'dropset', count, pct, ...(last ? { on: 'last' } : {}) }
+  } else if (type === 'restpause') {
+    const totalReps = whole('extra_reps', 1, ROUTINE_LIMITS.maxReps, before?.totalReps || slot.reps || 8)
+    const restSec = whole('rest_sec', rlo, rhi, before?.restSec || 15)
+    if (totalReps == null || restSec == null) return
+    slot.intensifier = { type: 'restpause', totalReps, restSec, ...(last ? { on: 'last' } : {}) }
+  } else {
+    const size = whole('mini_set_reps', 1, 50, before?.size || Math.min(3, Math.max(1, Math.round((slot.reps || 9) / 3))))
+    const restSec = whole('rest_sec', rlo, rhi, before?.restSec || 20)
+    if (size == null || restSec == null) return
+    slot.intensifier = { type: 'cluster', size, restSec }
+  }
+}
+
+// One target per set (lib/pyramid.js), the editor's pyramid: `pyramid` lists each work set's reps
+// (a number, or "max" for as many as you can) and `pyramid_weight` each set's own load in `unit`
+// ("40 for set 1, then 35, 35") and `pyramid_rest_sec` the rest after each set, 0 for the
+// exercise's own ("150 s before set 3" is [0, 150, 0]). The list is the prescription: sets and reps follow it, the way
+// the editor writes them (flatFromPyramid), and an intensifier goes, as the editor never keeps one
+// beside a list. [] goes back to sets × reps. As in the app, a pyramid is never progressed.
+function applySetTargets(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, slot: PlanSlot, mode: string, unit: string, at: string, problems: RoutineProblem[]): void {
+  const stride = slot.side ? 2 : 1
+  if (ex?.pyramid == null) {
+    // sets or reps alone would be overruled by the list the slot keeps: say so rather than drop them.
+    if (isPyramid(slot) && (ex?.sets != null || ex?.reps != null)) problems.push({ field: at, problem: 'this exercise plans every set on its own (pyramid): pass pyramid with one target per set, or pyramid: [] to go back to sets × reps' })
+  } else if (!Array.isArray(ex.pyramid)) {
+    problems.push({ field: `${at}.pyramid`, input: ex.pyramid, problem: 'a list with one rep target per set, e.g. [12, 10, 8] or [10, 10, "max"]' })
+  } else if (!ex.pyramid.length) {
+    for (const k of ['pyramid', 'pyramidRest', 'pyramidWeight'] as const) emptyKey(slot, k, [])
+  } else if (mode !== 'reps') {
+    problems.push({ field: `${at}.pyramid`, problem: 'targets per set are for an exercise done in reps' })
+  } else if (ex.pyramid.length > MAX_PYRAMID_SETS) {
+    problems.push({ field: `${at}.pyramid`, problem: `at most ${MAX_PYRAMID_SETS} sets` })
+  } else if (!ex.pyramid.every(v => v === PYRAMID_MAX || (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= ROUTINE_LIMITS.maxReps))) {
+    problems.push({ field: `${at}.pyramid`, input: ex.pyramid, problem: `each target is whole reps, 1 to ${ROUTINE_LIMITS.maxReps}, or "${PYRAMID_MAX}"` })
+  } else if (ex.sets != null && ex.sets !== ex.pyramid.length) {
+    problems.push({ field: `${at}.sets`, input: ex.sets, problem: `pyramid has ${ex.pyramid.length} targets, one per set: leave sets out, or give one target per set` })
+  } else {
+    const list = normalizePyramid(ex.pyramid, stride)
+    Object.assign(slot, flatFromPyramid(list), { pyramid: list })
+    // The per-set rests and weights it had stay with their sets, sized to the new list.
+    const rest = normalizePyramidRest(slot.pyramidRest, list.length)
+    if (rest.length) slot.pyramidRest = rest; else emptyKey(slot, 'pyramidRest', [])
+    const kept = normalizePyramidWeight(slot.pyramidWeight, list.length)
+    if (kept.length) slot.pyramidWeight = kept; else emptyKey(slot, 'pyramidWeight', [])
+    delete slot.intensifier
+  }
+  applyPyramidRest(ex, slot, at, problems)
+  if (ex?.pyramid_weight == null) return
+  const field = `${at}.pyramid_weight`
+  const weights = ex.pyramid_weight
+  if (!Array.isArray(weights)) { problems.push({ field, input: weights, problem: 'a list with one weight per set, in the order of pyramid' }); return }
+  if (!isPyramid(slot)) { problems.push({ field, problem: 'needs pyramid, one rep target per set, in the same call or already on the exercise' }); return }
+  if (!weights.length) { emptyKey(slot, 'pyramidWeight', []); return }
+  // The editor offers no per-set load on a bodyweight exercise (its weight is the body's).
+  if (isBw(slot)) { problems.push({ field, problem: 'not on a bodyweight exercise; give the added load as weight instead' }); return }
+  const n = (slot.pyramid as unknown[]).length
+  if (weights.length !== n) { problems.push({ field, input: weights, problem: `one weight per set: this exercise has ${n}` }); return }
+  const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+  const out: number[] = []
+  for (const w of weights) {
+    const v = num(w)
+    const kg = v == null ? null : unit === 'lb' ? v * LB_TO_KG : v
+    if (v == null || v < 0 || kg! > ROUTINE_LIMITS.maxKg) { problems.push({ field, input: weights, problem: `each must be 0 to ${ROUTINE_LIMITS.maxKg} kg (0: that set starts from what it lifted last time)` }); return }
+    out.push(unit === profileUnit ? v : Math.round((unit === 'lb' ? v * LB_TO_KG : v / LB_TO_KG) * 10) / 10)
+  }
+  const kept = normalizePyramidWeight(out, n)
+  if (kept.length) slot.pyramidWeight = kept; else emptyKey(slot, 'pyramidWeight', [])
+}
+
+function applyPyramidRest(ex: RoutineExerciseInput | null | undefined, slot: PlanSlot, at: string, problems: RoutineProblem[]): void {
+  const rests = ex?.pyramid_rest_sec
+  if (rests == null) return
+  const field = `${at}.pyramid_rest_sec`
+  if (!Array.isArray(rests)) { problems.push({ field, input: rests, problem: 'a list with the rest after each set, in seconds, in the order of pyramid' }); return }
+  if (!isPyramid(slot)) { problems.push({ field, problem: 'needs pyramid, one rep target per set, in the same call or already on the exercise' }); return }
+  if (!rests.length) { emptyKey(slot, 'pyramidRest', []); return }
+  const n = (slot.pyramid as unknown[]).length
+  if (rests.length !== n) { problems.push({ field, input: rests, problem: `one rest per set: this exercise has ${n}` }); return }
+  if (!rests.every(v => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= ROUTINE_LIMITS.maxRestSec)) { problems.push({ field, input: rests, problem: `whole seconds, 0 to ${ROUTINE_LIMITS.maxRestSec} (0: the exercise's own rest)` }); return }
+  const kept = normalizePyramidRest(rests, n)
+  if (kept.length) slot.pyramidRest = kept; else emptyKey(slot, 'pyramidRest', [])
+}
+
 export const TM_LIMITS = { pct: [30, 100], intSets: [1, 10], intReps: [1, 30], intWins: [1, 20] }
 const ACC_FIELDS: [keyof RoutineExerciseInput, 'accPct' | 'intSets' | 'intReps' | 'intPct' | 'intWins', number, number, boolean][] = [
   ['accumulation_percent', 'accPct', TM_LIMITS.pct[0]!, TM_LIMITS.pct[1]!, false],
@@ -449,7 +642,7 @@ function applyRuleFields(S: RoutineProfile, ex: RoutineExerciseInput | null | un
 // and rounded), else the slot's planned one. Problems go to `problems` and leave the slot as it was.
 function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: string, at: string, problems: RoutineProblem[], typedWork: number | null): void {
   if (modeOf(slot) !== 'reps') { problems.push({ field: at, problem: 'warm-up sets are for an exercise done in reps (not a hold or cardio)' }); return }
-  if (slot.intensifier?.type === 'restpause') { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
+  if (slot.intensifier?.type === 'restpause' && slot.intensifier.on !== 'last') { problems.push({ field: at, problem: 'a rest-pause exercise done as one long set builds its own warm-up set' }); return }
   if (want === 'auto' || want === 'none' || (Array.isArray(want) && !want.length)) {
     slot.warmup = want === 'auto' ? 'auto' : 'none'
     // Emptied, not taken away: the server puts a missing key back for a writer without stamps
@@ -733,3 +926,72 @@ export function removeRoutine(S: RoutineProfile, routineId: string): { routine: 
 
 /** The weekdays a routine is planned on, as names. */
 export const routineWeekdays = (S: RoutineProfile | null | undefined, id: unknown): string[] => WEEKDAYS.filter((_, d) => ([] as unknown[]).concat((S?.week as Record<number, unknown> | undefined)?.[d] ?? []).includes(id))
+
+// A date's own plan (the Day sheet; lib/day-pick.ts), for the MCP server's plan_day: what the
+// Day sheet does when a date is tapped. One routine or several (trained as one session), a rest
+// day, or back to the weekly plan. A pick that is just the weekday's routines is the weekly plan
+// again, as the Day sheet stores it, so a date never holds an override that changes nothing.
+export const PLAN_DAY_AHEAD = 366
+
+export interface PlanDayInput {
+  date?: unknown
+  routine_ids?: unknown
+  rest?: unknown
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const realDate = (iso: string): boolean => {
+  const [y, m, d] = iso.split('-').map(Number)
+  const t = new Date(Date.UTC(y!, m! - 1, d!))
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m! - 1 && t.getUTCDate() === d
+}
+const daysBetween = (a: ISODate, b: ISODate): number => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000)
+
+/** The weekday plan's routines for a date (S.week, the ids that still name a routine). */
+export function weekdayIds(S: RoutineProfile, iso: ISODate): string[] {
+  const wd = new Date(iso + 'T12:00:00Z').getUTCDay()
+  const ids = ([] as unknown[]).concat((S.week as Record<number, unknown> | undefined)?.[wd] ?? [])
+  return ids.filter((id): id is string => typeof id === 'string' && (S.routines || []).some(r => r && r.id === id))
+}
+
+/** What a date holds by hand: { rest: true }, { routine_ids }, or null (it follows the weekly plan). */
+export function dayOverride(S: RoutineProfile, iso: ISODate): { rest: true } | { routine_ids: string[] } | null {
+  if ((S.dayPlan as Record<string, unknown> | undefined)?.[iso] === 'rest') return { rest: true }
+  const ids = dayPick(S, iso)
+  return ids.length ? { routine_ids: ids } : null
+}
+
+/**
+ * Plans `input.date` (today or later, at most PLAN_DAY_AHEAD days on) in `S` (mutated): the
+ * routines in `routine_ids`, in that order, or a rest day (`rest: true`), or `routine_ids: []` for
+ * the weekly plan again. → { date, before, after } or { problems }.
+ */
+export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefined, today: ISODate): { date: ISODate; before: ReturnType<typeof dayOverride>; after: ReturnType<typeof dayOverride>; problems?: undefined } | { problems: RoutineProblem[] } {
+  const problems: RoutineProblem[] = []
+  const date = typeof input?.date === 'string' ? input.date.trim() : ''
+  if (!ISO_DATE.test(date) || !realDate(date)) problems.push({ field: 'date', input: input?.date ?? null, problem: 'a date as YYYY-MM-DD' })
+  else if (date < today) problems.push({ field: 'date', input: date, problem: `${date} is in the past (today is ${today}); a past session is logged with log_workout, not planned` })
+  else if (daysBetween(today, date) > PLAN_DAY_AHEAD) problems.push({ field: 'date', input: date, problem: `at most ${PLAN_DAY_AHEAD} days ahead` })
+  const rest = input?.rest === true
+  const given = input?.routine_ids
+  if (rest && given != null && !(Array.isArray(given) && !given.length)) problems.push({ field: 'rest', problem: 'a rest day holds no routines: pass rest: true or routine_ids, not both' })
+  if (!rest && given == null) problems.push({ field: 'routine_ids', problem: 'pass routine_ids (the routines for that day, [] for the weekly plan again) or rest: true' })
+  const ids: string[] = []
+  if (!rest && given != null) {
+    if (!Array.isArray(given)) problems.push({ field: 'routine_ids', input: given, problem: 'a list of routine ids from list_routines' })
+    else {
+      for (const [i, id] of given.entries()) {
+        const hit = (S.routines || []).find(r => r && r.id === id)
+        if (!hit) problems.push({ field: `routine_ids[${i}]`, input: id ?? null, problem: 'no routine with this id', candidates: (S.routines || []).filter(Boolean).map(r => ({ id: r.id, name: r.name })) })
+        else if (!ids.includes(hit.id)) ids.push(hit.id)
+      }
+    }
+  }
+  if (problems.length) return { problems }
+  const before = dayOverride(S, date)
+  S.dayPlan = { ...(S.dayPlan || {}) }
+  if (S.dayPlanIds) S.dayPlanIds = { ...S.dayPlanIds }
+  const weekly = weekdayIds(S, date)
+  setDayPick(S, date, rest ? 'rest' : !ids.length || ids.join('\n') === weekly.join('\n') ? null : ids)
+  return { date, before, after: dayOverride(S, date) }
+}

@@ -6112,4 +6112,13 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  "Aim for {0}": "Mål: {0}",
+  "Carrying {0}": "Bærer {0}",
+  "Nothing carried": "Ingen ekstra vægt",
+  "One long set": "Ét langt sæt",
+  "Target effort": "Mål for indsats",
+  "Vest or pack": "Vest eller rygsæk",
+  "Vest or pack ({0})": "Vest eller rygsæk ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Det, du bærer undervejs, fx en vægtvest. Det noteres med sættet og tæller ikke med i volumen.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Dit sidste sæt bliver et rest-pause-sæt: efter dets reps {0} mere opdelt i korte bursts med {1}s pause før hver. De andre sæt er som normalt.",
 }

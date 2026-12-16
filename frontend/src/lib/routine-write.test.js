@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest'
-import { createRoutine, updateRoutine, removeRoutine, weekdaysOf, routineWeekdays } from './routine-write.ts'
+import { createRoutine, updateRoutine, removeRoutine, weekdaysOf, routineWeekdays, planDay, dayOverride, PLAN_DAY_AHEAD } from './routine-write.ts'
+import { keepUnknown } from '../../../api/sync-stamps.js'
 
 const base = () => ({
   unit: 'kg',
@@ -503,5 +504,212 @@ describe('the routine note (#1742)', () => {
   test('a note longer than the editor takes is said, not cut', () => {
     const r = createRoutine(base(), { name: 'Legs', note: 'x'.repeat(1001), exercises: [{ exercise: 'squat' }] })
     expect(r.problems.map(p => p.field)).toEqual(['note'])
+  })
+})
+
+describe('tempo on an exercise', () => {
+  test('any way it is written is stored as the editor stores it', () => {
+    const r = createRoutine(base(), { name: 'Legs', exercises: [{ exercise: 'squat', sets: 3, reps: 10, tempo: '3010' }] })
+    expect(r.routine.ex[0].tempo).toBe('3-0-1-0')
+    expect(createRoutine(base(), { name: 'L', exercises: [{ exercise: 'squat', tempo: '2-1-x-0' }] }).routine.ex[0].tempo).toBe('2-1-X-0')
+  })
+  test('not a tempo, or on a hold, is a problem', () => {
+    expect(createRoutine(base(), { name: 'L', exercises: [{ exercise: 'squat', tempo: 'slow' }] }).problems.map(p => p.field)).toEqual(['exercises[0].tempo'])
+    expect(createRoutine(base(), { name: 'L', exercises: [{ exercise: 'squat', tempo: '0000' }] }).problems.map(p => p.field)).toEqual(['exercises[0].tempo'])
+    expect(createRoutine(base(), { name: 'L', exercises: [{ exercise: 'plank', seconds: 30, tempo: '3-0-1-0' }] }).problems.map(p => p.field)).toEqual(['exercises[0].tempo'])
+  })
+  test('"" takes it away as an empty value; left out, it stays', () => {
+    const S = base()
+    S.routines[0].ex[0].tempo = '3-1-1-0'
+    expect(updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', tempo: '' }, { exercise: '0025' }] }).routine.ex[0].tempo).toBe('')
+    expect(updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', reps: 8 }, { exercise: '0025' }] }).routine.ex[0].tempo).toBe('3-1-1-0')
+  })
+})
+
+describe('a target per set (pyramid) on an exercise', () => {
+  test('reps and weight per set; sets and reps follow the list as the editor writes them', () => {
+    const r = createRoutine(base(), { name: 'Arms', exercises: [{ exercise: '0025', pyramid: [12, 10, 'max'], pyramid_weight: [60, 65, 70] }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ sets: 3, reps: 12, pyramid: [12, 10, 'max'], pyramidWeight: [60, 65, 70] })
+  })
+  test('weights in the other unit land in the profile\'s, 0 is "from last time"', () => {
+    const r = createRoutine(base(), { name: 'Arms', unit: 'lb', exercises: [{ exercise: '0025', pyramid: [10, 12, 12], pyramid_weight: [40, 35, 0] }] })
+    expect(r.routine.ex[0].pyramidWeight).toEqual([18.1, 15.9, 0])
+  })
+  test('per side rounds each target up to even, like the editor', () => {
+    const r = createRoutine(base(), { name: 'X', exercises: [{ exercise: '0025', side: true, pyramid: [11, 9] }] })
+    expect(r.routine.ex[0].pyramid).toEqual([12, 10])
+  })
+  test('problems: no list, weights without one, the wrong count, a bodyweight exercise, back-off beside it', () => {
+    const fields = ex => createRoutine(base(), { name: 'X', exercises: [ex] }).problems?.map(p => p.field)
+    expect(fields({ exercise: '0025', pyramid: 12 })).toEqual(['exercises[0].pyramid'])
+    expect(fields({ exercise: '0025', pyramid: [12, 0] })).toEqual(['exercises[0].pyramid'])
+    expect(fields({ exercise: '0025', pyramid_weight: [60] })).toEqual(['exercises[0].pyramid_weight'])
+    expect(fields({ exercise: '0025', pyramid: [10, 8], pyramid_weight: [60] })).toEqual(['exercises[0].pyramid_weight'])
+    expect(fields({ exercise: '0001', pyramid: [10, 8], pyramid_weight: [5, 5] })).toEqual(['exercises[0].pyramid_weight'])
+    expect(fields({ exercise: '0025', pyramid: [10, 8], back_off_percent: 90 })).toEqual(['exercises[0].back_off_percent'])
+    expect(fields({ exercise: 'plank', seconds: 30, pyramid: [10] })).toEqual(['exercises[0].pyramid'])
+    expect(fields({ exercise: '0025', sets: 4, pyramid: [10, 8, 6] })).toEqual(['exercises[0].sets'])
+    expect(fields({ exercise: '0025', sets: 3, pyramid: [10, 8, 6] })).toBeUndefined()
+  })
+  test('an edit keeps each set\'s weight with its set, refuses sets alone, and [] goes back to sets × reps', () => {
+    const S = base()
+    Object.assign(S.routines[0].ex[0], { pyramid: [12, 10, 8], pyramidWeight: [60, 65, 70], pyramidRest: [0, 0, 150] })
+    const longer = updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', pyramid: [12, 10, 8, 6] }, { exercise: '0025' }] }).routine.ex[0]
+    expect(longer).toMatchObject({ sets: 4, pyramidWeight: [60, 65, 70, 0], pyramidRest: [0, 0, 150, 0] })
+    expect(updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', sets: 5 }, { exercise: '0025' }] }).problems.map(p => p.field)).toEqual(['exercises[0]'])
+    const flat = updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', pyramid: [], sets: 3, reps: 8 }, { exercise: '0025' }] }).routine.ex[0]
+    expect(flat).toMatchObject({ sets: 3, reps: 8, pyramid: [], pyramidWeight: [], pyramidRest: [] })
+  })
+  test('the rest after each set, 0 for the exercise\'s own', () => {
+    const r = createRoutine(base(), { name: 'X', exercises: [{ exercise: '0025', pyramid: [10, 10, 10], pyramid_rest_sec: [0, 150, 0] }] })
+    expect(r.routine.ex[0].pyramidRest).toEqual([0, 150, 0])
+    const fields = ex => createRoutine(base(), { name: 'X', exercises: [ex] }).problems?.map(p => p.field)
+    expect(fields({ exercise: '0025', pyramid: [10, 10], pyramid_rest_sec: [90] })).toEqual(['exercises[0].pyramid_rest_sec'])
+    expect(fields({ exercise: '0025', pyramid: [10, 10], pyramid_rest_sec: [90, 9999] })).toEqual(['exercises[0].pyramid_rest_sec'])
+    expect(fields({ exercise: '0025', pyramid_rest_sec: [90] })).toEqual(['exercises[0].pyramid_rest_sec'])
+  })
+  test('a pyramid takes the intensifier away, as the editor does', () => {
+    const S = base()
+    S.routines[0].ex[0].intensifier = { type: 'dropset', count: 1, pct: 20 }
+    expect(updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', pyramid: [8, 8] }, { exercise: '0025' }] }).routine.ex[0]).not.toHaveProperty('intensifier')
+  })
+})
+
+describe('cleared through the server', () => {
+  // An MCP write reaches the server unstamped, and keepUnknown puts back any key the stored copy
+  // has that the sent one lacks, unless a v1.3.9 app would drop it. Clearing by empty value is
+  // what survives that.
+  test('tempo, rep hold and a pyramid taken away stay taken away', () => {
+    const S = base()
+    Object.assign(S.routines[0].ex[0], { tempo: '3-1-1-0', repHold: 3, pyramid: [10, 8], pyramidWeight: [60, 65] })
+    const next = structuredClone(S)
+    updateRoutine(next, 'r1', { exercises: [{ exercise: '0025', tempo: '', hold_sec: 0, pyramid: [], sets: 3, reps: 8 }, { exercise: '0025' }] })
+    const kept = keepUnknown(structuredClone(S), structuredClone(next)).routines[0].ex[0]
+    expect(kept).toMatchObject({ tempo: '', repHold: 0, pyramid: [], pyramidWeight: [] })
+    // Deleting the keys instead would have been undone:
+    const deleted = structuredClone(next)
+    for (const k of ['tempo', 'repHold', 'pyramid', 'pyramidWeight']) delete deleted.routines[0].ex[0][k]
+    expect(keepUnknown(structuredClone(S), deleted).routines[0].ex[0].tempo).toBe('3-1-1-0')
+  })
+})
+
+describe('planDay, a date\'s own plan', () => {
+  const TODAY = '2026-11-09' // a Monday: base() plans r1 on Mondays (1) and r1 + x2 on Thursdays (4)
+  const withTwo = () => { const S = base(); S.routines.push({ id: 'r2', name: 'Pull', ex: [{ id: '0043', sets: 3, reps: 5 }] }); return S }
+  test('one routine, several, a rest day, and back to the weekly plan', () => {
+    const S = withTwo()
+    expect(planDay(S, { date: '2026-11-12', routine_ids: ['r2'] }, TODAY)).toEqual({ date: '2026-11-12', before: null, after: { routine_ids: ['r2'] } })
+    expect(S.dayPlan['2026-11-12']).toBe('r2')
+    expect(planDay(S, { date: '2026-11-13', routine_ids: ['r2', 'r1', 'r2'] }, TODAY).after).toEqual({ routine_ids: ['r2', 'r1'] })
+    expect(S.dayPlanIds['2026-11-13']).toEqual(['r2', 'r1'])
+    expect(planDay(S, { date: '2026-11-13', rest: true }, TODAY)).toMatchObject({ before: { routine_ids: ['r2', 'r1'] }, after: { rest: true } })
+    expect(S.dayPlanIds).toBeUndefined()
+    expect(planDay(S, { date: '2026-11-13', routine_ids: [] }, TODAY).after).toBeNull()
+    expect(S.dayPlan).not.toHaveProperty('2026-11-13')
+  })
+  test('the weekday\'s own routines are the weekly plan again, as the Day sheet stores them', () => {
+    const S = withTwo()
+    planDay(S, { date: '2026-11-16', routine_ids: ['r2'] }, TODAY)
+    expect(planDay(S, { date: '2026-11-16', routine_ids: ['r1'] }, TODAY).after).toBeNull()
+  })
+  test('today is fine; the past, a non-date, too far ahead and an unknown routine are problems, and nothing changes', () => {
+    const S = withTwo()
+    const before = JSON.stringify(S)
+    expect(planDay(S, { date: TODAY, routine_ids: ['r2'] }, TODAY).problems).toBeUndefined()
+    const fields = input => planDay(withTwo(), input, TODAY).problems?.map(p => p.field)
+    expect(fields({ date: '2026-11-08', routine_ids: ['r1'] })).toEqual(['date'])
+    expect(fields({ date: '2026-02-30', routine_ids: ['r1'] })).toEqual(['date'])
+    expect(fields({ date: '2027-12-01', routine_ids: ['r1'] })).toEqual(['date'])
+    expect(PLAN_DAY_AHEAD).toBe(366)
+    const unknown = planDay(withTwo(), { date: '2026-11-12', routine_ids: ['nope'] }, TODAY).problems
+    expect(unknown[0]).toMatchObject({ field: 'routine_ids[0]', candidates: [{ id: 'r1', name: 'Push' }, { id: 'r2', name: 'Pull' }] })
+    expect(fields({ date: '2026-11-12' })).toEqual(['routine_ids'])
+    expect(fields({ date: '2026-11-12', rest: true, routine_ids: ['r1'] })).toEqual(['rest'])
+    const untouched = withTwo()
+    planDay(untouched, { date: '2026-11-08', routine_ids: ['r1'] }, TODAY)
+    expect(JSON.stringify(untouched)).toBe(before)
+  })
+  test('dayOverride reads a date as the app does', () => {
+    const S = base()
+    expect(dayOverride(S, '2026-11-10')).toEqual({ routine_ids: ['r1'] })
+    // What the date stores, as dayPick reads it (a pinned coach-week session is an id too).
+    expect(dayOverride(S, '2026-11-11')).toEqual({ routine_ids: ['x2'] })
+    expect(dayOverride(S, '2026-11-12')).toBeNull()
+  })
+})
+
+describe('an effort target on an exercise (lib/effort-target.ts)', () => {
+  test('RIR and RPE, one value or a range, all stored as RPE', () => {
+    const r = createRoutine(base(), { name: 'Legs', exercises: [
+      { exercise: 'squat', target_rir: [1, 3] },
+      { exercise: 'squat', target_rir: 2 },
+      { exercise: 'squat', target_rpe: [9, 7.5] },
+    ] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ rpeMin: 7, rpeMax: 9 })
+    expect(r.routine.ex[1]).toMatchObject({ rpeMin: 8, rpeMax: 0 })
+    expect(r.routine.ex[2]).toMatchObject({ rpeMin: 7.5, rpeMax: 9 })
+  })
+  test('out of scale, both scales, or on a hold is a problem', () => {
+    const fields = ex => createRoutine(base(), { name: 'L', exercises: [ex] }).problems.map(p => p.field)
+    expect(fields({ exercise: 'squat', target_rir: 6 })).toEqual(['exercises[0].target_rir'])
+    expect(fields({ exercise: 'squat', target_rpe: [5, 8] })).toEqual(['exercises[0].target_rpe'])
+    expect(fields({ exercise: 'squat', target_rpe: 8.3 })).toEqual(['exercises[0].target_rpe'])
+    expect(fields({ exercise: 'squat', target_rir: 2, target_rpe: 8 })).toEqual(['exercises[0].target_rir'])
+    expect(fields({ exercise: 'plank', seconds: 30, target_rir: 2 })).toEqual(['exercises[0].target_rir'])
+  })
+  test('[] takes it away as empty values that survive the server merge; left out, it stays', () => {
+    const S = base()
+    Object.assign(S.routines[0].ex[0], { rpeMin: 7, rpeMax: 9 })
+    expect(updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', reps: 8 }, { exercise: '0025' }] }).routine.ex[0]).toMatchObject({ rpeMin: 7, rpeMax: 9 })
+    const next = structuredClone(S)
+    updateRoutine(next, 'r1', { exercises: [{ exercise: '0025', target_rir: [] }, { exercise: '0025' }] })
+    expect(keepUnknown(structuredClone(S), structuredClone(next)).routines[0].ex[0]).toMatchObject({ rpeMin: 0, rpeMax: 0 })
+  })
+})
+
+describe('an intensifier on an exercise', () => {
+  test('rest-pause on the last set, a drop-set, a cluster, in the shapes the editor saves', () => {
+    const r = createRoutine(base(), { name: 'Arms', exercises: [
+      { exercise: 'squat', sets: 3, reps: 10, intensifier: { type: 'restpause', on: 'last', extra_reps: 6, rest_sec: 15 } },
+      { exercise: 'squat', intensifier: { type: 'dropset', drops: 2, percent: 25 } },
+      { exercise: 'squat', reps: 9, intensifier: { type: 'cluster' } },
+    ] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].intensifier).toEqual({ type: 'restpause', totalReps: 6, restSec: 15, on: 'last' })
+    expect(r.routine.ex[1].intensifier).toEqual({ type: 'dropset', count: 2, pct: 25 })
+    expect(r.routine.ex[2].intensifier).toEqual({ type: 'cluster', size: 3, restSec: 20 })
+  })
+  test('a rest-pause on the last set keeps its warm-ups; one long set refuses them', () => {
+    const last = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', intensifier: { type: 'restpause', on: 'last' }, warmups: 'auto' }] })
+    expect(last.problems).toBeUndefined()
+    const one = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', intensifier: { type: 'restpause' }, warmups: 'auto' }] })
+    expect(one.problems.map(p => p.field)).toEqual(['exercises[0].warmups'])
+  })
+  test('refused on a hold, with pyramid sets, with a bad on or out of range', () => {
+    const fields = ex => createRoutine(base(), { name: 'L', exercises: [ex] }).problems.map(p => p.field)
+    expect(fields({ exercise: 'plank', seconds: 30, intensifier: { type: 'dropset' } })).toEqual(['exercises[0].intensifier'])
+    expect(fields({ exercise: 'squat', pyramid: [12, 10], intensifier: { type: 'dropset' } })).toEqual(['exercises[0].intensifier'])
+    expect(fields({ exercise: 'squat', intensifier: { type: 'cluster', on: 'last' } })).toEqual(['exercises[0].intensifier.on'])
+    expect(fields({ exercise: 'squat', intensifier: { type: 'dropset', percent: 90 } })).toEqual(['exercises[0].intensifier.percent'])
+    expect(fields({ exercise: 'squat', intensifier: { type: 'superset' } })).toEqual(['exercises[0].intensifier'])
+    expect(fields({ exercise: 'squat', intensifier: { type: 'restpause', on: 'every' } })).toEqual(['exercises[0].intensifier.on'])
+  })
+  test('"none" takes it away; a change keeps the numbers not given', () => {
+    const S = base()
+    S.routines[0].ex[0].intensifier = { type: 'restpause', totalReps: 6, restSec: 20, on: 'last' }
+    expect(updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', intensifier: 'none' }, { exercise: '0025' }] }).routine.ex[0].intensifier).toBeUndefined()
+    expect(updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', intensifier: { type: 'restpause', extra_reps: 8 } }, { exercise: '0025' }] }).routine.ex[0].intensifier).toEqual({ type: 'restpause', totalReps: 8, restSec: 20, on: 'last' })
+    expect(updateRoutine(structuredClone(S), 'r1', { exercises: [{ exercise: '0025', intensifier: { type: 'restpause', on: 'one_set' } }, { exercise: '0025' }] }).routine.ex[0].intensifier).toEqual({ type: 'restpause', totalReps: 6, restSec: 20 })
+  })
+})
+
+describe('a load carried through cardio (lib/carried-load.ts)', () => {
+  test('a vest on a walk is the cardio slot\'s weight, in the profile\'s unit; 0 takes it away', () => {
+    const r = createRoutine(base(), { name: 'Walk', unit: 'lb', exercises: [{ exercise: 'treadmill', minutes: 45, speed: 5.5, weight: 20 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ min: 45, weight: 9.1 })
+    expect(createRoutine(base(), { name: 'W', exercises: [{ exercise: 'treadmill', weight: 150 }] }).problems.map(p => p.field)).toEqual(['exercises[0].weight'])
   })
 })

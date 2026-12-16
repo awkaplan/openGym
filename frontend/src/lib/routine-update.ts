@@ -121,7 +121,8 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
   // A rest-pause exercise trains one work set whatever its set count (build-sets.ts shapeRows), so
   // its rows say nothing about the plan's sets: switched to rest-pause in the workout, "3 → 1 sets"
   // was offered, and keeping it wrote one set without the rest-pause (QA 1.4.7).
-  const oneSet = obj(target.intensifier)?.type === 'restpause'
+  // On the last set only, rest-pause keeps every set (shapeRows), so its rows count as any others.
+  const oneSet = obj(target.intensifier)?.type === 'restpause' && obj(target.intensifier)?.on !== 'last'
   const basePlan = pos(planned?.sets) ?? planSets
   const opened = pos(target.sets) ?? basePlan
   const now = oneSet ? opened : setsFromRows({ ...target, id: e.id }, work.length)

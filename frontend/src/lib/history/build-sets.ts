@@ -4,6 +4,7 @@
 import { barWeightFor } from '../bar.ts'
 import { setBandsOf, bandsOf, usesBands, withSetBands, nextBandsUp } from '../bands.js'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from '../incline.js'
+import { carriedFrom } from '../carried-load.ts'
 import { modeForSet, isWarmupRow, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
 import { failureSetSelected, hasFailurePlan } from '../failure-selection.ts'
 import { isPyramid, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from '../pyramid.js'
@@ -132,7 +133,8 @@ function buildWorkSets(S: State, cfg: PlanCfg, options: BuildOptions = {}): SetR
       const prev = prevAt(i)
       // The grade is last time's when it had one, else the routine's own (set in the exercise's
       // settings, Discord "can not set incline"): a flat walk last time never hides it.
-      sets.push({ min: prev ? prev.min : (cfg.min || 20), speed: prev ? prev.speed : (cfg.speed || 8), ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
+      // A weighted vest or a ruck (lib/carried-load.ts) comes along the same way.
+      sets.push({ min: prev ? prev.min : (cfg.min || 20), speed: prev ? prev.speed : (cfg.speed || 8), ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), ...carriedFrom(prev, cfg), done: false })
     }
     return sets
   }
@@ -229,6 +231,11 @@ function seedSideFromLast(row: SetRow, prev: SetRow, planReps: boolean): SetRow 
  */
 /** Whether a planned drop-set drops on the last work set only (`on: 'last'`) rather than on every one. */
 export const dropsOnLast = (x: ExerciseCfg['intensifier'] | undefined): boolean => !!x && x.type === 'dropset' && x.on === 'last'
+/** Rest-pause on the last set only (`on: 'last'`): the other sets stay straight, the last one
+ *  goes on past its reps in short bursts ("set 3 is a rest-pause set"). */
+export const restPauseOnLast = (x: ExerciseCfg['intensifier'] | undefined): boolean => !!x && x.type === 'restpause' && x.on === 'last'
+/** Rest-pause as one long set (#1252): the plan's set count means nothing, its one row is the work. */
+export const restPauseOneSet = (x: ExerciseCfg['intensifier'] | undefined): boolean => !!x && x.type === 'restpause' && x.on !== 'last'
 
 export function applyIntensifierPlan(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: DropGrid): SetRow[] {
   return applyFailurePlan(shapeRows(sets, cfg, grid), cfg)
@@ -313,10 +320,24 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
   const restSec = Math.max(5, cfg!.intensifier!.restSec || 15)
   const burstReps = Math.max(1, Math.round(cfg!.intensifier!.totalReps!) || 1)
   const activation = Math.max(1, Math.round(cfg!.reps!) || 1)
+  const rowOf = (weight: number, a: number, b: number): SetRow => ({ w: weight, r: a + b, done: false, type: 'restpause', act: true, clusters: splitBurstReps(b).map(r => ({ r, restSec })) })
+  // On the last set only: every set stays as built, and the last work row is its own activation
+  // set (its reps and weight as planned, a pyramid's or a ramp's included) with the bursts after
+  // it, the same row shape as the one-set form, so the workout, the label and volume read it alike.
+  if (restPauseOnLast(cfg!.intensifier)) {
+    let lastWork = -1
+    sets.forEach((s, i) => { if (!isWarmupRow(s)) lastWork = i })
+    if (lastWork < 0) return sets
+    const last = sets[lastWork]!
+    const asRestPause = (row: SetRow, bursts: number): SetRow => ({ ...rowOf(row.w || 0, Math.max(1, Math.round(row.r!) || activation), bursts), ...(row.failure ? { failure: true } : {}) })
+    const shaped = isSideSet(last)
+      ? syncSideAggregate({ ...last, type: 'restpause', act: true, sides: { L: asRestPause(last.sides.L!, Math.ceil(burstReps / 2)), R: asRestPause(last.sides.R!, Math.floor(burstReps / 2)) } })
+      : asRestPause(last, burstReps)
+    return sets.map((s, i) => (i === lastWork ? shaped : s))
+  }
   const warm = sets.filter(isWarmupRow)
   const source = sets.find(s => !isWarmupRow(s))
   const w = (source || sets[0] || {} as SetRow).w || 0
-  const rowOf = (weight: number, a: number, b: number): SetRow => ({ w: weight, r: a + b, done: false, type: 'restpause', act: true, clusters: splitBurstReps(b).map(r => ({ r, restSec })) })
   if (isPerSide(cfg)) {
     // Both numbers cover both limbs (issue #60), split the way makeSideSet splits a row's reps.
     const sideW = (key: Side) => source?.sides?.[key]?.w ?? w

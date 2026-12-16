@@ -16,7 +16,7 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
-import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal } from './history.ts'
+import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseOnLast, restPauseOneSet } from './history.ts'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
@@ -322,12 +322,25 @@ function loadOf(entry: Entry | null | undefined, sets: SetRow[]): number {
   return loaded.length ? Math.min(...loaded) : 0
 }
 
+/** A planned rest-pause row (`act`) as its activation set alone: its reps less the bursts. */
+function withoutBursts(s: SetRow): SetRow {
+  if (!isRestPauseSet(s) || !(s.act === true || s.sides?.L?.act === true)) return s
+  const bursts = (x: SetRow | null | undefined): number => (Array.isArray(x?.clusters) ? x!.clusters!.reduce((m, c) => m + (Number(c?.r) || 0), 0) : 0)
+  const own = (x: SetRow): SetRow => ({ ...x, r: Math.max(0, (x.r || 0) - bursts(x)) })
+  if (isSideSet(s)) return { ...s, r: Math.max(0, (s.r || 0) - bursts(s.sides.L) - bursts(s.sides.R)), sides: { L: own(s.sides.L!), R: own(s.sides.R!) } }
+  return own(s)
+}
+
 export function readSession(entry: Entry | null | undefined, fallback?: ExerciseCfg | null): SessionRead {
   const target: ExerciseCfg = (entry && entry.target) || fallback || {}
   const mode = modeOf({ ...target, id: entry && entry.id })
   // Warm-up rows are prep, not the session: one filtered read beats guarding every consumer
   // below (an undone warm-up otherwise poisons `ok` forever and its reps drag `low`/`count`).
-  const logged = ((entry && entry.sets) || []).filter(s => !isWarmupRow(s))
+  // Rest-pause on the last set only: that row's `r` carries its bursts on top of the set itself,
+  // so it is read by the set alone (what the bursts leave over), like the sets before it. Bursts
+  // are bonus work past the prescription; counted, every session would read as reps hit.
+  const lastRp = restPauseOnLast(target.intensifier)
+  const logged = ((entry && entry.sets) || []).filter(s => !isWarmupRow(s)).map(s => (lastRp ? withoutBursts(s) : s))
   // A timed per-side hold doubles its row count (buildWorkSets: one set on the plan becomes an
   // L row and an R row) — `target.sets` is still the plan's pre-doubling number, so it has to
   // double here too, or `sets` below stops after the first side's rows and the other side's
@@ -366,7 +379,7 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // Rest-pause (#1252) is one work row however many sets the plan names: its activation set
   // and its bursts. It used to be held to `sets` rows of `reps` and could never be done, so a
   // planned rest-pause never moved. The row is done when it is ticked at the reps it asks for.
-  if (mode === 'reps' && entry && entry.target && target.intensifier?.type === 'restpause') {
+  if (mode === 'reps' && entry && entry.target && restPauseOneSet(target.intensifier)) {
     // `reps` is the activation set as done (what the bursts leave over), so a policy that climbs
     // reps climbs that one, not the total; an older row without one is its bursts alone.
     const rows = logged.filter(isRestPauseSet).slice(0, 1)
@@ -793,7 +806,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     // Rest-pause rows have burst reps rather than an independent rep prescription. Warm-up rows
     // are already removed by readSession; bodyweight (including added-weight bodyweight) stays
     // on the ordinary non-load progression path.
-    if (isBw(target) || target.intensifier?.type === 'restpause') return null
+    if (isBw(target) || restPauseOneSet(target.intensifier)) return null
     const candidate = selectDeloadCandidate({
       currentWeight: w,
       targetWeight: target.weight,

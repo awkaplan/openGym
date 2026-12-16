@@ -6169,4 +6169,13 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+  "Aim for {0}": "Ціль: {0}",
+  "Carrying {0}": "Обтяження {0}",
+  "Nothing carried": "Без обтяження",
+  "One long set": "Один довгий підхід",
+  "Target effort": "Цільове зусилля",
+  "Vest or pack": "Жилет або рюкзак",
+  "Vest or pack ({0})": "Жилет або рюкзак ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Те, що ти несеш під час заняття, наприклад обтяжувальний жилет. Це записується в підхід і не входить в обсяг.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Твій останній підхід стає рест-паузою: після його повторень ще {0}, розбитих на короткі серії, з {1} с відпочинку перед кожною. Інші підходи звичайні.",
 }

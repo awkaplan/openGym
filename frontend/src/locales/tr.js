@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  "Aim for {0}": "Hedef: {0}",
+  "Carrying {0}": "Ek yük {0}",
+  "Nothing carried": "Ek yük yok",
+  "One long set": "Tek uzun set",
+  "Target effort": "Hedef zorluk",
+  "Vest or pack": "Yelek veya sırt çantası",
+  "Vest or pack ({0})": "Yelek veya sırt çantası ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Bu sırada taşıdığın yük, örneğin ağırlık yeleği. Setle birlikte not edilir ve hacme sayılmaz.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Son setin rest-pause seti olur: tekrarlarından sonra kısa patlamalara bölünmüş {0} tekrar daha, her birinden önce {1} sn dinlenme. Diğer setler normal kalır.",
 }

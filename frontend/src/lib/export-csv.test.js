@@ -108,6 +108,13 @@ describe('the workout CSV', () => {
     expect(hold[col('reps')]).toBe('')
   })
 
+  it('writes a vest on a walk in the weight column and reads it back (lib/carried-load.ts)', () => {
+    const csv = workoutsCSV({ unit: 'kg', workouts: [{ id: 'v', d: '2026-03-04', start: 1, entries: [{ id: '3666', sets: [{ min: 45, speed: 5.6, w: 10, done: true }] }] }] })
+    expect(parseCSV(csv)[1][col('weight')]).toBe('10')
+    const back = parseWorkoutCSV(csv, { unit: 'lb' }).workouts[0].entries[0].sets[0]
+    expect(back).toMatchObject({ min: 45, w: 22.05 })
+  })
+
   it('writes a set logged by its distance as that distance (#887)', () => {
     const rows = parseCSV(workoutsCSV({ unit: 'kg', workouts: [{ id: 'c', d: '2026-03-04', start: 1, entries: [{ id: '3666', sets: [{ min: 31, km: 5, speed: 9.68, done: true }] }] }] }))
     expect(rows[1][col('distance_km')]).toBe('5')

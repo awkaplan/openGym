@@ -38,6 +38,11 @@ const EXPLICIT_MODES: Set<string | undefined> = new Set(['reps', 'time', 'cardio
 export function setLabel(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | null, speedUnit?: string | null, wUnit?: string | null): string {
   return isoRun(setLabelText(id, s, cfg, speedUnit, wUnit))
 }
+// " · +10 kg" for a load carried through cardio, '' for none. The unit only where the caller has one.
+function carriedTail(w: unknown, unit?: string | null): string {
+  const n = Number(w) || 0
+  return n > 0 ? ' · ' + ltrRun('+' + fmtNum(n) + (unit ? ' ' + unit : '')) : ''
+}
 function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | null, speedUnit?: string | null, wUnit?: string | null): string {
   // The id is the caller's when the config does not carry one: a freestyle target is built
   // without it, and modeOf would then fall back to 'reps' and print a run as "0×0".
@@ -54,11 +59,14 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
   if (!EXPLICIT_MODES.has(cfg?.mode) && Number(s.m) > 0 && !(s.r! > 0) && !(s.sec! > 0)) mode = 'distance'
   // A treadmill grade rides along when the set has one (lib/incline.js); a flat set reads as it did.
   // A set logged by its distance (#887, lib/distance.js) reads as the distance and the pace.
+  // A load carried through it (lib/carried-load.ts), a weighted vest: "+10 kg" at the end.
+  // A row with reps is a rep set read under a cardio target, whose weight is no vest.
+  const carried = mode === 'cardio' && !(s.r! > 0) ? carriedTail(s.w, wUnit) : ''
   if (mode === 'cardio' && Number(s.km) > 0) {
     const du = speedUnit === 'mph' ? 'mi' : 'km'
-    return [`${s.min || 0} min`, fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
+    return [`${s.min || 0} min`, fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '') + carried
   }
-  if (mode === 'cardio') return `${s.min || 0} min @ ${fmtSpeed(s.speed || 0, speedUnit)}` + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
+  if (mode === 'cardio') return `${s.min || 0} min @ ${fmtSpeed(s.speed || 0, speedUnit)}` + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '') + carried
   // A set taken to failure carries its "F" behind the numbers, the mark lifting logs use for it;
   // the history, the text export and the set menu all read it from here.
   const fail = isFailureSet(s) ? ' ' + t('F') : ''
@@ -261,7 +269,7 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
-  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
+  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '') + carriedTail(cfg.weight, unit)
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.
   // "+" after the reps (or the time) when every set goes to failure, "(+)" when some do: the

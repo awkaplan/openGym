@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+  "Aim for {0}": "目标 {0}",
+  "Carrying {0}": "负重 {0}",
+  "Nothing carried": "无负重",
+  "One long set": "一个长组",
+  "Target effort": "目标强度",
+  "Vest or pack": "负重背心或背包",
+  "Vest or pack ({0})": "负重背心或背包（{0}）",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "做这项运动时携带的重量，比如负重背心。会随该组记录，不计入总量。",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "最后一组变成歇息暂停组：完成该组次数后，再分成几个短爆发共 {0} 次，每次前休息 {1} 秒。其他组保持不变。",
 }

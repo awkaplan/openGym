@@ -51,25 +51,34 @@ const inputOf = p => ({
   note: p.note,
   unit: p.unit,
   speedUnit: p.speed_unit,
-  exercises: (p.exercises || []).map(ex => ({
-    exercise: ex.exercise,
-    createCustom: ex.create_custom,
-    bodyPart: ex.body_part,
-    note: ex.note,
-    sets: (ex.sets || []).map(s => ({ reps: s.reps, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline })),
-  })),
+  routineId: p.routine_id,
+  exercises: exercisesOf(p.exercises),
 })
+// A side of a per-side set, as the lib reads it.
+const sideOf = v => (v == null ? undefined : { reps: v.reps, seconds: v.seconds, weight: v.weight })
+/** The tool's exercises (log_workout's, update_workout's) as the lib's description. */
+export const exercisesOf = list => (list || []).map(ex => ({
+  exercise: ex.exercise,
+  createCustom: ex.create_custom,
+  bodyPart: ex.body_part,
+  note: ex.note,
+  sets: setsOf(ex.sets),
+}))
+export const setsOf = sets => (sets || []).map(s => ({ reps: s.reps, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline, left: sideOf(s.left), right: sideOf(s.right) }))
 
 // What was (or would be) saved, read back the way get_workout reads a session, so the user can
-// check it in the words the app uses ("12 × 12 kg", "1:00").
-function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
+// check it in the words the app uses ("12 × 12 kg", "1:00"). update_workout reads its result the same way.
+export function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
   const withCustoms = { ...S, customEx: [...(S.customEx || []), ...resolved.customEx] }
+  const routine = (w.routineIds || []).length ? (S.routines || []).find(r => r && r.id === w.routineIds[0]) : null
   return {
     workout_id: w.id,
     date: w.d,
     start: hhmm(w.start),
     duration: w.end > w.start ? friendlyDuration(w.end - w.start) : null,
     name: w.name,
+    // The routine it is a session of (routine_id), which it ticks off; none for freestyle.
+    ...((w.routineIds || []).length ? { routine_id: w.routineIds[0], ...(routine ? { routine_name: routine.name } : {}) } : {}),
     unit: S.unit === 'lb' ? 'lb' : 'kg',
     volume: w.vol,
     ...(w.note ? { note: w.note } : {}),
@@ -83,6 +92,8 @@ function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
         ...(r?.input !== undefined && r.input !== v.name ? { you_said: r.input } : {}),
         ...(r?.created ? { new_custom_exercise: true } : {}),
         ...(r?.weightMeans ? { weight_means: r.weightMeans === 'each' ? 'per dumbbell' : 'both dumbbells together' } : {}),
+        // In a routine's session: the routine's own exercise, or one added beside them.
+        ...(r?.slot === 'routine' ? { routine_slot: true } : r?.slot === 'added' ? { added_to_routine: true } : {}),
         // The numbers spelled out next to the app's own label ("12×10 F": 12 kg, 10 reps, to
         // failure), so reading it back to the user cannot swap the weight and the reps.
         sets: e.sets.map((row, i) => row.min != null ? {
@@ -93,11 +104,17 @@ function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
           speed: Math.round(toSpeed(row.speed || 0, speedUnit) * 100) / 100, speed_unit: speedUnit,
           ...(speedUnit === 'mph' ? { distance_mi: Math.round((row.km ?? row.speed * row.min / 60) / KMH_PER_MPH * 100) / 100 } : { distance_km: Math.round((row.km ?? row.speed * row.min / 60) * 100) / 100 }),
           ...(row.incline ? { incline: row.incline } : {}),
+          // A weighted vest or a pack carried through it (lib/carried-load.ts).
+          ...(Number(row.w) > 0 ? { weight: Number(row.w) } : {}),
           ...(row.rpe != null ? { rpe: row.rpe } : {}),
         } : ({
           label: v.sets[i].label,
           weight: Number(row.w) || 0,
           ...(row.sec != null ? { seconds: row.sec } : { reps: row.r }),
+          // A per-side set: each side's own numbers (the reps above are both sides together), or
+          // the side a hold was done on.
+          ...(row.sides?.L && row.sides?.R ? { left: { reps: row.sides.L.r, weight: Number(row.sides.L.w) || 0 }, right: { reps: row.sides.R.r, weight: Number(row.sides.R.w) || 0 } } : {}),
+          ...(row.side === 'L' || row.side === 'R' ? { side: row.side === 'L' ? 'left' : 'right' } : {}),
           ...(row.phase === 'warmup' ? { warmup: true } : {}),
           ...(row.failure ? { failure: true } : {}),
           ...(row.rir != null ? { rir: row.rir } : {}),
@@ -109,18 +126,34 @@ function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
   }
 }
 
-const setSchema = z.looseObject({
-  reps: z.number().int().min(1).max(LOG_LIMITS.maxReps).optional().describe('Reps done. Give reps for a rep exercise, or seconds for a hold, never both in one exercise.'),
+const sideSchema = z.looseObject({
+  reps: z.number().int().min(1).max(LOG_LIMITS.maxReps).optional().describe('Reps this side did.'),
+  seconds: z.number().min(1).max(LOG_LIMITS.maxSec).optional().describe('Seconds this side held, for a timed exercise.'),
+  weight: z.number().min(0).optional().describe('This side\'s load in `unit`, when it differs from the set\'s `weight`.'),
+})
+
+export const setSchema = z.looseObject({
+  reps: z.number().int().min(1).max(LOG_LIMITS.maxReps).optional().describe('Reps done. Give reps for a rep exercise, or seconds for a hold, never both in one exercise. Not with left/right.'),
   seconds: z.number().min(1).max(LOG_LIMITS.maxSec).optional().describe('Seconds held, for a timed exercise (plank, hang, wall sit).'),
   weight: z.number().min(0).optional().describe('Load in `unit`. Omit or 0 for bodyweight. On an assistance machine it is the help (less is better). For dumbbells: as the profile logs that exercise (see weight_means in the reply).'),
   warmup: z.boolean().optional().describe('A warm-up set: kept out of volume, PRs and the next suggested weight.'),
   failure: z.boolean().optional().describe('Taken to failure.'),
   rir: z.number().min(0).max(10).optional().describe('Reps in reserve, if the user said it. Not with rpe.'),
   rpe: z.number().min(6).max(10).optional().describe('RPE, if the user said it. Not with rir. The only effort a cardio set takes.'),
-  minutes: z.number().int().min(1).max(LOG_LIMITS.maxCardioMin).optional().describe('Cardio only (treadmill, bike, rower…): whole minutes of this interval. A cardio set is minutes plus speed or distance, never reps or weight.'),
+  minutes: z.number().int().min(1).max(LOG_LIMITS.maxCardioMin).optional().describe('Cardio only (treadmill, bike, rower…): whole minutes of this interval. A cardio set is minutes plus speed or distance, never reps; its `weight` is a load carried through it (a weighted vest, a pack).'),
   speed: z.number().min(0).optional().describe('Cardio: average speed in speed_unit. Omit when nobody said it.'),
   distance: z.number().positive().optional().describe('Cardio: distance covered, km (or miles with speed_unit mph), instead of the speed. Not with speed.'),
   incline: z.number().min(0).max(LOG_LIMITS.maxIncline).optional().describe('Cardio on foot (treadmill, stairs): grade in percent. Refused on a bike or rower.'),
+  left: sideSchema.optional().describe('A per-side set (lunge, one-arm row, side plank): what the left side did, {reps or seconds, weight?}. Give left and right on every set of that exercise, warm-ups too, and no reps or seconds on the set itself.'),
+  right: sideSchema.optional().describe('What the right side did, as left.'),
+})
+
+export const exerciseSchema = z.looseObject({
+  exercise: z.string().min(1).max(120).describe('Exercise name as the user said it ("dumbbell curl"), or an exercise id from search_exercises or an earlier answer.'),
+  create_custom: z.boolean().optional().describe('Create this as the user\'s own exercise when the library has nothing matching. Only after the user confirms.'),
+  body_part: z.enum(BODY_PARTS).optional().describe('Body part of a new custom exercise, when its name does not say.'),
+  note: z.string().max(280).optional().describe('A note on this exercise today.'),
+  sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets),
 })
 
 export const logWorkout = {
@@ -133,23 +166,20 @@ export const logWorkout = {
     'Only set create_custom for an exercise the user confirms is not in the library.',
     'Call with dry_run: true first when you had to interpret anything, show the user the preview, and log it once they agree.',
     'Cardio is minutes per set plus speed or distance and an optional incline: "20 min treadmill walk at 3.5 mph, incline 7" is {exercise: "treadmill", sets: [{minutes: 20, speed: 3.5, incline: 7}]} with speed_unit "mph".',
-    'Calling again with the same description does not log it twice. Supersets are not supported here.',
+    'A per-side exercise (lunge, one-arm row, side plank) takes left and right on each set: "lunges, 10 kg, 10 left and 9 right" is {weight: 10, left: {reps: 10}, right: {reps: 9}}.',
+    'routine_id (from list_routines) logs it as that routine\'s session, as if it had been started from the routine: it ticks off the planned day or the coach week\'s session, the routine\'s progression reads it as its own, and the name defaults to the routine\'s. Exercises the routine holds take their place in it; others are added beside them; ones not done are left out. Ask the user which routine when it is not clear, and dry_run first.',
+    'Calling again with the same description does not log it twice. Supersets are not supported here, except as a routine\'s own (routine_id). To correct or delete a logged workout, use update_workout or delete_workout.',
   ].join(' '),
   schema: {
     date: isoDate().optional().describe('YYYY-MM-DD the session was done; defaults to today. Not in the future.'),
     start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM, 24 h').optional().describe('Start time HH:MM, if the user said it. Without it a session logged today ends now; one in the past starts at 18:00.'),
     duration_min: z.number().min(1).max(LOG_LIMITS.maxDurationMin).optional().describe('How long the session took, in minutes, if known.'),
-    name: z.string().max(80).optional().describe('A name for the session, e.g. "Arms" or "Push day". Defaults to "Workout".'),
+    name: z.string().max(80).optional().describe('A name for the session, e.g. "Arms" or "Push day". Defaults to the routine\'s name with routine_id, else "Workout".'),
     note: z.string().max(500).optional().describe('A note on the whole session.'),
     unit: z.enum(['kg', 'lb']).optional().describe('The unit the user gave weights in; defaults to the profile\'s. Converted when it differs.'),
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speeds (and distances: km or mi) are given in; defaults to the profile\'s.'),
-    exercises: z.array(z.looseObject({
-      exercise: z.string().min(1).max(120).describe('Exercise name as the user said it ("dumbbell curl"), or an exercise id from search_exercises or an earlier answer.'),
-      create_custom: z.boolean().optional().describe('Create this as the user\'s own exercise when the library has nothing matching. Only after the user confirms.'),
-      body_part: z.enum(BODY_PARTS).optional().describe('Body part of a new custom exercise, when its name does not say.'),
-      note: z.string().max(280).optional().describe('A note on this exercise today.'),
-      sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets),
-    })).min(1).max(LOG_LIMITS.maxExercises),
+    routine_id: z.string().min(1).max(120).optional().describe('Log it as a session of this routine (an id from list_routines). An id that names no routine comes back as a problem with the ones to pick from.'),
+    exercises: z.array(exerciseSchema).min(1).max(LOG_LIMITS.maxExercises),
     dry_run: z.boolean().optional().describe('Build and return the preview without saving anything.'),
     allow_duplicate: z.boolean().optional().describe('Log it even though the same sets are already logged that day (a genuine second session). Give it a different start or name too.'),
   },

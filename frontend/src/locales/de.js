@@ -6192,4 +6192,13 @@ export default {
   "Hold each rep (s)": "Jede Wdh. halten (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Jede Wiederholung: in Position, {0} s halten, zurück in die Ruhe. Im Training zählt eine Anleitung für dich mit.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
+  "Aim for {0}": "Ziel: {0}",
+  "Carrying {0}": "Zusatzlast {0}",
+  "Nothing carried": "Keine Zusatzlast",
+  "One long set": "Ein langer Satz",
+  "Target effort": "Zielanstrengung",
+  "Vest or pack": "Weste oder Rucksack",
+  "Vest or pack ({0})": "Weste oder Rucksack ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Was du dabei trägst, etwa eine Gewichtsweste. Es wird beim Satz vermerkt und nicht zum Volumen gezählt.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Dein letzter Satz wird ein Rest-Pause-Satz: nach seinen Wiederholungen {0} weitere in kurzen Bursts, mit {1}s Pause davor. Die anderen Sätze bleiben normal.",
 }

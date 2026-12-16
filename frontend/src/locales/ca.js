@@ -6201,4 +6201,13 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+  "Aim for {0}": "Objectiu: {0}",
+  "Carrying {0}": "Portant {0}",
+  "Nothing carried": "Sense càrrega",
+  "One long set": "Una sèrie llarga",
+  "Target effort": "Esforç objectiu",
+  "Vest or pack": "Armilla o motxilla",
+  "Vest or pack ({0})": "Armilla o motxilla ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "El que portes al damunt durant l'activitat, com una armilla llastada. Es desa amb la sèrie i no compta per al volum.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "L'última sèrie es converteix en una sèrie amb micropauses: després de les seves repeticions, {0} més dividides en ràfegues curtes, amb {1} s de descans abans de cadascuna. La resta de sèries es mantenen normals.",
 }

@@ -6079,4 +6079,13 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  "Aim for {0}": "יעד: {0}",
+  "Carrying {0}": "משקל נוסף {0}",
+  "Nothing carried": "בלי משקל נוסף",
+  "One long set": "סט ארוך אחד",
+  "Target effort": "מאמץ יעד",
+  "Vest or pack": "אפוד או תיק",
+  "Vest or pack ({0})": "אפוד או תיק ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "מה שנושאים במהלך הפעילות, כמו אפוד משקולות. זה נרשם עם הסט ולא נספר בנפח.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "הסט האחרון הופך לסט רסט-פאוז: אחרי החזרות שלו, עוד {0} מחולקות לפרצים קצרים, {1} שנ׳ מנוחה לפני כל אחד. שאר הסטים נשארים רגילים.",
 }

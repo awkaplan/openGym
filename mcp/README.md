@@ -8,8 +8,8 @@ self-hosted `./data` directory, and log a workout you describe to it.
 It runs locally as a stdio process spawned by the LLM client and adds no new container (an
 optional container serves the same tools over HTTPS: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md)). The
 read tools need no authentication: they read the same `state-<uid>.json` files the openGym api
-already writes, and the LLM never sees passkeys, VAPID keys, or session secrets. The one write
-tool, `log_workout`, is off until you pair it with your server (see
+already writes, and the LLM never sees passkeys, VAPID keys, or session secrets. The write
+tools (logging and correcting workouts, routines, the plan) are off until you pair it with your server (see
 [Logging workouts](#logging-workouts)).
 
 The numbers it answers with are computed by the **same pure functions the React UI uses**
@@ -68,15 +68,15 @@ the server's stderr.
 
 ## Tools
 
-Thirteen read-only tools, and six that write:
+Thirteen read-only tools, and nine that write:
 
 | Tool | What it answers |
 |---|---|
 | `list_routines` | What routines are saved in my profile? (names, exercise counts, the folder each sits in and the folders in use) |
-| `get_routine` | What does the Push Day routine prescribe? (sets/reps/weight and rest per exercise, per side, bodyweight, warm-ups, the training max under 5/3/1 or accumulation, back-off and sets to failure, and the routine's own `note`) |
+| `get_routine` | What does the Push Day routine prescribe? (sets/reps/weight and rest per exercise, each exercise's own `note` and `tempo`, its effort target (`target_rir` and `target_rpe`), its drop-set, rest-pause or cluster (`intensifier`), a cardio exercise's carried `weight` (a vest), per-set targets (`pyramid`, `pyramid_weight`, `pyramid_rest_sec`), per side, bodyweight, warm-ups, the training max under 5/3/1 or accumulation, back-off and sets to failure, and the routine's own `note`) |
 | `preview_session` | What will the app actually put on screen when I start this routine — after the progression policy and my history have overridden the plan? |
-| `get_week_plan` | What's planned when: the next seven days with their routines and how each was decided (coach week, a pinned session, an override, the weekday plan), the current coach week when one is running, and the weekday table. |
-| `list_workouts` | Recent sessions — newest first, with dates, sets done/planned, volume, duration, PRs. |
+| `get_week_plan` | What's planned when: the next seven days (or `days` dates from `from`, up to 42) with their routines and how each was decided (coach week, a pinned session, an override, the weekday plan), the current coach week when one is running, and the weekday table. |
+| `list_workouts` | Recent sessions — newest first, with dates, sets done/planned, volume, duration, PRs. Pages with `offset`: `has_more` and `next_offset` say where the next page starts. `revision` is the profile's, for `update_workout` and `delete_workout`. |
 | `get_workout` | Full set-by-set breakdown of one session, by `workout_id` or by date. On a day with two sessions the date alone returns both ids to pick from rather than guessing at one. `form_videos` says how many sets were filmed; the videos themselves never leave the app. A set with a note of its own (set menu → Note) carries it as `sets[].note`; the session's note is `note`, each exercise's `entries[].note` (with `note_pinned` when it is pinned), and `attached_media` counts the photos and videos on the workout, which never leave the app either. Each set's tick time (`at`) and heart rate (`hr`, implausible readings dropped as the app drops them), and the session's `started_at`, `finished_at` and `hr`, place the work inside the session. |
 | `get_bodyweight` | Weigh-ins, one value per day (the profile's "Daily weigh-in value": morning, average or last), each day's readings with their times, the latest weight, the goal line, and deltas vs goal. |
 | `estimate_1rm` | All-time best 1RM for an exercise + the trend, or a PR table across all exercises. Uses the formula picked in Settings unless `formula` names one (any of the app's, `weighted` included), and every estimate comes with `low` and `high`, the spread of the other formulas. |
@@ -85,10 +85,13 @@ Thirteen read-only tools, and six that write:
 | `get_programme` | My programmes (routines as a block of weeks with %1RM / RPE targets), and which week of the running one I'm in. |
 | `search_exercises` | Which exercise ids match "romanian deadlift" or "rear delt, dumbbell"? The library (built in plus your own) with body part, target and equipment, so a routine the assistant writes uses the exact exercise. |
 | `list_favourites` | The exercises I starred in the app, in the order I starred them. The app puts them first in its picker, so a routine the assistant builds can start from what I already like. |
-| `log_workout` | *Writes.* "I did dumbbell curls, 12 kg, 12/12/10" → a logged session in your history, on every device. Cardio too: "20 min treadmill at 3.5 mph, incline 7". Needs pairing or a token: [Logging workouts](#logging-workouts). |
-| `create_routine` | *Writes.* "Squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays" → a routine in your plan. Also a progression rule (`policy`, for the routine or one exercise), a rep range (`reps_min` to `reps`), supersets (the same `superset` label on neighbouring exercises) and the bands a band exercise starts with (`bands`, by your band names; a weight there is refused, since it would stop the bands from moving up). A `folder` files it in Plan (an existing folder in any case joins it as that one is spelled). Per side (`side`, with `reps` the total of both sides as the app logs it), `bodyweight` (then `weight` is the load added) and the exercise's own weight step (`increment`). Warm-ups (`warmups`): its own sets as `{reps, percent | weight | bar}`, saved as percents of the work weight like the app's "Keep these warm-ups" so they climb with it, or `"auto"` / `"none"`. Training-max rules, per exercise only: `policy: "wendler"` (5/3/1) or `"accumulation"` (accumulation / intensification) with `training_max` and `training_max_increment` in `unit` (without a TM the rule starts from 90 % of the best estimated 1RM), and for accumulation `accumulation_percent`, `intensification_sets`, `intensification_reps`, `intensification_percent` and `intensification_sessions`. A top set and lighter back-off sets with `back_off_percent` (and `back_off_reps`), sets to failure with `sets_to_failure` (`"last"`, `"all"` or set numbers, `[]` for none), and a `note` for the whole routine. |
-| `update_routine` | *Writes.* Rename, replace or append exercises, move to another folder (`folder`, `""` takes it out) or to other weekdays; every slot keeps the settings you did not mention (its superset too). The same `policy`, `reps_min`, training-max fields, `back_off_percent`, `back_off_reps`, `sets_to_failure`, `superset`, `bands`, `side`, `bodyweight`, `increment` and `warmups` as `create_routine`; `note` replaces the routine's note (`""` clears it). `expected_revision` makes it all-or-nothing against what you saw. |
+| `log_workout` | *Writes.* "I did dumbbell curls, 12 kg, 12/12/10" → a logged session in your history, on every device. Cardio too: "20 min treadmill at 3.5 mph, incline 7", and a weighted vest as the set's `weight`. Per-side sets as `left` and `right` ("lunges, 10 kg, 10 left, 9 right"). With `routine_id` it is that routine's session, stored as one started from it and finished: it ticks off the planned day or the coach week's session, its exercises take their slots (the prescription, the plan, the superset), others are added beside them, and the routine's progression reads it as its own. Needs pairing or a token: [Logging workouts](#logging-workouts). |
+| `update_workout` | *Writes.* "That was Tuesday, not today", "the last bench set was 8", "it took 50 minutes" → the logged workout corrected as the app corrects it from History: another date or start (it keeps its length), a duration, a name, the note (`""` clears it), one exercise's sets (`replace_sets`) or the whole exercise list (`exercises`). Volume, PR badges and the next weights are worked out again. `expected_revision` makes it all-or-nothing. Drop, rest-pause, cluster and distance sets stay with the app. Needs Workouts: Change directly. |
+| `delete_workout` | *Writes.* History's Delete, on every device. `dry_run: true` shows the workout and the revision; then only with `confirm: true` and that `expected_revision`. Needs Workouts: Change directly. |
+| `create_routine` | *Writes.* "Squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays" → a routine in your plan. Also a progression rule (`policy`, for the routine or one exercise), a rep range (`reps_min` to `reps`), supersets (the same `superset` label on neighbouring exercises) and the bands a band exercise starts with (`bands`, by your band names; a weight there is refused, since it would stop the bands from moving up). A `folder` files it in Plan (an existing folder in any case joins it as that one is spelled). Per side (`side`, with `reps` the total of both sides as the app logs it), `bodyweight` (then `weight` is the load added) and the exercise's own weight step (`increment`). Warm-ups (`warmups`): its own sets as `{reps, percent | weight | bar}`, saved as percents of the work weight like the app's "Keep these warm-ups" so they climb with it, or `"auto"` / `"none"`. Training-max rules, per exercise only: `policy: "wendler"` (5/3/1) or `"accumulation"` (accumulation / intensification) with `training_max` and `training_max_increment` in `unit` (without a TM the rule starts from 90 % of the best estimated 1RM), and for accumulation `accumulation_percent`, `intensification_sets`, `intensification_reps`, `intensification_percent` and `intensification_sessions`. A top set and lighter back-off sets with `back_off_percent` (and `back_off_reps`), sets to failure with `sets_to_failure` (`"last"`, `"all"` or set numbers, `[]` for none), and a `note` for the whole routine. Per exercise also `tempo` (`"3-0-1-0"`), a `note` of up to 2000 characters as in the app, and sets that differ as the app's pyramid: `pyramid` (reps per set, or `"max"`), `pyramid_weight` (load per set) and `pyramid_rest_sec` (rest after each set); like a pyramid built in the app, such an exercise is not progressed automatically. How hard the work sets should feel: `target_rir` (`2`, or `[1, 3]`) or `target_rpe`, shown in the workout in the scale the user logs. Drop-sets, rest-pause and clusters as the app's Set type: `intensifier`, e.g. `{type: "restpause", on: "last", extra_reps: 6}` for "set 3 rest-pause" (`on: "one_set"` is one long rest-pause set), `{type: "dropset", on: "last", drops: 2, percent: 20}`, `"none"` to take it away. On cardio, `weight` is a load carried through it, a weighted vest. |
+| `update_routine` | *Writes.* Rename, replace or append exercises, move to another folder (`folder`, `""` takes it out) or to other weekdays; every slot keeps the settings you did not mention (its superset too). The same `policy`, `reps_min`, training-max fields, `back_off_percent`, `back_off_reps`, `sets_to_failure`, `superset`, `bands`, `side`, `bodyweight`, `increment`, `hold_sec`, `tempo`, `pyramid`, `pyramid_weight`, `pyramid_rest_sec`, `target_rir`, `target_rpe`, `intensifier` and `warmups` as `create_routine`; `note` replaces the routine's note (`""` clears it). `expected_revision` makes it all-or-nothing against what you saw. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
+| `plan_day` | *Writes.* "Put Full Body B on Friday the 18th", "make Thursday a rest day" → that date's plan, as tapping a day in Plan sets it: one routine or several (one session), `rest: true`, or `routine_ids: []` for the weekly plan again. Today up to a year ahead. For a plan kept by date (a calendar, an A/B rotation) rather than by weekday. Answers with the date's plan `before` and `after`. Needs Plans: Change directly. |
 | `log_bodyweight` | *Writes.* "I weighed 78.4 this morning" → a weigh-in on that day at its time (several a day, as in the app; the same time again corrects it), in the unit you said it in. A weight more than 15% off the last one is asked about first (`confirmed: true`). Needs Body weight: Change directly. |
 | `create_exercise` | *Writes.* "Add Tindeq half crimp pull to my exercises" → one of your own exercises (name up to 80 characters, body part, optional equipment, description and muscles), with no session logged and no routine. A name the library already has, or one that means several, is refused with the ids to use. `create_routine` and `update_routine` can also make one on the spot with `create_custom` (not for cardio), listed under `new_custom_exercises`. Needs Plans: Change directly. |
 
@@ -103,13 +106,19 @@ sessions from the last session (`starts_from`). Ask `preview_session` before nam
 An exercise merged into another in the app (an exercise's details → Merge into…) reads as the one
 it went into everywhere, also in a workout another device logged against it before it synced.
 
-Each tool returns JSON the LLM can format as it likes; structured fields (sets, dates, levels)
+Each tool returns JSON the LLM can format as it likes, as text and as `structuredContent` (the
+same object, for clients that read it directly). Every tool has a `title` and the four MCP
+annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), so a client
+knows which calls change data and which take something away. An answer longer than 100,000
+characters (about what clients accept from one tool) is refused as `ETOOLARGE` with the
+arguments that narrow it, rather than arriving cut off; structured fields (sets, dates, levels)
 are pre-formatted into human-readable labels in `src/labels.js` so the LLM doesn't need to
 re-interpret them.
 
-A write tool given a field it does not know (a typo like `rep_min`, or `per_side` where the
+A tool given a field it does not know (a typo like `rep_min`, or `per_side` where the
 parameter is `side`) still does the rest, and its answer lists those fields under
-`ignored_fields`, so the assistant can say what did not land instead of reporting it as saved.
+`ignored_fields`, so the assistant can say what did not land instead of reporting it as saved
+(or, for a read, that a filter it asked for was not applied).
 It does not refuse the call: a client that hands `get_routine`'s slots back as they came
 (`position`, `summary`) keeps working.
 
@@ -175,11 +184,11 @@ Things to know about that token:
 
 ### What it does not do (yet)
 
-- Supersets and per-side sets. Log those in the app.
-- Edit or delete a workout. Fix a mistake in the app's History.
-- Complete a routine's session. A logged workout is freestyle: it counts in history, stats,
-  1RM, PRs and the muscle map, and like any freestyle session it can inform a routine that has
-  no history of its own, but it does not tick off a planned day or a coach week's session.
+- Supersets of your own making, and drop, rest-pause and cluster sets. Log those in the app (a
+  routine's own supersets come with `routine_id`).
+- Several routines in one session. `routine_id` takes one.
+- Correct drop, rest-pause, cluster or distance sets with `update_workout`, or the photos and
+  videos on a workout. Fix those in the app's History.
 
 ## Without the data folder: through your server (#880)
 
@@ -241,6 +250,28 @@ retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` 
 a laptop and fails under `CI`). The workout it builds is tested in
 `frontend/src/lib/log-workout.test.js`.
 
+## Evaluation
+
+`evaluation.xml` holds ten read-only questions an assistant should be able to answer with these
+tools, each needing several calls (paging with `offset`, a formula other than the profile's, a
+date window), with answers that do not drift: they run against the demo profile, written pinned
+to 2026-07-27 by
+
+```bash
+node mcp/scripts/demo-data.mjs /tmp/opengym-demo
+```
+
+Run them with the evaluation harness from Anthropic's
+[mcp-builder skill](https://github.com/anthropics/skills/tree/main/skills/mcp-builder)
+(`scripts/evaluation.py`, needs an Anthropic API key):
+
+```bash
+python scripts/evaluation.py -t stdio -c node -a /path/to/openGym/mcp/src/index.js \
+  -e OPENGYM_DATA=/tmp/opengym-demo -o report.md /path/to/openGym/mcp/evaluation.xml
+```
+
+The same folder is handy for trying the server by hand: `OPENGYM_DATA=/tmp/opengym-demo node mcp/src/index.js`.
+
 ## Roadmap
 
 - **Done (Phase 1):** read-only stdio, 8 tools, direct `./data` access.
@@ -252,7 +283,10 @@ a laptop and fails under `CI`). The workout it builds is tested in
   what keep a write from being undone by the next phone that merges.
   - **Done:** `log_workout`, on the paired-session token (`scripts/pair.mjs`).
   - **Done:** routines (`create_routine`, `update_routine`, `delete_routine`), `create_exercise`, `log_bodyweight`.
-  - Next: `assign_weekday`, `override_day`, log corrections.
+  - **Done:** `plan_day` (a date's routines or a rest day), and per exercise `tempo` and per-set
+    targets (`pyramid`, `pyramid_weight`, `pyramid_rest_sec`).
+  - **Done:** logging a session as a routine's own (`log_workout`'s `routine_id`), per-side sets,
+    and corrections: `update_workout` and `delete_workout`.
 - **Phase 3:** Streamable HTTP transport, opt-in 4th container in `docker-compose.yml`. Same
   tool implementations, second transport — the MCP SDK supports both behind one tool registration.
 

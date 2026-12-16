@@ -96,6 +96,9 @@ import { SET_TAGS, setTagOf, setTagName, withSetTag } from '../lib/set-tags.js'
 import { isOn } from '../lib/modules.js'
 import CardioEffortChip from '../components/CardioEffortChip.jsx'
 import { tempoSheet, tempoGuideSheet, repHoldGuideSheet, TempoTag, RepHoldTag } from '../components/Tempo.jsx'
+import { effortTargetLabel } from '../lib/effort-target.ts'
+import { carriedOf, carriedFrom } from '../lib/carried-load.ts'
+import { carriedLoadSheet } from '../components/CarriedLoad.jsx'
 import { repHoldOf } from '../lib/rep-hold.ts'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
 import { usesBands, setBandsOf, toggleSetBand, bandsOf } from '../lib/bands.js'
@@ -362,6 +365,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   }
   const trendSay = (i, label) => (trends?.[i] ? label + ', ' + trendLabel(trends[i], S.unit) : label)
   const standingNote = exNoteFor(S, entry.id)
+  const effortTarget = effortTargetLabel(entry.target, effortOf(S))
+  // A weighted vest or a ruck on cardio (lib/carried-load.ts), for the tag.
+  const carried = cardio ? carriedOf(entry.sets, entry.target) : 0
   // A note pinned at the gym you are at (lib/journal.js gymNoteFor): "seat 4" for this machine only.
   const gymNote = gymNoteFor(S, entry.id)
   // An exercise kept per gym (#988): which gym (and brand) its numbers come from today.
@@ -770,6 +776,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           // hold gets the same row (Discord, "RIR/RPE for timed holds?"): no reps to count down
           // from, but how hard 60 s of plank felt is worth logging.
           !warm && (cardio || mode === 'time') && { icon: 'gauge', label: t('How hard it felt'), sub: s.rpe != null ? t(EFFORT.rpe.hd) + ' ' + fmtNum(s.rpe) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', s.rpe ?? null, nv => onField(i, 'rpe', nv), { cardio: true }) },
+          // A weighted vest or a ruck (lib/carried-load.ts): the cardio row has no column left for it.
+          !warm && cardio && { icon: 'plate', label: t('Vest or pack'), sub: s.w > 0 ? fmtNum(s.w) + ' ' + S.unit : t('Nothing carried'), onClick: () => carriedLoadSheet({ value: s.w || 0, unit: S.unit, onDone: v => onField(i, 'w', v) }) },
           !warm && mode === 'reps' && !isRestPauseSet(s) && { icon: 'arrowDown', label: t('Drop set'), sub: t('+ Drop'), onClick: () => addDropRow(i) },
           !warm && mode === 'reps' && !isDropSet(s) && (isClusterSet(s)
             ? { icon: 'bolt', label: t('One more mini-set'), sub: t('+ Mini-set'), onClick: () => addBurstRow(i) }
@@ -1026,6 +1034,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {/* Tempo (#572): the next set's, which is the exercise's unless that set has its own. */}
       {tempoNow && <TempoTag tempo={tempoNow} onClick={openTempoGuide} />}
       {holdNow > 0 && <RepHoldTag hold={holdNow} onClick={openHoldGuide} />}
+      {/* How hard the work sets should feel (lib/effort-target.ts), in the scale this profile logs. */}
+      {!cardio && effortTarget && <span className="tag acc nocap"><Icon name="gauge" />{t('Aim for {0}', effortTarget)}</span>}
+      {carried > 0 && <span className="tag acc nocap"><Icon name="plate" />{t('Carrying {0}', fmtNum(carried) + ' ' + S.unit)}</span>}
       {(ex.tg || ex.bp) && <span className="tag">{capFirst(t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp))}</span>}
       {ex.eq && <span className="tag">{capFirst(t(ex.eq))}</span>}
       {best > 0 && <span className="tag nocap">{t('Best:')} {fmtWeight(best, S.unit)}</span>}
@@ -1690,7 +1701,7 @@ function ActiveWorkout() {
   const addSet = idx => mutEntry(idx, e => {
     const l = e.sets[e.sets.length - 1]
     const m = modeOf({ ...(e.target || {}), id: e.id })
-    if (m === 'cardio') e.sets.push({ min: l ? l.min : (e.target.min || 20), speed: l ? l.speed : (e.target.speed || 8), ...(Number(l?.km) > 0 ? { km: l.km } : {}), ...inclineFrom(l || e.target), ...levelFrom(l || e.target), done: false })
+    if (m === 'cardio') e.sets.push({ min: l ? l.min : (e.target.min || 20), speed: l ? l.speed : (e.target.speed || 8), ...(Number(l?.km) > 0 ? { km: l.km } : {}), ...inclineFrom(l || e.target), ...levelFrom(l || e.target), ...carriedFrom(l, e.target), done: false })
     else if (m === 'time') {
       const sec = l ? l.sec : (e.target.sec || 45)
       const w = l ? (l.w || 0) : (e.target.weight || 0)

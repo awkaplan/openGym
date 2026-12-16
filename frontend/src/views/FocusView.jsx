@@ -11,6 +11,7 @@ import { fmtDate, fmtNum, fmtPlate, exerciseNameText, capFirst } from '../lib/fo
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
 import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
 import { effortColor, rirOf } from '../lib/effort.ts'
+import { effortTargetLabel } from '../lib/effort-target.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
@@ -91,9 +92,9 @@ function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
   const load = target.weight > 0
     ? `@ ${fmtNum(target.weight)}${target.weightMax > target.weight ? `–${fmtNum(target.weightMax)}` : ''} ${unit}`
     : ''
-  const rpe = target.rpeMin > 0
-    ? `RPE ${fmtNum(target.rpeMin)}${target.rpeMax > target.rpeMin ? `–${fmtNum(target.rpeMax)}` : ''}`
-    : ''
+  // The planned effort (lib/effort-target.ts), in the scale the profile logs: "RIR 1–3".
+  const scale = useStore(s => effortOf(s.S))
+  const rpe = effortTargetLabel(target, scale)
   // An exercise on 'No timer' (restOff) shows no rest, whatever the default is.
   const rest = target.restOff === true ? '' : target.restSec > 0 ? `Rest ${target.restSec}s` : fallbackRest > 0 ? `Rest ${fallbackRest}s` : ''
   const badges = [reps && `${reps} Reps`, load, rpe, rest, target.tempo].filter(Boolean)

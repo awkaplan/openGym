@@ -15,16 +15,21 @@ import { EXIDX, canonicalExId, betterWeight, beatsWeight, isCardio, allExercises
 import { ALL_EQUIPMENT } from './equipment.js'
 import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
-import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
+import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT, modeOf, isPerSide, pickedExerciseConfig } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
-import { isWarmupRow } from './workout-model.ts'
-import { insertChronological, backfillStart } from './backfill.js'
+import { isWarmupRow, syncSideAggregate } from './workout-model.ts'
+import { insertChronological, backfillStart, historyAsOf } from './backfill.js'
+import { buildCombinedEntries } from './session-merge.js'
+import { buildPlannedEntry } from './session-start.js'
+import { markUsed } from './session-targets.js'
+import { restartOnRedo, refillAfter } from './rotation.js'
 import { rebuildPrHistory } from './workout-date.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { exerciseMuscleSnapshot, MUSCLES, inMuscleOrder, MUSCLE_MODEL } from './muscles.ts'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
+import { carriedMax } from './carried-load.ts'
 import type { Entry, ISODate, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 
 /** One of the profile's own exercises (S.customEx). */
@@ -47,6 +52,14 @@ export interface LogProfile extends State {
   _ts?: number
 }
 
+/** One side of a per-side set: its reps (or seconds) and, when it differs from the set's, its weight. */
+export interface LoggedSideInput {
+  reps?: number | null
+  seconds?: number | null
+  weight?: number | null
+  [key: string]: unknown
+}
+
 /** One described set (the MCP tool's schema; anything else is refused here too). */
 export interface LoggedSetInput {
   reps?: number | null
@@ -60,6 +73,9 @@ export interface LoggedSetInput {
   speed?: number | null
   distance?: number | null
   incline?: number | null
+  /** A per-side set (a lunge, a one-arm row): each side's own reps or seconds. */
+  left?: LoggedSideInput | null
+  right?: LoggedSideInput | null
   [key: string]: unknown
 }
 
@@ -80,6 +96,8 @@ export interface LoggedWorkoutInput {
   note?: string | null
   unit?: string | null
   speedUnit?: string | null
+  /** Log it as a session of this routine (S.routines), as if it had been started from it. */
+  routineId?: string | null
   exercises?: LoggedExerciseInput[]
 }
 
@@ -97,6 +115,10 @@ export interface ResolvedExercise {
   mode: string
   weightMeans?: string
   created?: true
+  /** Logged per side (left and right). */
+  perSide?: true
+  /** Filed under a slot of the routine it was logged as (routineId), or added to it beside them. */
+  slot?: 'routine' | 'added'
 }
 
 /** `kind` on a library hit: 'alias' or 'exact' when the name is the library's own, 'near' when
@@ -110,6 +132,8 @@ export interface BuiltWorkout {
   past: boolean
   customEx: CustomExercise[]
   resolved: ResolvedExercise[]
+  /** A routine's session (routineId): the entries its start built, which a coach's session target rides on. */
+  slots?: Entry[]
 }
 
 interface ProfileUnit {
@@ -274,19 +298,25 @@ function rowOf(set: LoggedSetInput, mode: string, toProfile: ProfileUnit): { row
 
 // A cardio exercise's described sets as the rows the app stores: { min, speed (km/h), km?, incline?,
 // rpe?, done }, as a cardio set finished on the phone. Minutes are whole, as the app's stepper is;
-// a distance stands in for the speed (and is kept, lib/distance.js); no weight, reps or RIR.
-function cardioRows(sets: LoggedSetInput[], at: string, ex: unknown, speedUnit: string, problems: LogProblem[]): SetRow[] | null {
+// a distance stands in for the speed (and is kept, lib/distance.js); no reps or RIR. A weight is
+// the load carried through it (lib/carried-load.ts), a weighted vest, in the profile's unit as `w`.
+function cardioRows(sets: LoggedSetInput[], at: string, ex: unknown, speedUnit: string, problems: LogProblem[], toProfile: ProfileUnit): SetRow[] | null {
   const rows: SetRow[] = []
   const before = problems.length
   const distUnit = speedUnit === 'mph' ? 'mi' : 'km'
   sets.forEach((s, j) => {
     const where = `${at}.sets[${j}]`
-    for (const k of ['reps', 'seconds', 'weight', 'rir']) if (s?.[k] != null) { problems.push({ field: where, problem: `a cardio set is minutes (and speed or distance), not ${k}` }); return }
+    for (const k of ['reps', 'seconds', 'rir']) if (s?.[k] != null) { problems.push({ field: where, problem: `a cardio set is minutes (and speed or distance), not ${k}` }); return }
     if (s?.warmup === true || s?.failure === true) { problems.push({ field: where, problem: 'a cardio set is not a warm-up or taken to failure' }); return }
     const min = num(s?.minutes)
     if (!Number.isInteger(min) || min! < 1 || min! > LOG_LIMITS.maxCardioMin) { problems.push({ field: where + '.minutes', problem: `whole minutes, 1–${LOG_LIMITS.maxCardioMin}` }); return }
     if (s.speed != null && s.distance != null) { problems.push({ field: where, problem: 'give the speed or the distance, not both' }); return }
-    const row: { min: number; speed: number; done: boolean; km?: number; incline?: number; rpe?: number } = { min: min!, speed: 0, done: true }
+    const row: { min: number; speed: number; done: boolean; km?: number; incline?: number; rpe?: number; w?: number } = { min: min!, speed: 0, done: true }
+    if (s.weight != null) {
+      const w = num(s.weight)
+      if (w == null || w < 0 || toProfile.toKg(w) > carriedMax('kg')) { problems.push({ field: where + '.weight', problem: `the load carried (a vest, a pack), 0 to ${carriedMax('kg')} kg` }); return }
+      if (w > 0) row.w = toProfile.convert(w)
+    }
     if (s.speed != null) {
       const v = num(s.speed)
       if (v == null || v < 0) { problems.push({ field: where + '.speed', problem: 'must be 0 or more' }); return }
@@ -316,31 +346,31 @@ function cardioRows(sets: LoggedSetInput[], at: string, ex: unknown, speedUnit: 
   return problems.length > before ? null : rows
 }
 
+/** The described exercises as entries (describeEntries): what each set was, under the right exercise. */
+export interface DescribedEntries {
+  entries: Entry[]
+  customEx: CustomExercise[]
+  resolved: ResolvedExercise[]
+}
+
+// One side of a per-side set as the row rowOf reads: the side's reps or seconds at the side's
+// weight, else the set's. Effort, the warm-up mark and failure are the set's, as one tick logs them.
+const sideAsSet = (set: LoggedSetInput, side: LoggedSideInput): LoggedSetInput => ({
+  ...set, left: undefined, right: undefined, reps: side.reps, seconds: side.seconds, weight: side.weight ?? set.weight,
+})
+
 /**
- * Build the workout a description stands for, against profile `S`, without touching it.
+ * The described exercises as the entries a finished session holds, against profile `S`, without
+ * touching it: each name resolved (or made, with createCustom), each set the row the app stores.
+ * Every problem in them comes back at once in `problems`. log_workout builds its workout from
+ * these, and update_workout (lib/workout-edit.ts) the exercises it puts into a logged one.
  *
- * `input`: { date: 'YYYY-MM-DD', start?: 'HH:MM', durationMin?, name?, note?, unit?: 'kg'|'lb',
- *   exercises: [{ exercise, createCustom?, bodyPart?, note?,
- *     sets: [{ reps? | seconds?, weight?, warmup?, failure?, rir? | rpe? }] }] }
- *
- * Returns { workout, past, customEx, resolved } or { problems }: every problem in the whole
- * description at once, so one round trip to the user settles them all.
- *
- * `unit` is what a description without its own unit is read in, and `meanings` what each
- * dumbbell weight means (exercise id → 'as' | 'each' | 'total'). The caller fixes both once per
- * request, from the profile as it first read it: another device switching kg ↔ lb, or a
- * dumbbell default from each to total, between two attempts must not change what the same 20 is.
+ * A per-side set (`left` and `right`) is stored as the app logs a unilateral exercise: a rep set
+ * one row with `sides: { L, R }` (workout-model.ts isSideSet), a timed hold one row per side
+ * (`side: 'L' | 'R'`, history/build-sets.ts), the exercise's target marked `side: true`.
  */
-export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | null | undefined, { now = Date.now(), unit: fallbackUnit, meanings }: { now?: number; unit?: unknown; meanings?: Record<string, string> | null } = {}): BuiltWorkout | { problems: LogProblem[] } {
+export function describeEntries(S: LogProfile, input: Pick<LoggedWorkoutInput, 'unit' | 'speedUnit' | 'exercises'> | null | undefined, { unit: fallbackUnit, meanings }: { unit?: unknown; meanings?: Record<string, string> | null } = {}): DescribedEntries & { problems: LogProblem[] } {
   const problems: LogProblem[] = []
-  const today = localIso(now)
-  const date = input?.date
-  if (typeof date !== 'string' || !ISO.test(date) || localIso(new Date(date + 'T12:00:00')) !== date) {
-    problems.push({ field: 'date', problem: 'must be a real YYYY-MM-DD date' })
-  } else if (date > today) problems.push({ field: 'date', problem: 'is in the future' })
-  if (input?.start != null && !HHMM.test(String(input.start))) problems.push({ field: 'start', problem: 'must be HH:MM (24 h)' })
-  const dur = input?.durationMin
-  if (dur != null && !((num(dur) ?? 0) > 0 && dur <= LOG_LIMITS.maxDurationMin)) problems.push({ field: 'durationMin', problem: `must be 1–${LOG_LIMITS.maxDurationMin} minutes` })
   const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
   const unit = input?.unit == null ? (fallbackUnit === 'lb' || fallbackUnit === 'kg' ? fallbackUnit : profileUnit) : input.unit
   if (unit !== 'kg' && unit !== 'lb') problems.push({ field: 'unit', problem: "must be 'kg' or 'lb'" })
@@ -383,9 +413,11 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
       problems.push({ field: at + '.sets', problem: `1–${LOG_LIMITS.maxSets} sets` })
       return
     }
+    const sided = sets.some(s => s?.left != null || s?.right != null)
     const own = [...(S.customEx || []), ...customEx].find(c => c?.id === hit.id!)
     if (isCardio(hit.id!) || own?.bp === 'cardio') {
-      const rows = cardioRows(sets, at, own || EXI[hit.id!], speedUnit, problems)
+      if (sided) { problems.push({ field: at + '.sets', problem: 'a cardio set is not logged per side' }); return }
+      const rows = cardioRows(sets, at, own || EXI[hit.id!], speedUnit, problems, toProfile)
       if (!rows) return
       const note = String(ex.note ?? '').trim().slice(0, 280)
       entries.push({ id: hit.id!, sets: rows, target: { id: hit.id!, mode: 'cardio' }, ...(note ? { note } : {}) })
@@ -396,36 +428,211 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
       problems.push({ field: at + '.sets', problem: 'minutes, speed, distance and incline are for cardio exercises; this one takes reps or seconds' })
       return
     }
-    const timed = sets.some(s => s?.seconds != null), counted = sets.some(s => s?.reps != null)
+    // A unilateral exercise is per side all through, warm-ups too (the app splits every row of it).
+    if (sided) {
+      if (sets.some(s => s?.left == null || s?.right == null || typeof s.left !== 'object' || typeof s.right !== 'object')) {
+        problems.push({ field: at + '.sets', problem: 'an exercise logged per side gives left and right for every set, warm-ups too' })
+        return
+      }
+      if (sets.some(s => s.reps != null || s.seconds != null)) {
+        problems.push({ field: at + '.sets', problem: 'with left and right, the reps or seconds go on each side, not on the set' })
+        return
+      }
+    }
+    const counts = (s: LoggedSetInput): LoggedSetInput[] => (sided ? [s.left!, s.right!] : [s])
+    const timed = sets.some(s => counts(s).some(v => v?.seconds != null)), counted = sets.some(s => counts(s).some(v => v?.reps != null))
     if (timed && counted) {
       problems.push({ field: at + '.sets', problem: 'every set is reps or every set is seconds, not a mix' })
       return
     }
     const mode = timed ? 'time' : 'reps'
-    const rows: SetRow[] = []
-    sets.forEach((s, j) => {
-      const where = `${at}.sets[${j}]`
+    // One described value as the row it makes, or the problem with it.
+    const rowFor = (s: LoggedSetInput, where: string): SetRow | null => {
       const v = mode === 'time' ? num(s?.seconds) : num(s?.reps)
       const ok = mode === 'time'
         ? v != null && v >= 1 && v <= LOG_LIMITS.maxSec
         : Number.isInteger(v) && v! >= 1 && v! <= LOG_LIMITS.maxReps
       if (!ok) {
         problems.push({ field: where, problem: mode === 'time' ? `seconds must be 1–${LOG_LIMITS.maxSec}` : `reps must be a whole number 1–${LOG_LIMITS.maxReps}` })
-        return
+        return null
       }
       const { row, problem } = rowOf(s, mode, toProfile)
-      if (problem) problems.push({ field: where, problem })
-      else rows.push(mode === 'time' ? { ...row, sec: Math.round(v!) } : row!)
+      if (problem) { problems.push({ field: where, problem }); return null }
+      return mode === 'time' ? { ...row, sec: Math.round(v!) } : row!
+    }
+    const rows: SetRow[] = []
+    sets.forEach((s, j) => {
+      const where = `${at}.sets[${j}]`
+      if (!sided) { const row = rowFor(s, where); if (row) rows.push(row); return }
+      const L = rowFor(sideAsSet(s, s.left!), where + '.left'), R = rowFor(sideAsSet(s, s.right!), where + '.right')
+      if (!L || !R) return
+      if (mode === 'time') {
+        // A hold done once per side: an L row and an R row, as buildSets lays a per-side hold out.
+        rows.push({ ...L, side: 'L' }, { ...R, side: 'R' })
+        return
+      }
+      // A rep set: one row, each side's own weight, reps and effort, the row's numbers worked out
+      // from them (syncSideAggregate). The warm-up mark and failure are the set's.
+      const side = ({ w, r, done, rir, rpe }: SetRow) => ({ w, r, done, ...(rir != null ? { rir } : {}), ...(rpe != null ? { rpe } : {}) })
+      const { w: _w, r: _r, rir: _rir, rpe: _rpe, ...rest } = L
+      rows.push(syncSideAggregate({ ...rest, sides: { L: side(L), R: side(R) } }))
     })
     // The meaning of a dumbbell weight is stamped the way a freestyle entry gets it (sheets.jsx
     // swapActiveWorkoutExercise): the exercise's own default, so "20 each" stays 20 each.
-    const cfg: { id: string; mode?: string } = mode === 'time' ? { id: hit.id!, mode: 'time' } : { id: hit.id! }
+    const cfg: { id: string; mode?: string; side?: boolean } = mode === 'time' ? { id: hit.id!, mode: 'time' } : { id: hit.id! }
+    if (sided) cfg.side = true
     const fixed = meanings && Object.hasOwn(meanings, hit.id!) ? meanings[hit.id!] : null
     const target: { id: string; mode?: string; dbLoad?: string } = fixed === 'each' || fixed === 'total' ? { ...cfg, dbLoad: fixed } : fixed === 'as' ? cfg : withMeaning(S, cfg, hit.id!)
     const note = String(ex.note ?? '').trim().slice(0, 280)
     entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}) })
-    resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
+    resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}), ...(sided ? { perSide: true } : {}) })
   })
+  return { entries, customEx, resolved, problems }
+}
+
+// backfill.js, as this file calls it (its defaults make the JS read replaceId as always null).
+const historyBefore = historyAsOf as (S: LogProfile, o: { d: ISODate; start?: number; replaceId?: string | null; strict?: boolean }) => LogProfile
+
+// The routine a routineId names, or the problem with the routines it could have meant.
+function routineOf(S: LogProfile, routineId: unknown): { routine: { id: string; name?: string; ex?: unknown[]; excludeFromProgression?: boolean }; problem?: undefined } | { problem: LogProblem; routine?: undefined } {
+  const routines = (S.routines || []).filter(r => r && typeof r.id === 'string')
+  const routine = routines.find(r => r.id === routineId)
+  if (routine && (routine.ex || []).length) return { routine }
+  if (routine) return { problem: { field: 'routine_id', problem: 'this routine has no exercises to log a session of; log it without routine_id' } }
+  // Never a guess at which one was meant: the names that contain what was sent, else every one.
+  const text = String(routineId ?? '').trim().toLowerCase()
+  const near = text ? routines.filter(r => String(r.name || '').toLowerCase().includes(text)) : []
+  return { problem: { field: 'routine_id', problem: 'no routine with this id; pass one of these ids (list_routines has them all)', candidates: (near.length ? near : routines).slice(0, 20).map(r => ({ id: r.id, name: r.name || '' })) } }
+}
+
+/**
+ * The described entries as a session of `routineId`, built the way the app builds one started from
+ * that routine and finished (sheets.jsx beginBackfill, views/Workout.jsx addExercise). The routine's
+ * entries are built as its start builds them (session-merge.js buildCombinedEntries), from the
+ * history before the session (backfill.js historyAsOf), and an exercise the user did takes the
+ * first of its slots not taken yet: the slot's target (the prescription it opened at), `planned`
+ * (what the routine asked for, progression.ts plannedOf), its superset and `rid`. One the routine
+ * does not hold is filed as an exercise added mid-session: built the way the routine would build
+ * it, with the routine's `rid`. Slots nobody did are left out, as Finish drops an exercise with no
+ * set done. The sets stay the ones described.
+ *
+ * `replaceId`: the logged workout being edited, which is not its own history. `meanings` pins what
+ * a dumbbell weight means (buildLoggedWorkout). → { entries, slots } or { problems }.
+ */
+export function routineSessionEntries(S: LogProfile, routineId: string, described: DescribedEntries, { d, start, replaceId = null, meanings = null, taken = [] }: { d: ISODate; start: number; replaceId?: string | null; meanings?: Record<string, string> | null; taken?: Entry[] }): { entries: Entry[]; slots: Entry[]; problems?: undefined } | { problems: LogProblem[]; entries?: undefined } {
+  const found = routineOf(S, routineId)
+  if (found.problem) return { problems: [found.problem] }
+  const routine = found.routine
+  // No session running on another device is this one's: the app builds a session with none open.
+  const past = { ...historyBefore(S, { d, start, replaceId, strict: replaceId != null }), active: null }
+  const { entries: slots } = buildCombinedEntries(past, [routine.id]) as { entries: Entry[] }
+  const noProg = routine.excludeFromProgression === true
+  const norm = (id: unknown): string => mergedInto(S, canonicalExId(String(id))) as string
+  const used = new Set<number>()
+  // Slots already filled by entries the workout keeps (an edit), so a new exercise takes the next one.
+  for (const e of taken) {
+    const j = slots.findIndex((x, k) => !used.has(k) && e.rid === routine.id && norm(x.id) === norm(e.id))
+    if (j >= 0) used.add(j)
+  }
+  const problems: LogProblem[] = []
+  const pin = (target: Record<string, unknown>, id: string): Record<string, unknown> => {
+    const fixed = meanings && Object.hasOwn(meanings, id) ? meanings[id] : null
+    if (fixed === 'each' || fixed === 'total') return { ...target, dbLoad: fixed }
+    if (fixed === 'as') { const { dbLoad: _d, ...rest } = target; return rest }
+    return target
+  }
+  const entries = described.entries.map((e, i) => {
+    const r = described.resolved[i]!
+    const perSide = (e.target as { side?: unknown } | null)?.side === true
+    const j = slots.findIndex((x, k) => !used.has(k) && norm(x.id) === norm(e.id))
+    if (j >= 0) {
+      used.add(j)
+      const slot = slots[j]!
+      const slotMode = modeOf({ ...(slot.target || {}), id: slot.id })
+      if (slotMode !== r.mode) {
+        const how: Record<string, string> = { reps: 'reps', time: 'seconds', cardio: 'minutes', distance: 'a distance, which only the app logs' }
+        problems.push({ field: `exercises[${i}].sets`, problem: `${routine.name || 'the routine'} has this exercise as ${how[slotMode] || slotMode}: give its sets that way` })
+        return e
+      }
+      if (isPerSide(slot.target) && !perSide) {
+        problems.push({ field: `exercises[${i}].sets`, problem: `${routine.name || 'the routine'} has this exercise per side: give left and right for every set` })
+        return e
+      }
+      // Done per side where the routine has it on both: the session's settings say so, as the
+      // exercise's settings sheet would have switched it for today.
+      const target = pin({ ...(slot.target || {}), ...(perSide ? { side: true } : {}) }, slot.id)
+      if (r) { r.slot = 'routine'; if (target.dbLoad) r.weightMeans = target.dbLoad as string; else delete r.weightMeans }
+      return {
+        id: slot.id, sets: e.sets, target,
+        ...(slot.sg != null ? { sg: slot.sg } : {}),
+        ...(slot.planned ? { planned: slot.planned } : {}),
+        rid: routine.id,
+        ...(slot.noProg === true ? { noProg: true } : {}),
+        ...(e.note ? { note: e.note } : {}),
+      }
+    }
+    // Added beside the routine's own: what the picker would start it with (the profile's defaults
+    // for it), as done (reps or seconds, per side or not), built as the routine builds it.
+    const picked = { ...(pickedExerciseConfig(e.id, r.mode === 'time' ? 'time' : undefined, past) as Record<string, unknown>) }
+    if (r.mode === 'time') picked.mode = 'time'
+    else if (r.mode === 'reps' && (picked.mode === 'time' || picked.mode === 'distance')) picked.mode = 'reps'
+    if (perSide) picked.side = true
+    else if (picked.side) {
+      delete picked.side
+      if (picked.mode === 'reps' && Number(picked.reps) > 1) picked.reps = Math.round(Number(picked.reps) / 2)
+    }
+    const built = buildPlannedEntry(past, { ...picked, id: e.id }, routine, { noProg }) as { target: Record<string, unknown>; planned?: Record<string, unknown> }
+    const target = pin(built.target, e.id)
+    if (r) { r.slot = 'added'; if (target.dbLoad) r.weightMeans = target.dbLoad as string; else delete r.weightMeans }
+    return {
+      id: e.id, sets: e.sets, target,
+      ...(built.planned ? { planned: built.planned } : {}),
+      rid: routine.id,
+      ...(noProg ? { noProg: true } : {}),
+      ...(e.note ? { note: e.note } : {}),
+    }
+  })
+  if (problems.length) return { problems }
+  return { entries, slots }
+}
+
+/**
+ * Build the workout a description stands for, against profile `S`, without touching it.
+ *
+ * `input`: { date: 'YYYY-MM-DD', start?: 'HH:MM', durationMin?, name?, note?, unit?: 'kg'|'lb',
+ *   routineId?, exercises: [{ exercise, createCustom?, bodyPart?, note?,
+ *     sets: [{ reps? | seconds? | left/right: { reps? | seconds?, weight? }, weight?, warmup?, failure?, rir? | rpe? }] }] }
+ *
+ * With `routineId` it is that routine's session (routineSessionEntries): it ticks off the planned
+ * day or the coach week's session the routine stands for, and the routine's progression reads it
+ * as its own. Without, it is freestyle.
+ *
+ * Returns { workout, past, customEx, resolved } or { problems }: every problem in the whole
+ * description at once, so one round trip to the user settles them all.
+ *
+ * `unit` is what a description without its own unit is read in, and `meanings` what each
+ * dumbbell weight means (exercise id → 'as' | 'each' | 'total'). The caller fixes both once per
+ * request, from the profile as it first read it: another device switching kg ↔ lb, or a
+ * dumbbell default from each to total, between two attempts must not change what the same 20 is.
+ */
+export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | null | undefined, { now = Date.now(), unit: fallbackUnit, meanings }: { now?: number; unit?: unknown; meanings?: Record<string, string> | null } = {}): BuiltWorkout | { problems: LogProblem[] } {
+  const problems: LogProblem[] = []
+  const today = localIso(now)
+  const date = input?.date
+  if (typeof date !== 'string' || !ISO.test(date) || localIso(new Date(date + 'T12:00:00')) !== date) {
+    problems.push({ field: 'date', problem: 'must be a real YYYY-MM-DD date' })
+  } else if (date > today) problems.push({ field: 'date', problem: 'is in the future' })
+  if (input?.start != null && !HHMM.test(String(input.start))) problems.push({ field: 'start', problem: 'must be HH:MM (24 h)' })
+  const dur = input?.durationMin
+  if (dur != null && !((num(dur) ?? 0) > 0 && dur <= LOG_LIMITS.maxDurationMin)) problems.push({ field: 'durationMin', problem: `must be 1–${LOG_LIMITS.maxDurationMin} minutes` })
+  const described = describeEntries(S, input, { unit: fallbackUnit, meanings })
+  problems.push(...described.problems)
+  const routineId = input?.routineId == null ? null : String(input.routineId)
+  const routine = routineId == null ? null : routineOf(S, routineId)
+  if (routine?.problem) problems.push(routine.problem)
+  const exercises = Array.isArray(input?.exercises) ? input.exercises : []
+  const { customEx, resolved } = described
+  let entries = described.entries
   if (problems.length) return { problems }
 
   const past = (date as string) < today
@@ -469,21 +676,36 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   // not finished yet would count its whole length into the stats now.
   if (end > now) return { problems: [{ field: 'durationMin', problem: 'the session would end later than now' }] }
 
-  const name = String(input!.name ?? '').trim().slice(0, 80) || 'Workout'
+  // A routine's session: its entries as that routine's start builds them, from the history before
+  // this one (start is known now). Freestyle otherwise, as it always was.
+  let slots: Entry[] | undefined
+  if (routine?.routine) {
+    const made = routineSessionEntries(S, routine.routine.id, { entries, customEx, resolved }, { d: date as string, start, meanings })
+    if (made.problems) return { problems: made.problems }
+    entries = made.entries
+    slots = made.slots
+  }
+  // A routine's session is named after it, as the app names one started from it (session-merge.js
+  // deriveSessionName of one routine is its name).
+  const name = String(input!.name ?? '').trim().slice(0, 80) || (routine?.routine ? String(routine.routine.name || '').slice(0, 80) : '') || 'Workout'
   const note = String(input!.note ?? '').trim().slice(0, 500)
   // The id is the description's, not the clock's: the same call made again — its answer lost to a
   // timeout, a client retrying — names the same workout, and appendLoggedWorkout keeps one.
   // Only what the caller sent goes in, never the start filled in from `now` or a converted weight.
+  // What joined later (cardio, sides, the routine) joins only when it is there: every description
+  // from before keeps the id it always had, so a retry across versions still finds its workout.
+  const sideKey = (v: LoggedSideInput | null | undefined) => (v == null ? null : [v.reps ?? null, v.seconds ?? null, v.weight ?? null])
   const id = importId('mw', JSON.stringify([
     date, input!.start ?? null, dur ?? null, input!.name ?? null, input!.note ?? null, input!.unit ?? null,
     exercises.map(ex => [ex.exercise, ex.createCustom === true, ex.note ?? null,
       ex.sets.map(s => {
-        const row = [s.reps ?? null, s.seconds ?? null, s.weight ?? null, s.warmup === true, s.failure === true, s.rir ?? null, s.rpe ?? null]
-        // Cardio's fields join only when there are any: every lifting description keeps the id it
-        // always had, so a retry across versions still finds its workout.
+        let row: unknown[] = [s.reps ?? null, s.seconds ?? null, s.weight ?? null, s.warmup === true, s.failure === true, s.rir ?? null, s.rpe ?? null]
         const cardio = [s.minutes, s.speed, s.distance, s.incline]
-        return cardio.some(v => v != null) ? [...row, ...cardio.map(v => v ?? null), input!.speedUnit ?? null] : row
+        if (cardio.some(v => v != null)) row = [...row, ...cardio.map(v => v ?? null), input!.speedUnit ?? null]
+        if (s.left != null || s.right != null) row = [...row, 'sides', sideKey(s.left), sideKey(s.right)]
+        return row
       })]),
+    ...(routineId != null ? [['routine', routineId]] : []),
   ]))
   // A custom exercise's muscles go with the entry, as Finish writes them: a device that deletes
   // the exercise without ever having seen this workout would otherwise leave its sets crediting
@@ -491,13 +713,14 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   const customs = [...(S.customEx || []), ...customEx]
   const workout: Workout = buildCompletedWorkout(
     // `date` was checked above: a problem returned before this for anything but a real YYYY-MM-DD.
-    { id, d: date as string, start, name, bw: null, routineIds: [], note, entries },
+    // A routine's session lists it, as beginBackfill's does; Finish then writes routineId too.
+    { id, d: date as string, start, name, bw: null, routineIds: routine?.routine ? [routine.routine.id] : [], note, entries },
     { end, prs: [], snapshotFor: (e: { id: string }) => { const c = customs.find(x => x?.id === e.id); return c ? exerciseMuscleSnapshot(c) : null } },
   )
   // finish-workout's whitelist keeps `target`, which a timed hold and a dumbbell meaning need to
   // read back; volume as Finish stores it (warm-ups out, "each" counted per bell).
   workout.vol = workoutVolume(workout)
-  return { workout, past, customEx, resolved }
+  return { workout, past, customEx, resolved, ...(slots ? { slots } : {}) }
 }
 
 const sameEntries = (a: Entry[] | null | undefined, b: Entry[] | null | undefined): boolean =>
@@ -554,8 +777,22 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
     })
     S.workouts = insertChronological(S.workouts, w)
   }
+  const filed = S.workouts.find(x => x.id === w.id) || w
+  // A routine's session does at the save what Finish does with one (sheets.jsx doFinishWorkout): a
+  // coach's target for today's session is used by it, and a rotation this app runs starts its next
+  // pass when this completes the one running, or over from here when it redoes a session. Only for
+  // a routine's session: a freestyle one credits no routine, and these are plan keys a token that
+  // may only log workouts cannot change.
+  if ((filed.routineIds || []).length) {
+    const today = localIso(now)
+    if (!(built.past || later) && built.slots && S.sessionTargets && typeof S.sessionTargets === 'object') {
+      S.sessionTargets = markUsed(S.sessionTargets, built.slots, filed.id, now)
+    }
+    restartOnRedo(S, filed, today)
+    refillAfter(S, filed, today, now)
+  }
   // What a device's own save stamps (useStore persist): a copy restored without its sync marker
   // compares this, and must not take the server's document for older than its own.
   S._ts = Math.max(now, (Number(S._ts) || 0) + 1)
-  return { added: true, workout: S.workouts.find(x => x.id === w.id) || w }
+  return { added: true, workout: filed }
 }

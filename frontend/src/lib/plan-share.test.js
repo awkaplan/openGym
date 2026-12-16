@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlanBundle, mergePlan, parsePlan } from './plan-share.js'
+import { buildPlanBundle, mergePlan, parsePlan, planPrintHTML } from './plan-share.js'
 
 // There was no test file for plan sharing at all, which is how a whole prescription field
 // went missing without anyone noticing.
@@ -597,5 +597,48 @@ describe('mergePlan with rename', () => {
     const s = mine()
     mergePlan(s, file())
     expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day', 'Arms'])
+  })
+})
+
+// The planned effort (lib/effort-target.ts) is part of the prescription: "3 x 8 at RIR 1-3"
+// arriving as a plain 3 x 8 would change how hard the sets are meant to be.
+describe('plan-share effort target', () => {
+  it('carries a range and a single value, stored as RPE', () => {
+    expect(roundTrip({ rpeMin: 7, rpeMax: 9 })).toMatchObject({ rpeMin: 7, rpeMax: 9 })
+    const one = roundTrip({ rpeMin: 8, rpeMax: 0 })
+    expect(one.rpeMin).toBe(8)
+    expect(one.rpeMax).toBeUndefined()
+  })
+
+  it('drops a cleared or out-of-scale target and any target on cardio or a hold', () => {
+    expect(roundTrip({ rpeMin: 0, rpeMax: 0 }).rpeMin).toBeUndefined()
+    expect(roundTrip({ rpeMin: 42 }).rpeMin).toBeUndefined()
+    expect(roundTrip({ mode: 'time', sec: 30, rpeMin: 8 }).rpeMin).toBeUndefined()
+  })
+
+  it('cleans a hand-edited file on the way in', () => {
+    const file = buildPlanBundle(stateWith({}), 'Plan')
+    Object.assign(file.routines[0].ex[0], { rpeMin: '9.2', rpeMax: 7 })
+    expect(parsePlan(JSON.stringify(file)).routines[0].ex[0]).toMatchObject({ rpeMin: 7, rpeMax: 9 })
+  })
+})
+
+describe('plan-share cardio load', () => {
+  it('carries a vest on a walk and converts it with the plan', () => {
+    const state = { unit: 'kg', week: {}, customEx: [], routines: [{ id: 'r', name: 'Walk', ex: [{ id: '3666', mode: 'cardio', sets: 1, min: 45, speed: 5.5, weight: 10 }] }] }
+    const ex = parsePlan(JSON.stringify(buildPlanBundle(state, 'Walk')), 'lb').routines[0].ex[0]
+    expect(ex).toMatchObject({ mode: 'cardio', min: 45, weight: 22 })
+  })
+})
+
+describe('plan-share printout', () => {
+  it('prints a vest on a walk and the effort target in the profile\'s scale', () => {
+    const S = { unit: 'kg', effort: 'rir', week: {}, customEx: [], workouts: [], routines: [{ id: 'r', name: 'Day', ex: [
+      { id: '3666', mode: 'cardio', sets: 1, min: 45, speed: 5.5, weight: 10 },
+      { id: '0025', sets: 3, reps: 8, rpeMin: 7, rpeMax: 9 },
+    ] }] }
+    const html = planPrintHTML(S, 'Me')
+    expect(html).toContain('+10 kg')
+    expect(html).toContain('Aim for RIR 1–3')
   })
 })

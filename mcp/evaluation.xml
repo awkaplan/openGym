@@ -1,0 +1,45 @@
+<!-- Read-only questions for an LLM using this server, with answers that stay true: they run against
+     the demo profile written by `node mcp/scripts/demo-data.mjs <dir>` (pinned to 2026-07-27) and
+     ask nothing that depends on today. How to run them: mcp/README.md, "Evaluation". -->
+<evaluation>
+  <qa_pair>
+    <question>Find the Pull Day session with the highest total volume. On its final set of dumbbell hammer curls, how many reps in reserve (RIR) did the user log?</question>
+    <answer>0.5</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Of every exercise with an estimated one-rep max, whose best estimate was set on the earliest date? Give the exercise's name as the library spells it.</question>
+    <answer>dumbbell lateral raise</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many effective sets did the biceps get between 2026-06-01 and 2026-06-14 inclusive?</question>
+    <answer>20.8</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>On which date in June 2026 did the user record their lowest body-weight reading of the month? Answer as YYYY-MM-DD.</question>
+    <answer>2026-06-29</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Between the user's first and last body-measurement check-ins from May to July 2026, by how many centimetres did their waist change? Give a signed number.</question>
+    <answer>-6.4</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Counting the most recent logged workout as the 1st, on what date was the 30th most recent workout? Answer as YYYY-MM-DD.</question>
+    <answer>2026-05-15</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>The user trains Push, Pull and Leg Day each week, but one week in the log has no Leg Day. On what date was that week's Push Day? Answer as YYYY-MM-DD.</question>
+    <answer>2026-05-25</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>In the Pull Day routine, one barbell exercise is prescribed for 8 reps per set. What is its exercise id in the openGym library?</question>
+    <answer>0027</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Find the Leg Day session in which the user set the most personal records. What was that session's total volume in kilograms?</question>
+    <answer>16265</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Using the Brzycki formula rather than the profile's default, what is the user's best estimated one-rep max for the barbell full squat, in kilograms?</question>
+    <answer>108.6</answer>
+  </qa_pair>
+</evaluation>

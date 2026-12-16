@@ -6138,4 +6138,13 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  "Aim for {0}": "Cíl: {0}",
+  "Carrying {0}": "Zátěž {0}",
+  "Nothing carried": "Bez zátěže",
+  "One long set": "Jedna dlouhá série",
+  "Target effort": "Cílová náročnost",
+  "Vest or pack": "Vesta nebo batoh",
+  "Vest or pack ({0})": "Vesta nebo batoh ({0})",
+  "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Co při tom neseš, třeba zátěžovou vestu. Zapíše se k sérii a do objemu se nepočítá.",
+  "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Tvoje poslední série se stane sérií rest-pause: po jejích opakováních ještě {0} opak. v krátkých minisériích, před každou pauza {1} s. Ostatní série zůstanou normální.",
 }
