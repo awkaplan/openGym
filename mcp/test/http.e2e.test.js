@@ -220,6 +220,42 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await client.close()
   })
 
+  // What a calendar session needs, over the token route a hosted MCP runs on: a dated plan, a
+  // routine with an effort target and last-set rest-pause, a vest on a walk, a correction, a delete.
+  test('plans and workouts at apply: plan_day, the new routine fields, update_workout and delete_workout', async () => {
+    const { token } = await makeToken(A, { plans: 'apply', workouts: 'apply' })
+    const client = await connect(token)
+    const made = await call(client, 'create_routine', { name: 'Full Body A', exercises: [
+      { exercise: 'barbell squat', sets: 3, reps: 10, target_rir: [1, 3], intensifier: { type: 'restpause', on: 'last', extra_reps: 6 } },
+      { exercise: 'treadmill', minutes: 45, speed: 5.5, weight: 10 },
+    ] })
+    expect(made.saved).toBe(true)
+    const rid = stored(A).routines.find(r => r.name === 'Full Body A').id
+    const read = await call(client, 'get_routine', { routine_id: rid })
+    expect(read.exercises[0]).toMatchObject({ target_rir: [1, 3], intensifier: { type: 'restpause', on: 'last', extra_reps: 6 } })
+    expect(read.exercises[1]).toMatchObject({ mode: 'cardio', weight: 10 })
+    const day = new Date(Date.now() + 3 * 86400000)
+    const iso = day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0')
+    expect((await call(client, 'plan_day', { date: iso, routine_ids: [rid] })).saved).toBe(true)
+    expect(stored(A).dayPlan[iso]).toBe(rid)
+
+    const logged = await call(client, 'log_workout', { date: '2026-10-21', routine_id: rid, exercises: [{ exercise: 'treadmill', sets: [{ minutes: 45, speed: 5.5, weight: 10 }] }] })
+    expect(logged.logged).toBe(true)
+    const w = stored(A).workouts.find(x => x.d === '2026-10-21')
+    expect(w.routineId).toBe(rid)
+    expect(w.entries[0].sets[0].w).toBe(10)
+    const got = await call(client, 'get_workout', { workout_id: w.id })
+    const fixed = await call(client, 'update_workout', { workout_id: w.id, note: 'vest felt heavy', expected_revision: got.revision })
+    expect(fixed.saved).toBe(true)
+    expect(stored(A).workouts.find(x => x.id === w.id).note).toBe('vest felt heavy')
+    const dry = await call(client, 'delete_workout', { workout_id: w.id, dry_run: true })
+    const gone = await call(client, 'delete_workout', { workout_id: w.id, confirm: true, expected_revision: dry.revision })
+    expect(gone.saved).toBe(true)
+    expect(stored(A).workouts.some(x => x.id === w.id)).toBe(false)
+    expect(stored(A).coach.chat[0].text).toBe('private')
+    await client.close()
+  })
+
   test('a body over 1 MB gets its 413, not a reset connection', async () => {
     const r = await fetch(mcpUrl, { method: 'POST', headers: { Authorization: 'Bearer ogt_' + 'a'.repeat(43), 'Content-Type': 'application/json' }, body: JSON.stringify({ pad: 'x'.repeat(1.5 * 1024 * 1024) }) })
     expect(r.status).toBe(413)
