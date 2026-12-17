@@ -178,6 +178,7 @@ A field a write tool does not know is not applied, and the answer names it in `i
 | `MCP_PATH` | `/mcp` | path it answers on |
 | `MCP_ALLOWED_ORIGINS` | `ORIGIN` | browser origins allowed, comma separated |
 | `BASE_PATH` | empty | the subpath prefix, for the sign-in pointer of the 401 |
+| `MCP_WRITES_PER_HOUR` | 20 | saves per profile per hour; `0` or `off` for none. The api still counts a token's writes (`TOKEN_WRITES_PER_HOUR`, 60) |
 
 The web container reads `MCP_BACKEND` (`mcp`) and `MCP_PORT` (3100) to find it.
 
