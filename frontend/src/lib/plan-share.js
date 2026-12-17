@@ -15,7 +15,7 @@ import { effortTargetOf, effortTargetFields, effortTargetLabel } from './effort-
 import { effortOf } from './history/effort.ts'
 import { warmupModeOf, ownRowsOf } from './warmup-ramp.js'
 import { routineNoteOf } from './routine-note.ts'
-import { EXIDX, canonicalExId, isBodyweightEq, isCustomEx } from './exercises.ts'
+import { EXIDX, canonicalExId, isBodyweightEq, isCustomEx, wireScriptOf } from './exercises.ts'
 import { cleanBackups } from './routine-backups.js'
 import { cleanUrl } from './media-refs.js'
 import { modeOf, exLine, MAX_PLANNED_WARMUPS } from './history.ts'
@@ -842,7 +842,8 @@ export function planPrintHTML(S, owner, { routineId, probe = false, pictures = n
     for (const r of routines) for (const e of r.ex || []) if (isPrintPicture(pictures[e.id])) pics[e.id] = pictures[e.id]
   }
   const grid = Object.keys(pics).length > 0
-  const credit = grid && Object.keys(pics).some(id => EXIDX[id] && !isCustomEx(EXIDX[id])) ? MEDIA_CREDIT : ''
+  // Only the catalogue's pictures carry the credit; the wireframe figure's are openGym's own.
+  const credit = grid && Object.keys(pics).some(id => EXIDX[id] && !isCustomEx(EXIDX[id]) && !wireScriptOf(EXIDX[id])) ? MEDIA_CREDIT : ''
   const lead = routineId ? '' : `<h3 class="sec-h">${esc(t('Routines'))}</h3>`
   const one = (r, i) => {
     const o = { bare: !!single, speedUnit, ticks: !!single, lead: i === 0 ? lead : '', m, key: 'r' + i, state: S }

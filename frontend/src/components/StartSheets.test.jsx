@@ -110,7 +110,8 @@ describe('the preview (#976)', () => {
   // #1856: each exercise with its picture, as the library shows it; an unknown one the plain tile.
   it('shows each exercise’s picture beside it, and the plain tile for one without', () => {
     act(() => useStore.getState().update(s => {
-      s.routines.push({ id: 'mix', name: 'Mix', emoji: null, ex: [{ id: '0025', sets: 3, reps: 8 }, { id: 'no-such-exercise', sets: 1, reps: 5 }] })
+      // The dumbbell bench press keeps the catalogue still (no wireframe script for it yet).
+      s.routines.push({ id: 'mix', name: 'Mix', emoji: null, ex: [{ id: '0289', sets: 3, reps: 8 }, { id: 'no-such-exercise', sets: 1, reps: 5 }] })
     }))
     previewSheet(['mix']); renderTop()
     const items = [...host.querySelectorAll('.preview-list li')]

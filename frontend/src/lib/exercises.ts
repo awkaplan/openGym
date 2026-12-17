@@ -3,6 +3,8 @@ import MUSCLE_MAP from './exercise-muscle-map.json' with { type: 'json' }
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 import { t, getVersion, exerciseNameSearchText, bindOwnExercise } from './i18n-core.ts'
 import { exerciseAliases, aliasSnapshot } from './exercise-aliases.js'
+import { EXERCISES as WIRE, scriptByName } from './wire/catalog.ts'
+import type { ExerciseScript } from './wire/types.ts'
 import type { State, WeightUnit } from '../types/model.ts'
 import type { CatalogueExercise, ExOrId, Exercise } from '../types/library.ts'
 
@@ -252,6 +254,26 @@ export const figureOf = (S: Partial<State> | null | undefined): 'female' | 'male
   ? S.exFigure
   : (S?.body === 'female' ? 'female' : 'male')
 const drawing = (ex: Exercise, figure: string | null | undefined): string | null => (figure === 'female' ? ex.fv : figure === 'male' ? ex.mv : null) || null
+// The wireframe figure (lib/wire, docs/dev/WIREFRAME.md) plays an exercise that has a script, in
+// place of the catalogue's animation and still; everything else keeps the catalogue's. Its stills
+// are files of the build (scripts/wire-stills.mjs), for what needs a picture file.
+/**
+ * The wireframe script an exercise plays, or null for the catalogue's media: a catalogue exercise
+ * by its id; your own copy of one (mediaFrom) as that one; your own exercise with no picture or
+ * link of its own by its name (a script's name or aliases, lib/wire/catalog.ts).
+ */
+export function wireScriptOf(ex: Exercise | null | undefined): ExerciseScript | null {
+  if (!ex) return null
+  if (!isCustomEx(ex)) return WIRE[ex.id!] ?? null
+  if (ex.media || ex.url) return null
+  const src = mediaSourceOf(ex)
+  return src ? WIRE[src.id!] ?? null : scriptByName(ex.n)
+}
+/** A wireframe still: `still` green on near-black, `print` dark green on white. */
+export const wireStillSrc = (script: ExerciseScript, kind: 'still' | 'print' = 'still'): string => `wire/${kind}/${script.id}.png`
+// The catalogue's still. What shows a picture file of a scripted exercise (the lock-screen card,
+// print, the offline prefetch) asks wireScriptOf first and takes wireStillSrc; the watches and the
+// media checks keep the catalogue's files.
 export const imgSrc = (ex: Exercise, figure?: string | null): string => IMG_BASE + (drawing(ex, figure) ? drawing(ex, figure) + '.webp' : ex.img)
 const clipFile = (f: string) => (CLIP_EXT !== '.mp4' && f.endsWith('.mp4') ? f.slice(0, -4) + CLIP_EXT : f)
 export const gifSrc = (ex: Exercise, figure?: string | null): string => GIF_BASE + clipFile(drawing(ex, figure) ? drawing(ex, figure) + '.mp4' : ex.gif!)

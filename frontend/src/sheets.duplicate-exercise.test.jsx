@@ -6,7 +6,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { EXIDX, imgSrc, figureOf } from './lib/exercises.ts'
+import { EXIDX, wireScriptOf } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exerciseDetailSheet } from './sheets.jsx'
@@ -67,8 +67,10 @@ describe('duplicate an exercise', () => {
     expect(button(h0, 'Make a custom copy')).toBeTruthy()
     act(() => button(h0, 'Make a custom copy').click())
     const copy = EXIDX[S().customEx.at(-1).id]
-    const img = render(<Thumb ex={copy} />).querySelector('img.thumb')
-    expect(img.getAttribute('src')).toBe(imgSrc(EXIDX[BENCH], figureOf(S())))
+    // The bench press is played by the wireframe figure (lib/wire), so its copy is too; a copy of
+    // an exercise without a script shows the catalogue still (lib/exercise-copy.test.js, mediaSourceOf).
+    expect(wireScriptOf(copy)).toBe(wireScriptOf(EXIDX[BENCH]))
+    expect(render(<Thumb ex={copy} />).querySelector('canvas.thumb.wire-thumb')).toBeTruthy()
   })
 
   it('duplicates one of your own, keeping its picture reference', () => {

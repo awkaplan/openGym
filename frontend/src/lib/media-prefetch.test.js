@@ -5,12 +5,14 @@
  * only what the worker's cache is missing. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { planMediaUrls, prefetchAllowed, prefetchMedia, startMediaPrefetch, installedApp, MEDIA_CACHE, PREFETCH_DELAY_MS } from './media-prefetch.js'
-import { EXIDX, imgSrc, gifSrc } from './exercises.ts'
+import { EXIDX, imgSrc, gifSrc, wireScriptOf } from './exercises.ts'
 
 const BASE = 'https://gym.test/app/'
 const abs = src => new URL(src, BASE).href
-const bench = EXIDX['0025'] || Object.values(EXIDX).find(e => e.gif)
-const other = Object.values(EXIDX).find(e => e.gif && e.id !== bench.id)
+// Two exercises the wireframe figure does not play: their catalogue files are what this is about
+// (lib/wire-media.test.js has the figure's).
+const bench = EXIDX['0289'] || Object.values(EXIDX).find(e => e.gif && !wireScriptOf(e))
+const other = Object.values(EXIDX).find(e => e.gif && e.id !== bench.id && !wireScriptOf(e))
 
 const answer = (status = 200) => ({ ok: status < 400, status, arrayBuffer: async () => new ArrayBuffer(1) })
 const cacheWith = urls => ({ match: async u => (urls.includes(u) ? {} : undefined) })

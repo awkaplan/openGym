@@ -1541,6 +1541,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* a custom exercise's own video (components/CustomMedia.jsx): the same box as a picture, on black
    so a clip that does not fill it is letterboxed like any player */
 .exmedia video{width:100%;height:320px;object-fit:contain;display:block;background:#000}
+/* The wireframe figure (components/WireMedia.jsx): the same box as the animation it replaces, on near-black. */
+.exmedia.wire{background:#08090c}
+.exmedia canvas.wirecv{width:100%;height:320px;display:block}
+.exmedia.compact canvas.wirecv{height:120px}
+.exmedia.mini canvas.wirecv{height:84px}
+.thumb.wire-thumb{background:#08090c;display:block}
 .exmedia.compact video{height:120px}
 .exmedia.mini video{height:84px}
 .exmedia:has(> video){background:#000}
@@ -3554,7 +3560,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   body.totop-on #app{padding-bottom:calc(128px + var(--sab))}
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
-  .exmedia img,.exmedia video{height:380px}
+  .exmedia img,.exmedia video,.exmedia canvas.wirecv{height:380px}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }
 

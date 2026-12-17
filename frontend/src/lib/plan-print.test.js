@@ -210,21 +210,23 @@ describe('planPrintHTML with pictures', () => {
   })
 
   it('prints the media credit only when a catalogue picture is on the page', () => {
-    const html = planPrintHTML(S3, '', { pictures: { '0025': P } })
+    const html = planPrintHTML(S3, '', { pictures: { '0289': P } })
     expect(text(html)).toContain(MEDIA_CREDIT)
     expect(MEDIA_CREDIT).toContain('© Aliaksandr Makatserchyk, Gym visual, gymvisual.com')
     // A picture for an exercise that is not on the page does not count.
     expect(planPrintHTML(S3, '', { pictures: { '0001': P } })).not.toContain('Makatserchyk')
+    // The bench press is drawn by the wireframe figure (lib/wire): openGym's own picture, no credit.
+    expect(planPrintHTML(S3, '', { pictures: { '0025': P } })).not.toContain('Makatserchyk')
   })
 
   it('a custom exercise\'s own photo prints without the catalogue credit', () => {
     registerCustom([{ id: 'c_mine', n: 'my move', custom: true, bp: 'chest' }])
     try {
-      const S5 = { unit: 'kg', week: {}, routines: [{ id: 'm', name: 'Mine', ex: [{ id: 'c_mine', sets: 3, reps: 8 }, { id: '0025', sets: 3, reps: 5 }] }] }
+      const S5 = { unit: 'kg', week: {}, routines: [{ id: 'm', name: 'Mine', ex: [{ id: 'c_mine', sets: 3, reps: 8 }, { id: '0289', sets: 3, reps: 5 }] }] }
       const html = planPrintHTML(S5, '', { routineId: 'm', pictures: { c_mine: 'data:image/jpeg;base64,AAAA' } })
       expect(html).toContain('<img src="data:image/jpeg;base64,AAAA"')
       expect(html).not.toContain('Makatserchyk')
-      expect(planPrintHTML(S5, '', { routineId: 'm', pictures: { c_mine: P, '0025': P } })).toContain('Makatserchyk')
+      expect(planPrintHTML(S5, '', { routineId: 'm', pictures: { c_mine: P, '0289': P } })).toContain('Makatserchyk')
     } finally { registerCustom([]) }
   })
 
@@ -249,7 +251,7 @@ describe('planPrintHTML with pictures', () => {
 
 describe('printPlan', () => {
   it('loads the pictures for the routine only when asked, then prints', async () => {
-    const loadPictures = vi.fn(async () => ({ '0025': PLACEHOLDER_PICTURE }))
+    const loadPictures = vi.fn(async () => ({ '0289': PLACEHOLDER_PICTURE }))
     const beforePrint = vi.fn(() => true)
     printDocument.mockClear()
     await printPlan(S, 'Ana', { routineId: 'push', withPictures: true, loadPictures, beforePrint })

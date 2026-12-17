@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf, mediaSourceOf } from '../lib/exercises.ts'
+import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf, mediaSourceOf, wireScriptOf } from '../lib/exercises.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
@@ -12,6 +12,7 @@ import { useAnimSources } from './Animations.jsx'
 import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
 import { exMediaOf } from '../lib/ex-media.js'
 import { reducedMotion } from '../lib/seasonal.js'
+import { WireMedia, WireThumb } from './WireMedia.jsx'
 
 // Your own photo or video on this built-in exercise (lib/ex-media.js), or null. The raw entry is
 // selected, then read, so the store hands back the same value until it changes.
@@ -36,12 +37,16 @@ export default function Media(p) {
   const flip = own && p.ex?.gif ? <OwnMediaFlip exId={p.ex.id} showing={own.show} /> : null
   // A custom copy of a catalogue exercise (lib/exercise-copy.ts) shows that exercise's animation.
   const borrowed = custom ? mediaSourceOf(p.ex) : null
+  // The wireframe figure in place of the catalogue's animation, where the exercise has a script
+  // (lib/exercises.ts wireScriptOf): a catalogue exercise, a copy of one, or your own by its name.
+  const wire = wireScriptOf(p.ex)
+  const shipped = q => (wire ? <WireMedia {...q} script={wire} /> : <BuiltinMedia {...q} />)
   return <>
-    {borrowed ? <BuiltinMedia {...p} ex={borrowed} sayAs={p.sayAs || exerciseNameText(p.ex)} />
-      : custom ? <CustomMedia {...p} />
+    {borrowed ? shipped({ ...p, ex: borrowed, sayAs: p.sayAs || exerciseNameText(p.ex) })
+      : custom ? (wire ? <WireMedia {...p} script={wire} /> : <CustomMedia {...p} />)
       : own && (own.show === 'own' || !p.ex?.gif)
         ? <div className="own-wrap"><CustomMedia {...p} ex={{ ...p.ex, custom: true, media: own.m, url: undefined }} />{flip}</div>
-        : own ? <div className="own-wrap"><BuiltinMedia {...p} />{flip}</div> : <BuiltinMedia {...p} />}
+        : own ? <div className="own-wrap">{shipped(p)}{flip}</div> : shipped(p)}
     {(!p.minimizable || size !== 'off') && links.map(url => <LinkCard key={url} url={url} compact={p.compact} mini={p.minimizable && size === 'mini'} />)}
   </>
 }
@@ -239,6 +244,9 @@ export function autoplayClip(el) {
 export function Thumb(p) {
   const own = useOwnMedia(p.ex)
   if (own && own.show === 'own') return <CustomThumb ex={{ custom: true, media: own.m }} />
+  // Where a list showed the still, the wireframe figure moves (WireMedia.jsx WireThumb).
+  const wire = wireScriptOf(p.ex)
+  if (wire) return <WireThumb ex={p.ex} script={wire} />
   if (!isCustomEx(p.ex)) return <BuiltinThumb {...p} />
   const borrowed = mediaSourceOf(p.ex)
   return borrowed ? <BuiltinThumb {...p} ex={borrowed} /> : <CustomThumb {...p} />

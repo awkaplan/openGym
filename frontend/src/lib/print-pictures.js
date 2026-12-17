@@ -16,7 +16,7 @@
 // phone's print views load it with no base URL (ios PrintPlugin.swift, android PrintPlugin.java),
 // so a relative path would never load there. Loading happens before the print starts, with a
 // deadline: whatever is not decoded by then is left out and that exercise prints as text.
-import { EXIDX, imgSrc, figureOf, isCustomEx } from './exercises.ts'
+import { EXIDX, imgSrc, figureOf, isCustomEx, wireScriptOf, wireStillSrc } from './exercises.ts'
 import { mediaOf } from './media-refs.js'
 
 /** The largest catalogue picture a printout may carry, in px on either side. */
@@ -52,13 +52,18 @@ export function printedExerciseIds(S, routineId) {
 }
 
 /**
- * Where an exercise's printed picture comes from: { kind: 'catalogue', url } (the 180 px still),
+ * Where an exercise's printed picture comes from: { kind: 'wire', url } (the wireframe figure's
+ * print still), { kind: 'catalogue', url } (the 180 px still),
  * { kind: 'custom', file } (a stored file of the person's own: the poster, else a small photo),
  * or null for nothing to print.
  */
 export function printPictureSource(S, id, index = EXIDX) {
   const ex = index[id]
   if (!ex) return null
+  // The wireframe figure's print still, dark green on white (scripts/wire-stills.mjs): openGym's
+  // own drawing, so neither the size rule nor the credit below applies to it.
+  const wire = wireScriptOf(ex)
+  if (wire) return { kind: 'wire', url: wireStillSrc(wire, 'print') }
   if (isCustomEx(ex)) {
     const m = mediaOf(ex)
     if (!m) return null
@@ -102,7 +107,7 @@ async function decodedSize(blob) {
 
 async function loadOne(src, { fetchImpl, store, decode }) {
   let blob = null
-  if (src.kind === 'catalogue') {
+  if (src.kind === 'catalogue' || src.kind === 'wire') {
     const res = await fetchImpl(src.url, { credentials: 'same-origin' })
     if (!res || !res.ok) return null
     blob = await res.blob()
@@ -114,7 +119,7 @@ async function loadOne(src, { fetchImpl, store, decode }) {
   const size = await decode(blob)
   if (!size || !(size.width > 0) || !(size.height > 0)) return null
   if (src.kind === 'catalogue' && (size.width > PRINT_PICTURE_MAX_PX || size.height > PRINT_PICTURE_MAX_PX)) return null
-  const url = await blobToDataURL(blob, src.kind === 'catalogue' ? 'image/webp' : src.file.mime)
+  const url = await blobToDataURL(blob, src.kind === 'catalogue' ? 'image/webp' : src.kind === 'wire' ? 'image/png' : src.file.mime)
   return isPrintPicture(url) ? url : null
 }
 

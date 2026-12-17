@@ -35,7 +35,7 @@
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
 import { stripBidi } from './bidi.js'
 import { MOBILE, nativePlatform } from './mobile.js'
-import { EXIDX, imgSrc, figureOf } from './exercises.ts'
+import { EXIDX, imgSrc, figureOf, wireScriptOf, wireStillSrc } from './exercises.ts'
 import { t } from './i18n.js'
 import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
@@ -239,7 +239,9 @@ function setExtras (S, A, entryIdx, setIdx, needs, withAdj) {
   if (!unit0.some(i => (A.entries[i]?.sets || []).some(x => x?.done))) out.fr = true
   if (G.show.picture) {
     const ex = EXIDX[e.id]
-    const p = ex && ex.img ? stillPath(imgSrc(ex, figureOf(S))) : null
+    // The wireframe figure's still for an exercise it plays (lib/exercises.ts wireScriptOf).
+    const wire = ex ? wireScriptOf(ex) : null
+    const p = wire ? stillPath(wireStillSrc(wire)) : ex && ex.img ? stillPath(imgSrc(ex, figureOf(S))) : null
     if (p) out.img = p
   }
   const fields = [...new Set(btns.map(k => FIELD_OF[k]).filter(Boolean))]

@@ -1,4 +1,4 @@
-import { isCustomEx } from '../lib/exercises.ts'
+import { isCustomEx, wireScriptOf } from '../lib/exercises.ts'
 import { mediaOf, cleanUrl } from '../lib/media-refs.js'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
@@ -8,7 +8,8 @@ import Icon from './Icon.jsx'
 
 // Whether an exercise has anything for the workout's media slot to show: the dataset's animation
 // for a built-in, its own photo, video or link for a custom one (CustomMedia.jsx).
-export const hasWorkoutMedia = ex => !!ex && (isCustomEx(ex) ? !!(mediaOf(ex) || cleanUrl(ex.url)) : !!ex.gif)
+// Your own exercise that matches a wireframe script by name has the figure (lib/exercises.ts wireScriptOf).
+export const hasWorkoutMedia = ex => !!ex && (isCustomEx(ex) ? !!(mediaOf(ex) || cleanUrl(ex.url) || wireScriptOf(ex)) : !!(ex.gif || wireScriptOf(ex)))
 
 // The small picture next to the exercise name when animations are set to Small (v1.3.11): the
 // sets get the screen, and a tap brings the full animation back (the same gifSize switch as the
