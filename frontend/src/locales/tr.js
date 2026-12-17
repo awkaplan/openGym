@@ -6186,4 +6186,10 @@ export default {
   "Vest or pack ({0})": "Yelek veya sırt çantası ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Bu sırada taşıdığın yük, örneğin ağırlık yeleği. Setle birlikte not edilir ve hacme sayılmaz.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Son setin rest-pause seti olur: tekrarlarından sonra kısa patlamalara bölünmüş {0} tekrar daha, her birinden önce {1} sn dinlenme. Diğer setler normal kalır.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "squat sehpası",
+  "dual cable station": "çift kablo istasyonu",
+  "cable rope": "kablo halatı",
+  "cable d-handle": "D tutamak",
+  "lat bar": "lat çekme barı",
 }

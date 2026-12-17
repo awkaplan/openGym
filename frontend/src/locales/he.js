@@ -6093,4 +6093,10 @@ export default {
   "Vest or pack ({0})": "אפוד או תיק ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "מה שנושאים במהלך הפעילות, כמו אפוד משקולות. זה נרשם עם הסט ולא נספר בנפח.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "הסט האחרון הופך לסט רסט-פאוז: אחרי החזרות שלו, עוד {0} מחולקות לפרצים קצרים, {1} שנ׳ מנוחה לפני כל אחד. שאר הסטים נשארים רגילים.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "מתקן סקוואט",
+  "dual cable station": "עמדת כבלים כפולה",
+  "cable rope": "חבל לכבל",
+  "cable d-handle": "ידית D לכבל",
+  "lat bar": "מוט פולי עליון",
 }

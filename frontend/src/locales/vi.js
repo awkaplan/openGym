@@ -6152,4 +6152,10 @@ export default {
   "Vest or pack ({0})": "Áo tạ hoặc ba lô ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Thứ bạn mang theo trong lúc tập, như áo tạ. Được ghi kèm hiệp và không tính vào tổng khối lượng.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Hiệp cuối của bạn thành hiệp rest-pause: sau số rep của nó, thêm {0} rep chia thành các đợt ngắn, nghỉ {1} giây trước mỗi đợt. Các hiệp khác giữ nguyên.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "giá squat",
+  "dual cable station": "trạm cáp đôi",
+  "cable rope": "dây thừng cáp",
+  "cable d-handle": "tay cầm chữ D",
+  "lat bar": "thanh kéo xô",
 };

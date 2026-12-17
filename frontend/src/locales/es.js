@@ -6186,4 +6186,10 @@ export default {
   "Vest or pack ({0})": "Chaleco o mochila ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Lo que cargas durante esta actividad, como un chaleco lastrado. Se anota con la serie y no cuenta para el volumen.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Tu última serie se vuelve una serie rest-pause: tras sus reps, {0} más repartidas en ráfagas cortas, con {1}s de descanso antes de cada una. Las demás series siguen normales.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "rack de sentadillas",
+  "dual cable station": "estación de poleas doble",
+  "cable rope": "cuerda para polea",
+  "cable d-handle": "agarre en D",
+  "lat bar": "barra de jalón",
 }

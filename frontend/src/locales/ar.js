@@ -6241,4 +6241,10 @@ export default {
   "Vest or pack ({0})": "سترة أو حقيبة ظهر ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "ما تحمله أثناء هذا التمرين، مثل سترة الأوزان. يُسجَّل مع المجموعة ولا يُحسب في حجم التدريب.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "تصبح مجموعتك الأخيرة مجموعة ريست بوز: بعد تكراراتها، {0} تكرارات إضافية موزعة على دفعات قصيرة، مع {1} ثانية راحة قبل كل دفعة. تبقى المجموعات الأخرى عادية.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "حامل السكوات",
+  "dual cable station": "محطة كيبل مزدوجة",
+  "cable rope": "حبل الكيبل",
+  "cable d-handle": "مقبض D للكيبل",
+  "lat bar": "بار السحب العلوي",
 }

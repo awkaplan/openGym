@@ -6093,4 +6093,10 @@ export default {
   "Vest or pack ({0})": "Liivi tai reppu ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Mitä kannat suorituksen aikana, esimerkiksi painoliivi. Se merkitään sarjaan, eikä sitä lasketa volyymiin.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Viimeisestä sarjastasi tulee rest-pause-sarja: sen toistojen jälkeen {0} lisää lyhyinä osina, joista jokaista ennen {1} s tauko. Muut sarjat pysyvät tavallisina.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "kyykkyteline",
+  "dual cable station": "kaksoistalja",
+  "cable rope": "taljan köysi",
+  "cable d-handle": "taljan D-kahva",
+  "lat bar": "ylätaljatanko",
 }

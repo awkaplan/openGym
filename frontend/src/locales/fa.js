@@ -6152,4 +6152,10 @@ export default {
   "Vest or pack ({0})": "جلیقه یا کوله ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "باری که در این فعالیت با خودت حمل می‌کنی، مثل جلیقهٔ وزنه. همراه ست ثبت می‌شود و در حجم تمرین حساب نمی‌شود.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "ست آخرت رست‌پاز می‌شود: بعد از تکرارهایش، {0} تکرار دیگر در بخش‌های کوتاه، با {1} ثانیه استراحت پیش از هر بخش. بقیه ست‌ها معمولی می‌مانند.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "رک اسکوات",
+  "dual cable station": "سیم‌کش دوطرفه",
+  "cable rope": "طناب سیم‌کش",
+  "cable d-handle": "دستگیره D سیم‌کش",
+  "lat bar": "میله زیربغل",
 }

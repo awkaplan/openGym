@@ -166,7 +166,9 @@ export const CUSTOM_MUSCLES = new Set([
 ]);
 let equipment = null;
 export const customEquipment = () => equipment || (equipment = new Set([
-  ...LIBRARY.map(e => e.eq).filter(Boolean), 'clubbell', 'macebell', 'bench', 'adjustable bench', 'pull-up bar'
+  ...LIBRARY.map(e => e.eq).filter(Boolean), 'clubbell', 'macebell', 'bench', 'adjustable bench', 'pull-up bar',
+  // frontend lib/equipment.js GYM_EXTRAS: on the checklist, never a filter
+  'squat rack', 'dual cable station', 'cable rope', 'cable d-handle', 'lat bar'
 ]));
 const muscles = v => [...new Set((Array.isArray(v) ? v : []).map(m => String(m).toLowerCase().trim()).filter(m => CUSTOM_MUSCLES.has(m)))].slice(0, 6);
 function customMeta(c) {

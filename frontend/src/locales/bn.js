@@ -6265,4 +6265,10 @@ export default {
   "Vest or pack ({0})": "ভেস্ট বা ব্যাগ ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "এই সময়ে আপনি যা বহন করেন, যেমন ওজনযুক্ত ভেস্ট। এটি সেটের সাথে লেখা থাকে এবং ভলিউমে গোনা হয় না।",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "আপনার শেষ সেট রেস্ট-পজ সেট হয়ে যায়: তার রেপের পরে আরও {0} রেপ ছোট ছোট বার্স্টে ভাগ করে, প্রতিটির আগে {1} সে. বিশ্রাম। বাকি সেটগুলো সাধারণ থাকে।",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "স্কোয়াট র‍্যাক",
+  "dual cable station": "ডুয়াল কেবল স্টেশন",
+  "cable rope": "কেবল রোপ",
+  "cable d-handle": "কেবল ডি-হ্যান্ডেল",
+  "lat bar": "ল্যাট বার",
 }

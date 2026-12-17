@@ -6196,4 +6196,10 @@ export default {
   "Vest or pack ({0})": "Giubbotto o zaino ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Quello che porti addosso durante l’attività, come un giubbotto zavorrato. Viene annotato con la serie ed escluso dal volume.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "La tua ultima serie diventa una serie rest-pause: dopo le sue ripetizioni, altre {0} suddivise in brevi blocchi, con {1} s di recupero prima di ciascuno. Le altre serie restano normali.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "rack per squat",
+  "dual cable station": "stazione a doppio cavo",
+  "cable rope": "corda per cavo",
+  "cable d-handle": "maniglia a D",
+  "lat bar": "barra per lat machine",
 }

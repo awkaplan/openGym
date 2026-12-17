@@ -6215,4 +6215,10 @@ export default {
   "Vest or pack ({0})": "Armilla o motxilla ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "El que portes al damunt durant l'activitat, com una armilla llastada. Es desa amb la sèrie i no compta per al volum.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "L'última sèrie es converteix en una sèrie amb micropauses: després de les seves repeticions, {0} més dividides en ràfegues curtes, amb {1} s de descans abans de cadascuna. La resta de sèries es mantenen normals.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "gàbia per a esquats",
+  "dual cable station": "estació de politja doble",
+  "cable rope": "corda de politja",
+  "cable d-handle": "maneta en D de politja",
+  "lat bar": "barra de politja alta",
 }

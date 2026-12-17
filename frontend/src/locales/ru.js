@@ -6190,4 +6190,10 @@ export default {
   "Vest or pack ({0})": "Жилет или рюкзак ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "То, что ты несёшь во время занятия, например утяжелённый жилет. Это записывается в подход и не входит в объём.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Твой последний подход становится рест-паузой: после его повторений ещё {0}, разбитых на короткие серии, с {1} с отдыха перед каждой. Остальные подходы обычные.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "стойки для приседаний",
+  "dual cable station": "кроссовер",
+  "cable rope": "канат для блока",
+  "cable d-handle": "D-образная рукоять",
+  "lat bar": "гриф для верхнего блока",
 }

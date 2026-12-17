@@ -6233,4 +6233,10 @@ export default {
   "Vest or pack ({0})": "Väst eller ryggsäck ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Det du bär under passet, till exempel en viktväst. Det noteras med setet och räknas inte in i volymen.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Ditt sista set blir ett rest-pause-set: efter dess reps {0} till uppdelade i korta burstar med {1} s vila före varje. De andra seten är som vanligt.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "knäböjsställning",
+  "dual cable station": "dubbel kabelstation",
+  "cable rope": "rep till kabel",
+  "cable d-handle": "D-handtag",
+  "lat bar": "latsdragsstång",
 }

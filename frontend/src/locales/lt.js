@@ -6182,4 +6182,10 @@ export default {
   "Vest or pack ({0})": "Liemenė ar kuprinė ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Ką nešiesi šios veiklos metu, pavyzdžiui, svorių liemenę. Tai pažymima prie serijos ir neįskaičiuojama į tūrį.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Tavo paskutinė serija tampa „rest-pause“ serija: po jos pakartojimų dar {0} papildomų trumpomis serijomis, prieš kiekvieną ilsintis {1} s. Kitos serijos lieka įprastos.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "pritūpimų stovas",
+  "dual cable station": "dviguba trosų stotis",
+  "cable rope": "troso virvė",
+  "cable d-handle": "D formos troso rankena",
+  "lat bar": "viršutinio troso štanga",
 }

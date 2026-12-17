@@ -6151,4 +6151,10 @@ export default {
   "Vest or pack ({0})": "Rompi atau ransel ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Beban yang kamu bawa selama latihan ini, seperti rompi pemberat. Dicatat bersama set dan tidak dihitung dalam volume.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Set terakhirmu jadi set rest-pause: setelah repetisinya, {0} lagi dibagi menjadi rangkaian pendek, istirahat {1} detik sebelum tiap rangkaian. Set lainnya tetap biasa.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "rak squat",
+  "dual cable station": "stasiun kabel ganda",
+  "cable rope": "tali kabel",
+  "cable d-handle": "pegangan D kabel",
+  "lat bar": "batang lat pulldown",
 };

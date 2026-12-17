@@ -6152,4 +6152,10 @@ export default {
   "Vest or pack ({0})": "Vesta nebo batoh ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Co při tom neseš, třeba zátěžovou vestu. Zapíše se k sérii a do objemu se nepočítá.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Tvoje poslední série se stane sérií rest-pause: po jejích opakováních ještě {0} opak. v krátkých minisériích, před každou pauza {1} s. Ostatní série zůstanou normální.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "stojan na dřepy",
+  "dual cable station": "dvojitá kladka",
+  "cable rope": "lano na kladku",
+  "cable d-handle": "D-rukojeť na kladku",
+  "lat bar": "tyč na stahování kladky",
 }

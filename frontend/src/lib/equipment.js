@@ -11,6 +11,12 @@ import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.js'
 // "adjustable bench" (1.4.5): one that tilts, for the incline and decline work a flat bench can't do.
 export const ACCESSORIES = ['bench', 'adjustable bench', 'pull-up bar']
 
+// What a gym has that no exercise is filtered by: the rack, a station with two pulleys, the cable
+// attachments. A profile can tick them, so it says what is there, but they never hide anything:
+// they are not ACCESSORIES (accessoriesOf and the catalogue's `nd` cannot make them a need), and
+// one of your own exercises tagged with one stays available everywhere, as it did before.
+export const GYM_EXTRAS = ['squat rack', 'dual cable station', 'cable rope', 'cable d-handle', 'lat bar']
+
 // Machines that carry their own seat, bar or bench: "lever incline chest press" needs no bench.
 const SELF_CONTAINED = new Set(['leverage machine', 'sled machine', 'assisted'])
 
@@ -34,8 +40,8 @@ export function accessoriesOf(ex) {
   return need
 }
 
-// Every equipment value present in the catalogue, most common first, then the accessories —
-// this becomes the checklist Settings shows when you build a profile.
+// Every equipment value present in the catalogue, most common first, then the accessories, then
+// the extras — this becomes the checklist Settings shows when you build a profile.
 export const ALL_EQUIPMENT = (() => {
   const c = {}
   EXDB.forEach(e => { if (e.eq) c[e.eq] = (c[e.eq] || 0) + 1 })
@@ -43,7 +49,7 @@ export const ALL_EQUIPMENT = (() => {
   // Clubbell and macebell have no catalogue entries yet (issue #393). They still belong on the
   // profile checklist and the custom-exercise chips, after everything the catalogue already uses.
   for (const extra of ['clubbell', 'macebell']) if (!ranked.includes(extra)) ranked.push(extra)
-  return ranked.concat(ACCESSORIES)
+  return ranked.concat(ACCESSORIES, GYM_EXTRAS.filter(e => !ranked.includes(e)))
 })()
 
 // Body weight is never gated by a profile — no gym or home setup can take it away from you,
@@ -171,7 +177,8 @@ export function eqAvailable(equipment, ex, machines) {
   } else if (ex.eq && ex.eq !== ALWAYS_AVAILABLE) {
     // Equipment no profile can tick (an imported exercise's "custom") would hide the user's own
     // exercise under every profile, with no way to bring it back. It stays, like body weight.
-    if (!ALL_EQUIPMENT.includes(ex.eq)) return true
+    // So does one tagged with an extra (a lat bar, a squat rack): those never filter.
+    if (!ALL_EQUIPMENT.includes(ex.eq) || GYM_EXTRAS.includes(ex.eq)) return true
     if (!have.includes(ex.eq)) return false
   }
   return accessoriesOf(ex).every(a => have.includes(a))

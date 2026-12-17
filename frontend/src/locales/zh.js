@@ -6186,4 +6186,10 @@ export default {
   "Vest or pack ({0})": "负重背心或背包（{0}）",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "做这项运动时携带的重量，比如负重背心。会随该组记录，不计入总量。",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "最后一组变成歇息暂停组：完成该组次数后，再分成几个短爆发共 {0} 次，每次前休息 {1} 秒。其他组保持不变。",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "深蹲架",
+  "dual cable station": "双滑轮龙门架",
+  "cable rope": "绳索拉绳",
+  "cable d-handle": "D 形握把",
+  "lat bar": "下拉杆",
 }

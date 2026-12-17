@@ -6189,4 +6189,10 @@ export default {
   "Vest or pack ({0})": "Mellény vagy hátizsák ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "Amit közben viszel, például súlymellény. A sorozatnál rögzítjük, és nem számít bele a volumenbe.",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "Az utolsó sorozatod rest-pause sorozat lesz: az ismétlései után további {0} rövid burstökre bontva, mindegyik előtt {1} mp pihenővel. A többi sorozat marad a régi.",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "guggolóállvány",
+  "dual cable station": "dupla kábelállomás",
+  "cable rope": "kábelkötél",
+  "cable d-handle": "D-markolat",
+  "lat bar": "lehúzórúd",
 }

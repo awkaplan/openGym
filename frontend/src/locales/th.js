@@ -6197,4 +6197,10 @@ export default {
   "Vest or pack ({0})": "เสื้อถ่วงน้ำหนักหรือเป้ ({0})",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "น้ำหนักที่คุณแบกระหว่างนี้ เช่น เสื้อถ่วงน้ำหนัก ระบบจะบันทึกไว้กับเซ็ตและไม่นับรวมในปริมาณงาน",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "เซ็ตสุดท้ายของคุณจะเป็นเซ็ตเรสต์-พอส: หลังจำนวนครั้งของเซ็ตนั้น ทำอีก {0} ครั้งแบ่งเป็นชุดสั้น ๆ พัก {1} วินาทีก่อนแต่ละชุด เซ็ตอื่นยังเหมือนเดิม",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "แร็คสควอท",
+  "dual cable station": "สถานีเคเบิลคู่",
+  "cable rope": "เชือกเคเบิล",
+  "cable d-handle": "ด้ามจับ D เคเบิล",
+  "lat bar": "บาร์แลตพูลดาวน์",
 }

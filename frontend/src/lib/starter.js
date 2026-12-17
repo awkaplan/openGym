@@ -8,7 +8,7 @@
 // Names stay canonical English — they become ordinary user routines, which are not translated.
 import { uid } from './format.ts'
 import { EXIDX } from './exercises.ts'
-import { eqAvailable, ALL_EQUIPMENT } from './equipment.js'
+import { eqAvailable, ALL_EQUIPMENT, GYM_EXTRAS } from './equipment.js'
 import { defaultConfig } from './history.ts'
 import { STARTER_PLANS, AWAY_PLANS } from '../../../api/coach/core/starter-plans.js'
 export { AWAY_PLANS }
@@ -40,8 +40,9 @@ export const starterPlanOptions = () =>
 export const starterPlanDays = id => PLANS[id]?.schedule.map(([day]) => day) ?? null
 
 // Words that name the equipment, not the movement ("barbell", "lever", "machine"…), so that
-// "barbell bench press" and "dumbbell bench press" read as the same lift.
-const EQ_WORDS = new Set(ALL_EQUIPMENT.flatMap(e => e.split(/[^a-z0-9]+/)).concat(['lever', 'leverage', 'machine', 'sled']))
+// "barbell bench press" and "dumbbell bench press" read as the same lift. Not the extras' words
+// ("squat", "lat"): those name the movement, and no catalogue exercise is tagged with them.
+const EQ_WORDS = new Set(ALL_EQUIPMENT.filter(e => !GYM_EXTRAS.includes(e)).flatMap(e => e.split(/[^a-z0-9]+/)).concat(['lever', 'leverage', 'machine', 'sled']))
 const words = ex => new Set(ex.n.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !EQ_WORDS.has(w)))
 const jaccard = (a, b) => {
   const inter = [...a].filter(x => b.has(x)).length

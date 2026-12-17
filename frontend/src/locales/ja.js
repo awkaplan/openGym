@@ -6118,4 +6118,10 @@ export default {
   "Vest or pack ({0})": "ベストまたはザック（{0}）",
   "What you carry through this one, like a weighted vest. It is noted with the set and left out of volume.": "ウエイトベストなど、この運動中に身につける重さです。セットに記録され、総負荷量には含まれません。",
   "Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.": "最後のセットがレストポーズになります。そのセットの回数のあと、残り{0}回を短いバーストに分け、各バーストの前に{1}秒休憩します。ほかのセットは通常どおりです。",
+  // --- Equipment: on the gym checklist, never a filter (lib/equipment.js GYM_EXTRAS) ---
+  "squat rack": "スクワットラック",
+  "dual cable station": "デュアルケーブルステーション",
+  "cable rope": "ケーブル用ロープ",
+  "cable d-handle": "ケーブル用Dハンドル",
+  "lat bar": "ラットプルダウンバー",
 }
