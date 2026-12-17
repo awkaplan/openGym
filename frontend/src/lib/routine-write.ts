@@ -11,7 +11,7 @@
 // does not have, comes back as a problem with candidates instead of a guess, unless the description
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
-import { pickedExerciseConfig, cleanupSg, modeOf, isBw, NOTE_MAX } from './history.ts'
+import { pickedExerciseConfig, cleanupSg, modeOf, isBw, NOTE_MAX, effectiveRoutineIds } from './history.ts'
 import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
@@ -30,7 +30,9 @@ import { convertStep } from './units.js'
 import { normalizeTempo } from './tempo.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, flatFromPyramid, PYRAMID_MAX, MAX_PYRAMID_SETS } from './pyramid.js'
 import { dayPick, setDayPick } from './day-pick.ts'
-import type { ISODate } from '../types/model.ts'
+import type { ISODate, State, WeightUnit, SessionTargetEx, SessionTargetRow } from '../types/model.ts'
+import { setDayTarget, clearDayTargets } from './day-session.ts'
+import { TARGET_MAX_ROWS, REST_MAX } from './session-targets.js'
 import { cleanRepHold, REP_HOLD_MAX } from './rep-hold.ts'
 import { effortTargetFields, rirToRpe } from './effort-target.ts'
 import { carriedMax } from './carried-load.ts'
@@ -937,7 +939,14 @@ export interface PlanDayInput {
   date?: unknown
   routine_ids?: unknown
   rest?: unknown
+  /** The day's own numbers per routine (lib/day-session.ts): [] takes them all away. */
+  targets?: unknown
+  /** The unit `targets` weights are in; the profile's when omitted. */
+  unit?: unknown
 }
+
+/** At most this many sets an exercise's day target holds (lib/session-targets.js). */
+export const DAY_TARGET_MAX_SETS = TARGET_MAX_ROWS
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const realDate = (iso: string): boolean => {
@@ -966,7 +975,7 @@ export function dayOverride(S: RoutineProfile, iso: ISODate): { rest: true } | {
  * routines in `routine_ids`, in that order, or a rest day (`rest: true`), or `routine_ids: []` for
  * the weekly plan again. → { date, before, after } or { problems }.
  */
-export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefined, today: ISODate): { date: ISODate; before: ReturnType<typeof dayOverride>; after: ReturnType<typeof dayOverride>; problems?: undefined } | { problems: RoutineProblem[] } {
+export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefined, today: ISODate, by?: string): { date: ISODate; before: ReturnType<typeof dayOverride>; after: ReturnType<typeof dayOverride>; targets_set: string[]; targets_cleared: number; problems?: undefined } | { problems: RoutineProblem[] } {
   const problems: RoutineProblem[] = []
   const date = typeof input?.date === 'string' ? input.date.trim() : ''
   if (!ISO_DATE.test(date) || !realDate(date)) problems.push({ field: 'date', input: input?.date ?? null, problem: 'a date as YYYY-MM-DD' })
@@ -975,7 +984,7 @@ export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefine
   const rest = input?.rest === true
   const given = input?.routine_ids
   if (rest && given != null && !(Array.isArray(given) && !given.length)) problems.push({ field: 'rest', problem: 'a rest day holds no routines: pass rest: true or routine_ids, not both' })
-  if (!rest && given == null) problems.push({ field: 'routine_ids', problem: 'pass routine_ids (the routines for that day, [] for the weekly plan again) or rest: true' })
+  if (!rest && given == null && input?.targets == null) problems.push({ field: 'routine_ids', problem: 'pass routine_ids (the routines for that day, [] for the weekly plan again), rest: true, or targets for the routines the date already holds' })
   const ids: string[] = []
   if (!rest && given != null) {
     if (!Array.isArray(given)) problems.push({ field: 'routine_ids', input: given, problem: 'a list of routine ids from list_routines' })
@@ -989,9 +998,115 @@ export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefine
   }
   if (problems.length) return { problems }
   const before = dayOverride(S, date)
-  S.dayPlan = { ...(S.dayPlan || {}) }
-  if (S.dayPlanIds) S.dayPlanIds = { ...S.dayPlanIds }
-  const weekly = weekdayIds(S, date)
-  setDayPick(S, date, rest ? 'rest' : !ids.length || ids.join('\n') === weekly.join('\n') ? null : ids)
-  return { date, before, after: dayOverride(S, date) }
+  const beforeIds = effectiveRoutineIds(S as unknown as State, date, today)
+  // With targets the change is made on a copy first: their problems leave the date as it was.
+  const W = input?.targets != null ? structuredClone(S) : S
+  if (rest || given != null) {
+    W.dayPlan = { ...(W.dayPlan || {}) }
+    if (W.dayPlanIds) W.dayPlanIds = { ...W.dayPlanIds }
+    const weekly = weekdayIds(W, date)
+    setDayPick(W, date, rest ? 'rest' : !ids.length || ids.join('\n') === weekly.join('\n') ? null : ids)
+  }
+  const Wt = W as unknown as State
+  const planned = effectiveRoutineIds(Wt, date, today)
+  const now = Date.now()
+  // A routine the date no longer holds takes its numbers for the date with it.
+  let cleared = 0
+  for (const rid of beforeIds) if (!planned.includes(rid)) cleared += clearDayTargets(Wt, date, rid, now)
+  const set: string[] = []
+  if (input?.targets != null) {
+    const out = applyDayTargets(Wt, date, planned, input.targets, input.unit, by, now)
+    if (out.problems) return { problems: out.problems }
+    cleared += out.cleared
+    set.push(...out.set)
+  }
+  if (W !== S) {
+    const s = S as Record<string, unknown>, w = W as Record<string, unknown>
+    for (const k of ['dayPlan', 'dayPlanIds', 'sessionTargets']) { if (k in w) s[k] = w[k]; else delete s[k] }
+  }
+  return { date, before, after: dayOverride(S, date), targets_set: set, targets_cleared: cleared }
+}
+
+interface DayTargetSetInput { weight?: unknown, reps?: unknown, seconds?: unknown, rest_sec?: unknown, warmup?: unknown }
+interface DayTargetExInput { exercise_id?: unknown, position?: unknown, note?: unknown, sets?: unknown }
+interface DayTargetInput { routine_id?: unknown, note?: unknown, exercises?: unknown }
+
+/**
+ * plan_day's `targets`, in the MCP's words, onto the date (S mutated): each routine's numbers for
+ * that day (lib/day-session.ts setDayTarget), checked whole before anything is written. They
+ * replace the date's numbers: a routine the date holds and `targets` does not name has its taken
+ * away, and [] takes them all away.
+ */
+function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknown, rawUnit: unknown, by: string | undefined, now: number): { problems: RoutineProblem[], set?: undefined, cleared?: undefined } | { problems?: undefined, set: string[], cleared: number } {
+  const problems: RoutineProblem[] = []
+  if (!Array.isArray(raw)) return { problems: [{ field: 'targets', input: raw, problem: 'a list, one entry per routine ([] takes the date\'s numbers away)' }] }
+  const unit: WeightUnit = rawUnit === 'kg' || rawUnit === 'lb' ? rawUnit : S.unit === 'lb' ? 'lb' : 'kg'
+  if (rawUnit != null && rawUnit !== 'kg' && rawUnit !== 'lb') problems.push({ field: 'unit', input: rawUnit, problem: 'kg or lb' })
+  const named = new Set<string>()
+  const built: { rid: string, ex: SessionTargetEx[], note: string }[] = []
+  ;(raw as DayTargetInput[]).forEach((t, i) => {
+    const at = `targets[${i}]`
+    const rid = typeof t?.routine_id === 'string' ? t.routine_id : ''
+    const routine = (S.routines || []).find(r => r && r.id === rid)
+    if (!routine) { problems.push({ field: `${at}.routine_id`, input: t?.routine_id ?? null, problem: 'no routine with this id', candidates: (S.routines || []).filter(Boolean).map(r => ({ id: r.id, name: r.name })) }); return }
+    if (!planned.includes(rid)) { problems.push({ field: `${at}.routine_id`, input: rid, problem: `${date} does not hold this routine: plan it for the date (routine_ids) in the same call` }); return }
+    if (named.has(rid)) { problems.push({ field: `${at}.routine_id`, input: rid, problem: 'named twice' }); return }
+    named.add(rid)
+    if (t?.note != null && typeof t.note !== 'string') problems.push({ field: `${at}.note`, input: t.note, problem: 'text' })
+    const list = t?.exercises == null ? [] : t.exercises
+    if (!Array.isArray(list)) { problems.push({ field: `${at}.exercises`, input: list, problem: 'a list of exercises' }); return }
+    const ex: SessionTargetEx[] = []
+    ;(list as DayTargetExInput[]).forEach((e, k) => {
+      const eat = `${at}.exercises[${k}]`
+      const exs = routine.ex || []
+      const pos = e?.position
+      if (pos != null && !(Number.isInteger(pos) && (pos as number) >= 1 && (pos as number) <= exs.length)) { problems.push({ field: `${eat}.position`, input: pos, problem: `the exercise's place in the routine, 1 to ${exs.length}` }); return }
+      const slot = pos != null ? (pos as number) - 1 : exs.findIndex(x => x && x.id === e?.exercise_id)
+      const cfg = exs[slot]
+      if (!cfg || (e?.exercise_id != null && cfg.id !== e.exercise_id)) {
+        problems.push({ field: `${eat}.exercise_id`, input: e?.exercise_id ?? null, problem: pos != null ? 'not the exercise at that position' : 'not in this routine', candidates: exs.map((x, j) => ({ position: j + 1, id: x.id })) })
+        return
+      }
+      const mode = modeOf(cfg)
+      if (e?.note != null && typeof e.note !== 'string') problems.push({ field: `${eat}.note`, input: e.note, problem: 'text' })
+      const sets = Array.isArray(e?.sets) ? e.sets as DayTargetSetInput[] : []
+      if (!sets.length || sets.length > DAY_TARGET_MAX_SETS) { problems.push({ field: `${eat}.sets`, input: e?.sets ?? null, problem: `1 to ${DAY_TARGET_MAX_SETS} sets` }); return }
+      const rows: SessionTargetRow[] = []
+      sets.forEach((x, j) => {
+        const sat = `${eat}.sets[${j}]`
+        const w = x?.weight, r = x?.reps, sec = x?.seconds, rest = x?.rest_sec
+        const row: SessionTargetRow = {}
+        if (w != null) { if (typeof w !== 'number' || !(w >= 0) || w > 2000) problems.push({ field: `${sat}.weight`, input: w, problem: `0 to 2000 ${unit}` }); else row.w = w }
+        if (mode === 'time') {
+          if (!Number.isInteger(sec) || (sec as number) < 1 || (sec as number) > 3600) problems.push({ field: `${sat}.seconds`, input: sec ?? null, problem: 'seconds, 1 to 3600: this exercise is timed' })
+          else row.sec = sec as number
+        } else {
+          if (!Number.isInteger(r) || (r as number) < 1 || (r as number) > 100) problems.push({ field: `${sat}.reps`, input: r ?? null, problem: 'reps, 1 to 100' })
+          else row.r = r as number
+          if (w == null) problems.push({ field: `${sat}.weight`, problem: `the weight in ${unit}, 0 for none (on a bodyweight exercise, the load added)` })
+        }
+        if (rest != null) { if (!Number.isInteger(rest) || (rest as number) < 0 || (rest as number) > REST_MAX) problems.push({ field: `${sat}.rest_sec`, input: rest, problem: `0 to ${REST_MAX} seconds` }); else row.rest = rest as number }
+        if (x?.warmup === true) row.warmup = true
+        rows.push(row)
+      })
+      ex.push({ id: cfg.id, slot, rows, ...(typeof e?.note === 'string' && e.note.trim() ? { note: e.note } : {}) })
+    })
+    built.push({ rid, ex, note: typeof t?.note === 'string' ? t.note : '' })
+  })
+  if (problems.length) return { problems }
+  // Checked whole on a copy first: nothing is written unless every routine's numbers apply.
+  const trial = structuredClone({ routines: S.routines, unit: S.unit, sessionTargets: S.sessionTargets }) as State
+  for (const b of built) {
+    const r = setDayTarget(trial, b.rid, date, { unit, ex: b.ex, note: b.note, ...(by ? { by } : {}) }, now)
+    if (!r.ok) problems.push(...r.errors.map(e => ({ field: `targets[${built.indexOf(b)}]`, input: b.rid, problem: e })))
+  }
+  if (problems.length) return { problems }
+  let cleared = 0
+  for (const rid of planned) if (!named.has(rid)) cleared += clearDayTargets(S, date, rid, now)
+  const set: string[] = []
+  for (const b of built) {
+    const r = setDayTarget(S, b.rid, date, { unit, ex: b.ex, note: b.note, ...(by ? { by } : {}) }, now)
+    if (r.ok && r.id) set.push(b.rid)
+  }
+  return { set, cleared }
 }

@@ -6192,4 +6192,18 @@ export default {
   "cable rope": "corde pour poulie",
   "cable d-handle": "poignée en D",
   "lat bar": "barre de tirage",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Le cardio et les exercices par côté partent de la routine.",
+  "Change what's planned": "Changer ce qui est prévu",
+  "Coming up": "À venir",
+  "Note for this day": "Note pour ce jour",
+  "See this day's session": "Voir la séance de ce jour",
+  "Set by {0}": "Fixé par {0}",
+  "Set for this day": "Fixé pour ce jour",
+  "Take away this day's numbers": "Retirer les chiffres de ce jour",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Les deux prochaines semaines, quelle que soit leur source : une date choisie, tes jours de la semaine, ta boucle. Touche un jour pour voir sa séance.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Ces chiffres valent pour ce jour seulement. La routine et sa progression restent telles quelles.",
+  "This day's numbers are gone. The routine's own apply.": "Les chiffres de ce jour sont retirés. Ceux de la routine s’appliquent.",
+  "Tomorrow": "Demain",
+  "Use the routine's numbers": "Utiliser les chiffres de la routine",
 }

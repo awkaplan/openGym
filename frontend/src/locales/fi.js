@@ -6099,4 +6099,18 @@ export default {
   "cable rope": "taljan köysi",
   "cable d-handle": "taljan D-kahva",
   "lat bar": "ylätaljatanko",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Kardio ja puolikohtaiset liikkeet alkavat ohjelman luvuista.",
+  "Change what's planned": "Muuta suunniteltua",
+  "Coming up": "Tulossa",
+  "Note for this day": "Muistiinpano tälle päivälle",
+  "See this day's session": "Näytä päivän treeni",
+  "Set by {0}": "Asettanut {0}",
+  "Set for this day": "Asetettu tälle päivälle",
+  "Take away this day's numbers": "Poista päivän luvut",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Seuraavat kaksi viikkoa, suunnitteli ne mikä tahansa: valitsemasi päivä, viikkopäiväsi, kiertosi. Napauta päivää nähdäksesi sen treenin.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Nämä luvut koskevat vain tätä päivää. Ohjelma ja sen progressio pysyvät ennallaan.",
+  "This day's numbers are gone. The routine's own apply.": "Päivän luvut on poistettu. Ohjelman omat luvut ovat voimassa.",
+  "Tomorrow": "Huomenna",
+  "Use the routine's numbers": "Käytä ohjelman lukuja",
 }

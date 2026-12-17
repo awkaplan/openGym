@@ -6192,4 +6192,18 @@ export default {
   "cable rope": "केबल रोप",
   "cable d-handle": "केबल डी-हैंडल",
   "lat bar": "लैट बार",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "कार्डियो और हर तरफ़ वाले व्यायाम रूटीन से ही शुरू होते हैं।",
+  "Change what's planned": "योजना बदलें",
+  "Coming up": "आगे क्या है",
+  "Note for this day": "इस दिन के लिए नोट",
+  "See this day's session": "इस दिन का सेशन देखें",
+  "Set by {0}": "{0} ने तय किया",
+  "Set for this day": "इस दिन के लिए तय",
+  "Take away this day's numbers": "इस दिन के आंकड़े हटाएँ",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "अगले दो हफ़्ते, चाहे जिसने भी योजना बनाई हो: आपकी चुनी तारीख़, आपके साप्ताहिक दिन, आपका लूप। किसी दिन पर टैप करके उसका सेशन देखें।",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "ये आंकड़े सिर्फ़ इस दिन के लिए हैं। रूटीन और उसकी प्रगति जैसी हैं वैसी रहती हैं।",
+  "This day's numbers are gone. The routine's own apply.": "इस दिन के आंकड़े हटा दिए गए। रूटीन के अपने आंकड़े लागू होंगे।",
+  "Tomorrow": "कल",
+  "Use the routine's numbers": "रूटीन के आंकड़े इस्तेमाल करें",
 }

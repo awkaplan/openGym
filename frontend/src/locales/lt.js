@@ -6188,4 +6188,18 @@ export default {
   "cable rope": "troso virvė",
   "cable d-handle": "D formos troso rankena",
   "lat bar": "viršutinio troso štanga",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Kardio ir pratimai kiekvienai pusei pradedami pagal rutiną.",
+  "Change what's planned": "Keisti, kas suplanuota",
+  "Coming up": "Artimiausi",
+  "Note for this day": "Pastaba šiai dienai",
+  "See this day's session": "Rodyti šios dienos treniruotę",
+  "Set by {0}": "Nustatė {0}",
+  "Set for this day": "Nustatyta šiai dienai",
+  "Take away this day's numbers": "Pašalinti šios dienos skaičius",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Kitos dvi savaitės, kad ir kas jas suplanavo: jūsų pasirinkta data, savaitės dienos, jūsų ciklas. Bakstelėkite dieną, kad pamatytumėte jos treniruotę.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Šie skaičiai galioja tik šiai dienai. Rutina ir jos progresija lieka kaip buvo.",
+  "This day's numbers are gone. The routine's own apply.": "Šios dienos skaičiai pašalinti. Galioja rutinos skaičiai.",
+  "Tomorrow": "Rytoj",
+  "Use the routine's numbers": "Naudoti rutinos skaičius",
 }

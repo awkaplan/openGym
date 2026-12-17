@@ -11,11 +11,11 @@
    logged workout. */
 import crypto from 'node:crypto'
 import { z } from 'zod'
-import { getRoutine, withCustomsIndexed, todayIso } from './tools.js'
+import { getRoutine, withCustomsIndexed, todayIso, dayTargetsView } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, writeLimit } from './write-tools.js'
-import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, planDay, weekdayIds, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS, TM_LIMITS, PLAN_DAY_AHEAD, TARGET_RIR_MAX, INTENSIFIER_LIMITS } from '../../frontend/src/lib/routine-write.ts'
+import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, planDay, weekdayIds, DAY_TARGET_MAX_SETS, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS, TM_LIMITS, PLAN_DAY_AHEAD, TARGET_RIR_MAX, INTENSIFIER_LIMITS } from '../../frontend/src/lib/routine-write.ts'
 import { MAX_PYRAMID_SETS } from '../../frontend/src/lib/pyramid.js'
 import { ROUTINE_POLICIES } from '../../frontend/src/lib/progression.ts'
 import { TM_DEFAULTS } from '../../frontend/src/lib/training-max.ts'
@@ -24,6 +24,7 @@ import { ROUTINE_NOTE_MAX } from '../../frontend/src/lib/routine-note.ts'
 import { REP_HOLD_MAX } from '../../frontend/src/lib/rep-hold.ts'
 import { FOLDER_MAX } from '../../frontend/src/lib/routine-folders.js'
 import { BODY_PARTS, CUSTOM_NAME_MAX, createCustomExercise } from '../../frontend/src/lib/log-workout.ts'
+import { REST_MAX, TARGET_NOTE_MAX } from '../../frontend/src/lib/session-targets.js'
 import { ALL_EQUIPMENT } from '../../frontend/src/lib/equipment.js'
 import { MUSCLES } from '../../frontend/src/lib/muscles.ts'
 
@@ -60,7 +61,10 @@ export async function writePlan({ change, exact = null, dryRun = false, env, fet
       return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read what you were changing again (get_routine, get_workout or get_week_plan), show the user what it is now, and ask before trying again.` }
     }
     const S = structuredClone(doc)
-    const out = change(S)
+    // Who is writing, for what the app shows beside a day's numbers ("from Claude"): the scoped
+    // token's own name. A paired session has none, and the app then says only "planned for this day".
+    const by = typeof me.body?.token?.name === 'string' && me.body.token.name.trim() ? me.body.token.name.trim() : undefined
+    const out = change(S, { by })
     if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
     const shown = view(S, out)
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
@@ -295,30 +299,59 @@ const dayView = (S, v) => {
   return { routine_ids: v.routine_ids, routine_names: v.routine_ids.map(name) }
 }
 
+const daySetSchema = z.looseObject({
+  weight: z.number().min(0).max(2000).optional().describe('The load in `unit`: needed on a rep exercise (0 for none; on a bodyweight exercise, the load added), optional on a timed one.'),
+  reps: z.number().int().min(1).max(100).optional().describe('Reps, on a rep exercise.'),
+  seconds: z.number().int().min(1).max(3600).optional().describe('Seconds, on a timed exercise (a hold).'),
+  rest_sec: z.number().int().min(0).max(REST_MAX).optional().describe(`The rest after this set, 0 to ${REST_MAX} s (0: no timer). Omitted: the exercise's own rest.`),
+  warmup: z.literal(true).optional().describe('A warm-up set: shown first, typed as a warm-up.'),
+})
+const dayExerciseSchema = z.looseObject({
+  exercise_id: z.string().min(1).max(80).describe('The exercise, as get_routine lists it in the routine.'),
+  position: z.number().int().min(1).optional().describe('Its 1-based position in the routine, to pick one of an exercise the routine holds twice. Omitted: the first.'),
+  sets: z.array(daySetSchema).min(1).max(DAY_TARGET_MAX_SETS).describe(`That day's sets in order, 1 to ${DAY_TARGET_MAX_SETS}, warm-ups first, at least one working set.`),
+  note: z.string().max(TARGET_NOTE_MAX).optional().describe('A note on this exercise for that day only ("strap from set 2", plate math for that load). The routine\'s own exercise note still shows.'),
+})
+const dayTargetSchema = z.looseObject({
+  routine_id: z.string().min(1).max(80).describe('A routine the date holds (planned in this call or already).'),
+  note: z.string().max(TARGET_NOTE_MAX).optional().describe('A note for that day\'s session ("Session 55", "squat 243 only if the knee check is 0-1"), shown at the top of the workout.'),
+  exercises: z.array(dayExerciseSchema).max(60).optional().describe('The exercises whose numbers differ that day. The rest of the routine opens as usual.'),
+})
+
 export const planDayTool = {
   name: 'plan_day',
   description: [
-    'Plan one date in the user\'s openGym plan, as tapping a day in the app\'s Plan does: the routines to train that day (several are trained as one session, in the order given), a rest day, or back to the weekly plan. It syncs to their devices; get_week_plan reads it back as "override".',
+    'Plan one date in the user\'s openGym plan, as the app\'s day sheet does: the routines to train that day (several are trained as one session, in the order given), a rest day, or back to the weekly plan, and optionally that day\'s own numbers. It syncs to their devices; get_week_plan reads it back as "override", with the numbers under `targets`.',
     'For a plan that runs by date rather than by weekday (a calendar, an A/B rotation, a session moved to Friday), create the routines first, then plan each date. A date can be today or up to a year ahead; a session already done is logged with log_workout, not planned.',
     'routine_ids from list_routines; [] puts the date back on the weekly plan, and so does naming just the routines its weekday already has. rest: true makes it a rest day. The answer has `before` and `after` for that date.',
+    'targets: the sets (weight and reps, or seconds, a rest, warm-ups) and notes for that date only, per routine. Put one session\'s loads, plate math and session notes here, not in the routine, which stays the template for every other day; the workout opens at these sets that day and the routine and its progression are left as they are. Cardio and per-side exercises cannot be set; leave them out and they open from the routine. targets replaces every number the date had: a routine the date holds and targets does not name loses its numbers, and [] takes them all away. Omit targets to keep what the date has. targets alone (no routine_ids) sets numbers for the routines the date already holds.',
     'Call with dry_run: true first when you interpreted anything. Pass expected_revision (from list_routines or get_routine) to save only over the plan the user saw.',
   ].join(' '),
   schema: {
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD').describe(`The date to plan, YYYY-MM-DD: today or up to ${PLAN_DAY_AHEAD} days ahead.`),
     routine_ids: z.array(z.string().min(1).max(80)).max(20).optional().describe('The routines for that date, in order. [] for the weekly plan again. Not with rest.'),
-    rest: z.literal(true).optional().describe('Make the date a rest day. Not with routine_ids.'),
+    rest: z.literal(true).optional().describe('Make the date a rest day. Not with routine_ids or targets.'),
+    targets: z.array(dayTargetSchema).max(20).optional().describe('That date\'s own numbers, one entry per routine it holds; [] takes them away. Omit to keep them.'),
+    unit: z.enum(['kg', 'lb']).optional().describe('The unit targets weights are in; defaults to the profile\'s.'),
     expected_revision: z.number().int().min(0).optional(),
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl, today = todayIso() } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
-    change: S => { const r = planDay(S, p, today); return r.problems ? r : { ...r, what: `plan for ${r.date}` } },
-    view: (S, out) => ({
-      date: out.date,
-      before: dayView(S, out.before),
-      after: dayView(S, out.after),
-      weekly_plan: dayView(S, { routine_ids: weekdayIds(S, out.date) }),
-    }),
+    change: (S, ctx = {}) => { const r = planDay(S, p, today, ctx.by); return r.problems ? r : { ...r, what: `plan for ${r.date}` } },
+    view: (S, out) => {
+      const after = dayView(S, out.after)
+      const ids = out.after?.rest ? [] : out.after?.routine_ids || weekdayIds(S, out.date)
+      const targets = dayTargetsView(S, out.date, ids)
+      return {
+        date: out.date,
+        before: dayView(S, out.before),
+        after,
+        weekly_plan: dayView(S, { routine_ids: weekdayIds(S, out.date) }),
+        ...(targets.length ? { targets } : {}),
+        ...(out.targets_cleared ? { targets_removed: out.targets_cleared } : {}),
+      }
+    },
   }),
 }
 

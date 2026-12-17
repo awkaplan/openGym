@@ -4595,6 +4595,20 @@ export const PT_BR_OVERRIDES = {
   "cable rope": "corda para polia",
   "cable d-handle": "puxador em D",
   "lat bar": "barra de puxada",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "O cardio e os exercícios por lado começam pela rotina.",
+  "Change what's planned": "Mudar o que está planejado",
+  "Coming up": "A seguir",
+  "Note for this day": "Nota para este dia",
+  "See this day's session": "Ver a sessão deste dia",
+  "Set by {0}": "Definido por {0}",
+  "Set for this day": "Definido para este dia",
+  "Take away this day's numbers": "Tirar os números deste dia",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "As próximas duas semanas, seja o que for que as planejou: uma data que você escolheu, seus dias da semana, seu ciclo. Toque em um dia para ver a sessão.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Estes números são só para este dia. A rotina e sua progressão ficam como estão.",
+  "This day's numbers are gone. The routine's own apply.": "Os números deste dia foram tirados. Valem os da rotina.",
+  "Tomorrow": "Amanhã",
+  "Use the routine's numbers": "Usar os números da rotina",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

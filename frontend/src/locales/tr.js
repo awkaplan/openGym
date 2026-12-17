@@ -6192,4 +6192,18 @@ export default {
   "cable rope": "kablo halatı",
   "cable d-handle": "D tutamak",
   "lat bar": "lat çekme barı",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Kardiyo ve tek taraflı egzersizler rutinden başlar.",
+  "Change what's planned": "Planlananı değiştir",
+  "Coming up": "Yaklaşanlar",
+  "Note for this day": "Bu gün için not",
+  "See this day's session": "Bu günün antrenmanını gör",
+  "Set by {0}": "{0} tarafından ayarlandı",
+  "Set for this day": "Bu gün için ayarlandı",
+  "Take away this day's numbers": "Bu günün sayılarını kaldır",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Önümüzdeki iki hafta, onları ne planladıysa: seçtiğin bir tarih, haftalık günlerin, döngün. Antrenmanını görmek için bir güne dokun.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Bu sayılar yalnızca bu gün için. Rutin ve ilerlemesi olduğu gibi kalır.",
+  "This day's numbers are gone. The routine's own apply.": "Bu günün sayıları kaldırıldı. Rutinin kendi sayıları geçerli.",
+  "Tomorrow": "Yarın",
+  "Use the routine's numbers": "Rutinin sayılarını kullan",
 }

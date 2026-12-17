@@ -6,7 +6,7 @@ import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayIS
 import { t } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import {
-  dayAssignSheet, starterPlanSheet, confirmSheet, menuSheet,
+  dayAssignSheet, dayOverrideSheet, starterPlanSheet, confirmSheet, menuSheet,
   planHasRoutines, exportPlanFile, printWholePlan, importPlanFile,
 } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -37,6 +37,8 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
+import { upcomingDays } from '../lib/day-session.ts'
+import { daySessionSheet, dayLabel } from '../components/DaySession.jsx'
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it
@@ -324,7 +326,18 @@ function Schedule({ S, update, nav, mode }) {
     : { done: t('Done'), next: t('Up next'), later: t('Later') }[item.state]
   const editing = editLoop && !external
 
+  // What is coming up, by date, whatever planned it (lib/day-session.ts upcomingDays): the dates
+  // you picked, the weekly days and the loop, read the way Home's week strip reads them.
+  const upcoming = upcomingDays(S, todayISO())
+  const nameOfIds = ids => deriveSessionName(ids.map(id => routineOf(id)?.name).filter(Boolean))
+
   return <>
+    {upcoming.length > 0 && <Section title={t('Coming up')} className="plan-upcoming"
+      footer={t('The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.')}>
+      {upcoming.map(d => <Row key={d.iso} icon="calendar" iconTint="var(--orange)" accessory="chevron" className="plan-up" title={nameOfIds(d.ids)}
+        subtitle={dayLabel(d.iso) + (d.set ? ' · ' + t('Set for this day') : '')}
+        onClick={() => daySessionSheet(d.iso, { onChangePlan: () => dayOverrideSheet(d.iso) })} />)}
+    </Section>}
     <Section className="plan-mode" tour="plan-mode" footer={mode === 'rotation'
       ? t('Routines in a loop. Whatever is next stays next until you train it, whatever the day.')
       : t('The same routines on the same weekdays, every week.')}>

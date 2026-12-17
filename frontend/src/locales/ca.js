@@ -6221,4 +6221,18 @@ export default {
   "cable rope": "corda de politja",
   "cable d-handle": "maneta en D de politja",
   "lat bar": "barra de politja alta",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "El cardio i els exercicis per costat comencen des de la rutina.",
+  "Change what's planned": "Canvia el que hi ha previst",
+  "Coming up": "Properament",
+  "Note for this day": "Nota per a aquest dia",
+  "See this day's session": "Mira la sessió d’aquest dia",
+  "Set by {0}": "Fixat per {0}",
+  "Set for this day": "Fixat per a aquest dia",
+  "Take away this day's numbers": "Treu els números d’aquest dia",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Les dues properes setmanes, ho hagi planificat el que sigui: una data que has triat, els teus dies setmanals, el teu bucle. Toca un dia per veure’n la sessió.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Aquests números són només per a aquest dia. La rutina i la seva progressió queden com estan.",
+  "This day's numbers are gone. The routine's own apply.": "S’han tret els números d’aquest dia. S’apliquen els de la rutina.",
+  "Tomorrow": "Demà",
+  "Use the routine's numbers": "Fes servir els números de la rutina",
 }

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'r
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
+import { sessionDayNotes } from '../lib/day-session.ts'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
@@ -1057,7 +1058,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {entry.note && <div className="exnote">{entry.note}</div>}
     {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.js). */}
     {entry.sessionTarget && <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}><Icon name="calendar" style={{ fontSize: 'var(--fs-footnote)', flex: 'none', transform: 'translateY(1px)' }} />
-      <span>{entry.sessionTarget.by ? t('Today’s rows come from {0}. Your routine stays as it is.', entry.sessionTarget.by) : t('Today’s rows were planned for this day. Your routine stays as it is.')}</span></div>}
+      <span>{entry.sessionTarget.by ? t('Today’s rows come from {0}. Your routine stays as it is.', entry.sessionTarget.by) : t('Today’s rows were planned for this day. Your routine stays as it is.')}
+        {entry.sessionTarget.exNote && <span className="day-exnote" style={{ display: 'block', whiteSpace: 'pre-wrap' }}>{entry.sessionTarget.exNote}</span>}</span></div>}
     {refLine}
     {guidance && onProgressionSettings && <button type="button" className={'progline' + (plan.kind === 'deload' ? ' warn' : '')}
       aria-label={inEx(t('Open exercise settings'))} onClick={onProgressionSettings}>
@@ -2965,6 +2967,8 @@ function ActiveWorkout() {
     {/* The note of each routine this session holds (#1742, lib/routine-note.ts), read only, above
         whichever exercise is on screen. Not while editing a saved workout: that is the log. */}
     {!editing && sessionRoutineNotes(S, A).map(n => <RoutineNoteCard key={n.id} name={n.name} note={n.note} />)}
+    {/* The day's own note for each routine (session targets, lib/day-session.ts): this day only. */}
+    {!editing && sessionDayNotes(S, A).map(n => <RoutineNoteCard key={'day-' + n.id} name={n.name + ' · ' + t('Set for this day')} note={n.note} />)}
 
     {A.entries.length ? (listMode ? (
       <div className="workout-list" data-testid="workout-list" ref={el => { listRef.current = el; unitReorder.listRef.current = el }}>

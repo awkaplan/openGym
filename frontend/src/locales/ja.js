@@ -6124,4 +6124,18 @@ export default {
   "cable rope": "ケーブル用ロープ",
   "cable d-handle": "ケーブル用Dハンドル",
   "lat bar": "ラットプルダウンバー",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "有酸素運動と左右別の種目はルーティンの数値で始まります。",
+  "Change what's planned": "予定を変更",
+  "Coming up": "今後の予定",
+  "Note for this day": "この日のメモ",
+  "See this day's session": "この日のセッションを見る",
+  "Set by {0}": "{0} が設定",
+  "Set for this day": "この日用に設定",
+  "Take away this day's numbers": "この日の数値を削除",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "今後2週間。どこから予定されたかを問わず、選んだ日付、毎週の曜日、ループのすべてです。日付をタップするとセッションを表示します。",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "この数値はこの日だけのものです。ルーティンと進行はそのままです。",
+  "This day's numbers are gone. The routine's own apply.": "この日の数値を削除しました。ルーティンの数値が使われます。",
+  "Tomorrow": "明日",
+  "Use the routine's numbers": "ルーティンの数値を使う",
 }

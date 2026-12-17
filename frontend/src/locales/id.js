@@ -6157,4 +6157,18 @@ export default {
   "cable rope": "tali kabel",
   "cable d-handle": "pegangan D kabel",
   "lat bar": "batang lat pulldown",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Kardio dan latihan per sisi dimulai dari rutinitas.",
+  "Change what's planned": "Ubah yang direncanakan",
+  "Coming up": "Akan datang",
+  "Note for this day": "Catatan untuk hari ini",
+  "See this day's session": "Lihat sesi hari ini",
+  "Set by {0}": "Ditetapkan oleh {0}",
+  "Set for this day": "Ditetapkan untuk hari ini",
+  "Take away this day's numbers": "Hapus angka hari ini",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Dua minggu ke depan, apa pun yang merencanakannya: tanggal yang kamu pilih, hari mingguanmu, putaranmu. Ketuk satu hari untuk melihat sesinya.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Angka ini hanya untuk hari ini. Rutinitas dan progresinya tetap seperti semula.",
+  "This day's numbers are gone. The routine's own apply.": "Angka hari ini sudah dihapus. Angka rutinitas yang berlaku.",
+  "Tomorrow": "Besok",
+  "Use the routine's numbers": "Pakai angka rutinitas",
 };

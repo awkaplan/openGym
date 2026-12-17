@@ -6132,4 +6132,18 @@ export default {
   "cable rope": "reb til kabeltårn",
   "cable d-handle": "D-håndtag til kabeltårn",
   "lat bar": "lat-stang",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Cardio og øvelser pr. side åbner fra rutinen.",
+  "Change what's planned": "Ændr det planlagte",
+  "Coming up": "Kommende",
+  "Note for this day": "Note til denne dag",
+  "See this day's session": "Se dagens træning",
+  "Set by {0}": "Sat af {0}",
+  "Set for this day": "Sat til denne dag",
+  "Take away this day's numbers": "Fjern dagens tal",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "De næste to uger, uanset hvad der planlagde dem: en dato du valgte, dine ugedage, dit loop. Tryk på en dag for at se dens træning.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Disse tal gælder kun denne dag. Rutinen og dens progression forbliver som de er.",
+  "This day's numbers are gone. The routine's own apply.": "Dagens tal er fjernet. Rutinens egne gælder.",
+  "Tomorrow": "I morgen",
+  "Use the routine's numbers": "Brug rutinens tal",
 }

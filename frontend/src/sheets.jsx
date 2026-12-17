@@ -70,6 +70,8 @@ import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.js'
 import { suggestedSubstitutes, relatedSubstitutes } from './lib/exercise-substitutes.js'
 import { backupSuggestions } from './lib/backup-suggestions.js'
 import { refusalsFor, markUsed } from './lib/session-targets.js'
+import { targetFor, targetFits } from './lib/day-session.ts'
+import { daySessionSheet } from './components/DaySession.jsx'
 import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.js'
 import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.ts'
 import { mergeImport, importHasWeighIn, measurementImportPlan } from './lib/import-csv.js'
@@ -3785,6 +3787,15 @@ function DayOverride({ iso, close }) {
       ? t('Rotation') + (coach.length ? ' · ' + t('Next: {0}', coach[0].name) : '')
       : <>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : t('Rest')}</>}{changed && <span style={{ color: 'var(--orange-ink)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>
     {missed && <div style={{ marginBottom: 14 }}><Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button></div>}
+    {/* What the day will open with, and its own numbers (components/DaySession.jsx), for a day still to come. */}
+    {iso >= todayISO() && effIds.length > 0 && <div className="day-note" style={{ marginBottom: 14 }}>
+      <div className="item day-session-row" {...tappable(() => { close(); daySessionSheet(iso) })}>
+        <span className="lrow-i" style={{ background: 'var(--surface-3)' }} aria-hidden="true"><Icon name="dumbbell" /></span>
+        <div className="grow"><div className="tt">{t('See this day\'s session')}</div>
+          <div className="ss">{effIds.some(id => targetFits(targetFor(st, id, iso), st.routines.find(r => r.id === id))) ? t('Set for this day') : deriveSessionName(effIds.map(id => st.routines.find(r => r.id === id)?.name).filter(Boolean))}</div></div>
+        <Icon name="chevronRight" className="chev" />
+      </div>
+    </div>}
     {pastRow && <div className="day-note" style={{ marginBottom: 14 }}>
       <div className="item day-past-row" {...tappable(() => { close(); logPastWorkoutSheet({ iso }) })}>
         <span className="lrow-i" style={{ background: 'var(--surface-3)' }} aria-hidden="true"><Icon name="dumbbell" /></span>

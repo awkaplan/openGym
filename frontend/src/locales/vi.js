@@ -6158,4 +6158,18 @@ export default {
   "cable rope": "dây thừng cáp",
   "cable d-handle": "tay cầm chữ D",
   "lat bar": "thanh kéo xô",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Cardio và bài tập từng bên bắt đầu theo lịch tập.",
+  "Change what's planned": "Đổi kế hoạch",
+  "Coming up": "Sắp tới",
+  "Note for this day": "Ghi chú cho ngày này",
+  "See this day's session": "Xem buổi tập ngày này",
+  "Set by {0}": "Do {0} đặt",
+  "Set for this day": "Đặt riêng cho ngày này",
+  "Take away this day's numbers": "Bỏ số liệu của ngày này",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Hai tuần tới, dù được lên kế hoạch theo cách nào: ngày bạn chọn, các ngày trong tuần, vòng lặp của bạn. Chạm vào một ngày để xem buổi tập.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Các số này chỉ dành cho ngày này. Lịch tập và tiến độ của nó vẫn giữ nguyên.",
+  "This day's numbers are gone. The routine's own apply.": "Đã bỏ số liệu của ngày này. Áp dụng số của lịch tập.",
+  "Tomorrow": "Ngày mai",
+  "Use the routine's numbers": "Dùng số của lịch tập",
 };

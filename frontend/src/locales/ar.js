@@ -6247,4 +6247,18 @@ export default {
   "cable rope": "حبل الكيبل",
   "cable d-handle": "مقبض D للكيبل",
   "lat bar": "بار السحب العلوي",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "تمارين الكارديو والتمارين لكل جانب تبدأ من الروتين.",
+  "Change what's planned": "غيّر ما هو مخطط",
+  "Coming up": "القادم",
+  "Note for this day": "ملاحظة لهذا اليوم",
+  "See this day's session": "عرض جلسة هذا اليوم",
+  "Set by {0}": "حدّدها {0}",
+  "Set for this day": "محدد لهذا اليوم",
+  "Take away this day's numbers": "احذف أرقام هذا اليوم",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "الأسبوعان القادمان، أيًا كان ما خطط لهما: تاريخ اخترته، أيامك الأسبوعية، دورتك. اضغط على يوم لرؤية جلسته.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "هذه الأرقام لهذا اليوم فقط. الروتين وتقدّمه يبقيان كما هما.",
+  "This day's numbers are gone. The routine's own apply.": "حُذفت أرقام هذا اليوم. تُطبَّق أرقام الروتين نفسه.",
+  "Tomorrow": "غدًا",
+  "Use the routine's numbers": "استخدم أرقام الروتين",
 }

@@ -6196,4 +6196,18 @@ export default {
   "cable rope": "канат для блока",
   "cable d-handle": "D-образная рукоять",
   "lat bar": "гриф для верхнего блока",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Кардио и упражнения на каждую сторону начинаются по программе.",
+  "Change what's planned": "Изменить план на день",
+  "Coming up": "Впереди",
+  "Note for this day": "Заметка на этот день",
+  "See this day's session": "Посмотреть тренировку этого дня",
+  "Set by {0}": "Задано: {0}",
+  "Set for this day": "Задано на этот день",
+  "Take away this day's numbers": "Убрать числа этого дня",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Ближайшие две недели, кто бы их ни запланировал: выбранная дата, ваши дни недели, ваш цикл. Нажмите на день, чтобы увидеть тренировку.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Эти числа только на этот день. Программа и её прогрессия остаются как есть.",
+  "This day's numbers are gone. The routine's own apply.": "Числа этого дня убраны. Действуют числа программы.",
+  "Tomorrow": "Завтра",
+  "Use the routine's numbers": "Взять числа программы",
 }

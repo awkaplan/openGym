@@ -15,10 +15,11 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = v => JSON.parse(JSON.stringify(v))
 let root, container
 const entry = (id, rid) => ({ id, rid, target: { sets: 1, reps: 5, weight: 60 }, sets: [{ w: 60, r: 5, done: false }] })
-function mount({ entries, routines, editing = false, view = 'list' }) {
+function mount({ entries, routines, editing = false, view = 'list', sessionTargets }) {
   const S = clone(DEF)
   S.weighIn = false
   S.routines = routines
+  if (sessionTargets) S.sessionTargets = sessionTargets
   S.active = { id: 's', d: '2026-12-08', start: Date.now() - 600_000, routineIds: routines.map(r => r.id), name: 'Push', bw: null, cur: 0, workoutView: view,
     ...(editing ? { editingWorkoutId: 'w1' } : {}), entries }
   useStore.setState({ S, user: null })
@@ -70,5 +71,25 @@ describe('the routine note in a workout (#1742)', () => {
     act(() => root.unmount()); container.remove()
     mount({ routines: [push], entries: [entry('0025', 'push')], editing: true })
     expect(cards()).toHaveLength(0)
+  })
+})
+
+describe('the day\'s own note in a workout (session targets, lib/day-session.ts)', () => {
+  const push = { id: 'push', name: 'Push', ex: [{ id: '0025', sets: 1, reps: 5, weight: 60 }], note: 'Strict rests.' }
+  const day = { id: 'day-2026-12-08-push', rid: 'push', d: '2026-12-08', unit: 'kg', by: 'Claude', note: 'Session 55: heavy day', ex: [{ id: '0025', rows: [{ w: 70, r: 5 }] }], _ts: 1 }
+
+  it('shows the day\'s note beside the routine\'s, and the exercise\'s note for the day on its entry', () => {
+    const { id, ...stored } = day
+    mount({ routines: [push], sessionTargets: { [id]: stored },
+      entries: [{ ...entry('0025', 'push'), sessionTarget: { id, by: 'Claude', exNote: 'Belt on' } }] })
+    expect(cards().map(c => c.querySelector('.wk-rnote-n').textContent)).toEqual(['Push', 'Push · Set for this day'])
+    expect(cards()[1].querySelector('.wk-rnote-b').textContent).toBe('Session 55: heavy day')
+    expect(container.querySelector('.day-exnote').textContent).toBe('Belt on')
+  })
+
+  it('is not shown on another day', () => {
+    const { id, ...stored } = day
+    mount({ routines: [push], sessionTargets: { [id]: { ...stored, d: '2026-12-09' } }, entries: [entry('0025', 'push')] })
+    expect(cards()).toHaveLength(1)
   })
 })

@@ -6099,4 +6099,18 @@ export default {
   "cable rope": "חבל לכבל",
   "cable d-handle": "ידית D לכבל",
   "lat bar": "מוט פולי עליון",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "קרדיו ותרגילים לכל צד מתחילים מהשגרה.",
+  "Change what's planned": "שינוי מה שמתוכנן",
+  "Coming up": "בקרוב",
+  "Note for this day": "הערה ליום הזה",
+  "See this day's session": "הצגת האימון של היום הזה",
+  "Set by {0}": "נקבע על ידי {0}",
+  "Set for this day": "נקבע ליום הזה",
+  "Take away this day's numbers": "הסרת המספרים של היום הזה",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "השבועיים הקרובים, מה שלא תכנן אותם: תאריך שבחרת, הימים השבועיים שלך, הלולאה שלך. הקש על יום כדי לראות את האימון שלו.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "המספרים האלה הם ליום הזה בלבד. השגרה וההתקדמות שלה נשארות כפי שהן.",
+  "This day's numbers are gone. The routine's own apply.": "המספרים של היום הזה הוסרו. חלים המספרים של השגרה.",
+  "Tomorrow": "מחר",
+  "Use the routine's numbers": "שימוש במספרים של השגרה",
 }

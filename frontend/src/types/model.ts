@@ -141,6 +141,23 @@ export interface Routine {
 /** 0 (Sunday) to 6, as Date#getDay. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
+/** One prescribed row of a session target: reps or seconds, a weight, its rest, a warm-up. */
+export interface SessionTargetRow { w?: number; r?: number; sec?: number; rest?: number; warmup?: boolean }
+/** One exercise of a session target: the routine's exercise (`slot` for one held twice), its rows. */
+export interface SessionTargetEx { id: string; slot?: number; rows: SessionTargetRow[]; note?: string }
+/** A session target (lib/session-targets.js): routine `rid` on day `d`, weights in `unit`. */
+export interface SessionTarget {
+  rid: string
+  d: ISODate
+  unit: WeightUnit
+  by?: string
+  note?: string
+  ex: SessionTargetEx[]
+  used?: string
+  off?: boolean
+  _ts?: number
+}
+
 /** The profile document (store/useStore.js DEF overlaid with what was saved). */
 export interface State {
   unit?: WeightUnit
@@ -155,6 +172,8 @@ export interface State {
   dayPlan?: Record<ISODate, string>
   /** A date's whole pick when it holds two or more routines; its first id is dayPlan's (lib/day-pick.ts). */
   dayPlanIds?: Record<ISODate, string[]>
+  /** The rows (and notes) set for one routine on one date, by id (lib/session-targets.js). */
+  sessionTargets?: Record<string, SessionTarget>
   /** The running session, if any. */
   active?: Workout | null
   /** The week and month recap card (Settings → Look & Home); false switches it off. */

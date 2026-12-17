@@ -6192,4 +6192,18 @@ export default {
   "cable rope": "lina do wyciągu",
   "cable d-handle": "uchwyt D do wyciągu",
   "lat bar": "drążek do wyciągu górnego",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Cardio i ćwiczenia na każdą stronę zaczynają od wartości planu.",
+  "Change what's planned": "Zmień to, co zaplanowane",
+  "Coming up": "Wkrótce",
+  "Note for this day": "Notatka na ten dzień",
+  "See this day's session": "Zobacz trening tego dnia",
+  "Set by {0}": "Ustawione przez {0}",
+  "Set for this day": "Ustawione na ten dzień",
+  "Take away this day's numbers": "Usuń liczby tego dnia",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Najbliższe dwa tygodnie, niezależnie od tego, co je zaplanowało: wybrana data, Twoje dni tygodnia, Twoja pętla. Stuknij dzień, aby zobaczyć jego trening.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Te liczby dotyczą tylko tego dnia. Plan i jego progresja zostają bez zmian.",
+  "This day's numbers are gone. The routine's own apply.": "Liczby tego dnia usunięte. Obowiązują wartości planu.",
+  "Tomorrow": "Jutro",
+  "Use the routine's numbers": "Użyj liczb z planu",
 }

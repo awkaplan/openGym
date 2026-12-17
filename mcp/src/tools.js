@@ -38,6 +38,7 @@ import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurement
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
 import { normalizeTempo } from '../../frontend/src/lib/tempo.js'
 import { effortTargetOf } from '../../frontend/src/lib/effort-target.ts'
+import { targetFor, targetFits } from '../../frontend/src/lib/day-session.ts'
 import { favIds } from '../../frontend/src/lib/favourites.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
 import { t } from './i18n.js'
@@ -340,6 +341,40 @@ function intensifierOut(x) {
   return undefined
 }
 
+// The numbers a date sets for each routine it holds (session targets), in plan_day's words, the
+// weights in the unit they were written in: get_week_plan and plan_day's answer.
+export function dayTargetsView(S, iso, ids) {
+  const out = []
+  for (const rid of ids) {
+    const routine = (S.routines || []).find(r => r && r.id === rid)
+    const t = targetFor(S, rid, iso)
+    if (!t || !targetFits(t, routine)) continue
+    out.push({
+      routine_id: rid,
+      routine_name: routine.name,
+      unit: t.unit,
+      ...(t.by ? { set_by: t.by } : {}),
+      ...(t.note ? { note: t.note } : {}),
+      exercises: (t.ex || []).map(e => {
+        const slot = e.slot != null ? e.slot : (routine.ex || []).findIndex(x => x && x.id === e.id)
+        return {
+          exercise_id: e.id,
+          position: slot + 1,
+          ...(e.note ? { note: e.note } : {}),
+          sets: e.rows.map(r => ({
+            ...(r.warmup ? { warmup: true } : {}),
+            ...(r.w != null ? { weight: r.w } : {}),
+            ...(r.r != null ? { reps: r.r } : {}),
+            ...(r.sec != null ? { seconds: r.sec } : {}),
+            ...(r.rest != null ? { rest_sec: r.rest } : {}),
+          })),
+        }
+      }),
+    })
+  }
+  return out
+}
+
 /** get_week_plan — what's scheduled each weekday + today, and the coach week when one is running. */
 export const WEEK_PLAN_MAX_DAYS = 42
 const DAY_NAMES = t('weekday_names')
@@ -382,7 +417,8 @@ export const getWeekPlan = {
       const d = new Date(fy, fm - 1, fd + i, 12)
       const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
       const ids = effectiveRoutineIds(S, iso, isoToday)
-      return { date: iso, weekday: d.getDay(), weekday_name: DAY_NAMES[d.getDay()], routine_ids: ids, routine_names: ids.map(nameOf), planned_by: plannedBy(iso, ids) }
+      const targets = dayTargetsView(S, iso, ids)
+      return { date: iso, weekday: d.getDay(), weekday_name: DAY_NAMES[d.getDay()], routine_ids: ids, routine_names: ids.map(nameOf), planned_by: plannedBy(iso, ids), ...(targets.length ? { targets } : {}) }
     })
     return {
       today: isoToday,
@@ -865,7 +901,7 @@ export const previewSession = {
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
     const exercises = withCustomsIndexed(S, () => {
-      const built = buildSessionEntries(S, r)
+      const built = buildSessionEntries(S, r, iso)
       return (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
         const mode = modeOf({ ...cfg, id: cfg.id })
@@ -916,6 +952,8 @@ export const previewSession = {
             min: Number(s.min) || 0,
             speed: Number(s.speed) || 0
           })),
+          // The date sets this exercise's sets itself (plan_day targets): the opening sets are those.
+          ...(built[i].sessionTarget ? { set_for_this_day: true, ...(built[i].sessionTarget.exNote ? { day_note: built[i].sessionTarget.exNote } : {}) } : {}),
           weight_source: wSrc,
           weight_source_text: SOURCE_TEXT[wSrc],
           reps_source: mode === 'reps' ? rSrc : undefined,
@@ -939,10 +977,13 @@ export const previewSession = {
     })
 
     const differing = exercises.filter(e => e.differs_from_plan)
+    const day = dayTargetsView(S, iso, [r.id])[0]
     return {
       date: iso,
       routine_id: r.id,
       routine_name: r.name,
+      // That date's own note and who set its numbers (plan_day targets), when it has them.
+      ...(day ? { day_target: { ...(day.set_by ? { set_by: day.set_by } : {}), ...(day.note ? { note: day.note } : {}) } } : {}),
       unit,
       // The profile's "Planned sessions start from" setting: 'plan' opens at the routine's own
       // reps, 'last_session' carries them over from the last time.
@@ -964,7 +1005,7 @@ export const previewSession = {
         planned_min: e.planned.min,
         opening_min: e.opening_sets.filter(s => s.phase === 'work')[0]?.min ?? null,
         changed: e.changed,
-        reason: e.prescription.why || e.weight_source_text
+        reason: e.set_for_this_day ? 'set for this date (plan_day targets)' : e.prescription.why || e.weight_source_text
       }))
     }
   }

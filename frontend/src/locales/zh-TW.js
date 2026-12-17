@@ -6185,4 +6185,18 @@ export default {
   "cable rope": "滑輪拉繩",
   "cable d-handle": "D 型握把",
   "lat bar": "下拉桿",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "有氧和單側動作依課表本身的數值開始。",
+  "Change what's planned": "更改安排",
+  "Coming up": "接下來",
+  "Note for this day": "這一天的備註",
+  "See this day's session": "查看這一天的訓練",
+  "Set by {0}": "由 {0} 設定",
+  "Set for this day": "為這一天設定",
+  "Take away this day's numbers": "移除這一天的數值",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "接下來兩週，不論來自哪種安排：你選的日期、每週固定日、你的循環。點一下某一天查看訓練。",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "這些數值只用於這一天。課表和它的進度維持不變。",
+  "This day's numbers are gone. The routine's own apply.": "已移除這一天的數值。將使用課表本身的數值。",
+  "Tomorrow": "明天",
+  "Use the routine's numbers": "使用課表的數值",
 }

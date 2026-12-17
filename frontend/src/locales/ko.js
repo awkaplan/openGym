@@ -6192,4 +6192,18 @@ export default {
   "cable rope": "케이블 로프",
   "cable d-handle": "케이블 D 핸들",
   "lat bar": "랫 풀다운 바",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "유산소와 한쪽씩 하는 운동은 루틴 값으로 시작해요.",
+  "Change what's planned": "계획 바꾸기",
+  "Coming up": "다가오는 일정",
+  "Note for this day": "이날의 메모",
+  "See this day's session": "이날의 세션 보기",
+  "Set by {0}": "{0}이(가) 설정",
+  "Set for this day": "이날용으로 설정",
+  "Take away this day's numbers": "이날의 수치 지우기",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "앞으로 2주, 무엇으로 계획했든: 고른 날짜, 주간 요일, 루프. 날짜를 탭하면 그날의 세션을 볼 수 있어요.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "이 수치는 이날에만 적용돼요. 루틴과 진행은 그대로예요.",
+  "This day's numbers are gone. The routine's own apply.": "이날의 수치를 지웠어요. 루틴 자체의 수치가 적용돼요.",
+  "Tomorrow": "내일",
+  "Use the routine's numbers": "루틴 수치 사용",
 }

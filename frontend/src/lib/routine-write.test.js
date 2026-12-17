@@ -599,7 +599,7 @@ describe('planDay, a date\'s own plan', () => {
   const withTwo = () => { const S = base(); S.routines.push({ id: 'r2', name: 'Pull', ex: [{ id: '0043', sets: 3, reps: 5 }] }); return S }
   test('one routine, several, a rest day, and back to the weekly plan', () => {
     const S = withTwo()
-    expect(planDay(S, { date: '2026-11-12', routine_ids: ['r2'] }, TODAY)).toEqual({ date: '2026-11-12', before: null, after: { routine_ids: ['r2'] } })
+    expect(planDay(S, { date: '2026-11-12', routine_ids: ['r2'] }, TODAY)).toEqual({ date: '2026-11-12', before: null, after: { routine_ids: ['r2'] }, targets_set: [], targets_cleared: 0 })
     expect(S.dayPlan['2026-11-12']).toBe('r2')
     expect(planDay(S, { date: '2026-11-13', routine_ids: ['r2', 'r1', 'r2'] }, TODAY).after).toEqual({ routine_ids: ['r2', 'r1'] })
     expect(S.dayPlanIds['2026-11-13']).toEqual(['r2', 'r1'])
@@ -612,6 +612,22 @@ describe('planDay, a date\'s own plan', () => {
     const S = withTwo()
     planDay(S, { date: '2026-11-16', routine_ids: ['r2'] }, TODAY)
     expect(planDay(S, { date: '2026-11-16', routine_ids: ['r1'] }, TODAY).after).toBeNull()
+  })
+  test('targets give the date its own numbers, written as a session target the routine never sees', () => {
+    const S = withTwo()
+    const before = JSON.stringify(S.routines)
+    const out = planDay(S, { date: '2026-11-12', routine_ids: ['r2'], targets: [{ routine_id: 'r2', note: 'Heavy', exercises: [{ exercise_id: '0043', sets: [{ weight: 100, reps: 5 }, { weight: 100, reps: 5 }] }] }] }, TODAY, 'Claude')
+    expect(out).toMatchObject({ targets_set: ['r2'], targets_cleared: 0 })
+    const t = Object.values(S.sessionTargets)[0]
+    expect(t).toMatchObject({ rid: 'r2', d: '2026-11-12', unit: S.unit === 'lb' ? 'lb' : 'kg', by: 'Claude', note: 'Heavy', ex: [{ id: '0043', slot: 0, rows: [{ w: 100, r: 5 }, { w: 100, r: 5 }] }] })
+    expect(JSON.stringify(S.routines)).toBe(before)
+    // a routine the date does not hold, and a rep set without its weight, are problems; nothing changes
+    const S2 = withTwo()
+    const fields = planDay(S2, { date: '2026-11-12', targets: [{ routine_id: 'r2', exercises: [{ exercise_id: '0043', sets: [{ reps: 5 }] }] }] }, TODAY).problems.map(p => p.field)
+    expect(fields).toEqual(['targets[0].routine_id'])
+    expect(planDay(S2, { date: '2026-11-12', routine_ids: ['r2'], targets: [{ routine_id: 'r2', exercises: [{ exercise_id: '0043', sets: [{ reps: 5 }] }] }] }, TODAY).problems.map(p => p.field)).toEqual(['targets[0].exercises[0].sets[0].weight'])
+    expect(S2.sessionTargets).toBeUndefined()
+    expect(S2.dayPlan?.['2026-11-12']).toBeUndefined()
   })
   test('today is fine; the past, a non-date, too far ahead and an unknown routine are problems, and nothing changes', () => {
     const S = withTwo()

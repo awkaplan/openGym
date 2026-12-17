@@ -37,6 +37,10 @@ Give every entry a fresh `_ts` (ms) when you write it, or the newer copy on a de
 - `unit` is required, `kg` or `lb`; weights are converted to the profile's unit.
 - `ex[].slot` (0-based position in the routine) picks one occurrence of an exercise the routine
   holds twice; without it the first one.
+- `note` (optional) is the day's note, shown at the top of the workout beside the routine's own
+  note; `ex[].note` is one exercise's note for that day, shown on its entry. Plain text, at most
+  1000 characters each. A target with a note and no exercises is a plan for the day too: it sets
+  no rows.
 - A row is `{ w, r }` for a rep exercise, `{ sec, w? }` for a timed one, plus an optional
   `rest` (seconds, 0 to 900; 0 is no timer) and `warmup: true`. Warm-ups go first. 1 to 20 rows,
   at least one working row.
@@ -53,3 +57,21 @@ The routine, its rep band, its progression rule and its stored weights. The entr
 still the routine's prescription, so the finished workout feeds the progression from what was
 actually lifted, as any session does. A workout already running is never rewritten by a sync:
 targets are read only when a session is built.
+
+## Seeing and setting them in the app, and from the MCP
+
+`lib/day-session.ts` reads and writes them for the app and the MCP alike:
+
+- **Plan → Coming up** lists the dates of the next two weeks that hold a session, whatever planned
+  them (a date picked in the day sheet, the weekly plan, the loop: `effectiveRoutineIds`, as Home's
+  week strip reads it), marked "Set for this day" when one of its routines has a target that applies.
+- **The day's session** (`components/DaySession.jsx`, from Coming up or a day's sheet) shows each
+  routine as it will open that day (`buildSessionEntries(S, routine, day)`), with the day's note.
+  Tapping an exercise edits its rows for that day; the routine stays as it is. "Take away this
+  day's numbers" switches them off. Cardio and per-side exercises cannot be set.
+- The app keeps one target per routine and date, id `day-<date>-<routine id>`. Writing it switches
+  off any other unused target for that routine on that day (an outside planner's too), so exactly
+  one applies. Removal is always `off: true` with a fresh `_ts`, never a delete.
+- **MCP:** `plan_day` takes `targets` (per routine: sets, notes) and signs them with the API token's
+  name as `by`; `get_week_plan` lists them per date; `preview_session` with `date` opens at them.
+  Taking a routine off a date takes its numbers with it.

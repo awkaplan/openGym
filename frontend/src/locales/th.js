@@ -6203,4 +6203,18 @@ export default {
   "cable rope": "เชือกเคเบิล",
   "cable d-handle": "ด้ามจับ D เคเบิล",
   "lat bar": "บาร์แลตพูลดาวน์",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "คาร์ดิโอและท่าที่ทำทีละข้างเริ่มจากค่าของรูทีน",
+  "Change what's planned": "เปลี่ยนสิ่งที่วางแผนไว้",
+  "Coming up": "ที่กำลังจะมาถึง",
+  "Note for this day": "โน้ตสำหรับวันนี้",
+  "See this day's session": "ดูเซสชันของวันนี้",
+  "Set by {0}": "ตั้งโดย {0}",
+  "Set for this day": "ตั้งไว้สำหรับวันนี้",
+  "Take away this day's numbers": "ลบตัวเลขของวันนี้",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "สองสัปดาห์ข้างหน้า ไม่ว่าวางแผนจากอะไร: วันที่ที่คุณเลือก วันประจำสัปดาห์ หรือลูปของคุณ แตะวันเพื่อดูเซสชัน",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "ตัวเลขเหล่านี้ใช้เฉพาะวันนี้ รูทีนและความก้าวหน้ายังคงเหมือนเดิม",
+  "This day's numbers are gone. The routine's own apply.": "ลบตัวเลขของวันนี้แล้ว ใช้ตัวเลขของรูทีนเอง",
+  "Tomorrow": "พรุ่งนี้",
+  "Use the routine's numbers": "ใช้ตัวเลขของรูทีน",
 }

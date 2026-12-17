@@ -6195,4 +6195,18 @@ export default {
   "cable rope": "kábelkötél",
   "cable d-handle": "D-markolat",
   "lat bar": "lehúzórúd",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "A kardió és az oldalanként végzett gyakorlatok a rutinból indulnak.",
+  "Change what's planned": "A terv módosítása",
+  "Coming up": "Hamarosan",
+  "Note for this day": "Megjegyzés erre a napra",
+  "See this day's session": "A nap edzésének megtekintése",
+  "Set by {0}": "Beállította: {0}",
+  "Set for this day": "Erre a napra beállítva",
+  "Take away this day's numbers": "A nap számainak törlése",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "A következő két hét, bármi tervezte is: egy választott dátum, a heti napjaid, a köröd. Koppints egy napra az edzése megtekintéséhez.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Ezek a számok csak erre a napra szólnak. A rutin és a progressziója változatlan marad.",
+  "This day's numbers are gone. The routine's own apply.": "A nap számai törölve. A rutin saját számai érvényesek.",
+  "Tomorrow": "Holnap",
+  "Use the routine's numbers": "A rutin számainak használata",
 }

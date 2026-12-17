@@ -6158,4 +6158,18 @@ export default {
   "cable rope": "lano na kladku",
   "cable d-handle": "D-rukojeť na kladku",
   "lat bar": "tyč na stahování kladky",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "Kardio a cviky na každou stranu se otevírají podle rutiny.",
+  "Change what's planned": "Změnit, co je naplánováno",
+  "Coming up": "Nadcházející",
+  "Note for this day": "Poznámka k tomuto dni",
+  "See this day's session": "Zobrazit trénink tohoto dne",
+  "Set by {0}": "Nastavil {0}",
+  "Set for this day": "Nastaveno pro tento den",
+  "Take away this day's numbers": "Odebrat čísla tohoto dne",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "Příští dva týdny, ať je naplánovalo cokoli: datum, které jste vybrali, vaše dny v týdnu, vaše smyčka. Klepnutím na den zobrazíte jeho trénink.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "Tato čísla platí jen pro tento den. Rutina a její progrese zůstávají beze změny.",
+  "This day's numbers are gone. The routine's own apply.": "Čísla tohoto dne jsou pryč. Platí čísla rutiny.",
+  "Tomorrow": "Zítra",
+  "Use the routine's numbers": "Použít čísla rutiny",
 }

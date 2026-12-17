@@ -6158,4 +6158,18 @@ export default {
   "cable rope": "طناب سیم‌کش",
   "cable d-handle": "دستگیره D سیم‌کش",
   "lat bar": "میله زیربغل",
+  // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
+  "Cardio and per-side exercises open from the routine.": "کاردیو و حرکت‌های هر طرف از روتین شروع می‌شوند.",
+  "Change what's planned": "تغییر برنامهٔ این روز",
+  "Coming up": "پیش رو",
+  "Note for this day": "یادداشت برای این روز",
+  "See this day's session": "دیدن جلسهٔ این روز",
+  "Set by {0}": "تعیین‌شده توسط {0}",
+  "Set for this day": "تعیین‌شده برای این روز",
+  "Take away this day's numbers": "حذف اعداد این روز",
+  "The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.": "دو هفتهٔ آینده، هرچه برنامه‌ریزی‌اش کرده باشد: تاریخی که انتخاب کردی، روزهای هفتگی‌ات، چرخه‌ات. روی یک روز بزن تا جلسه‌اش را ببینی.",
+  "These numbers are for this day only. The routine and its progression stay as they are.": "این اعداد فقط برای این روز است. روتین و پیشرفتش همان‌طور می‌مانند.",
+  "This day's numbers are gone. The routine's own apply.": "اعداد این روز حذف شد. اعداد خود روتین اعمال می‌شود.",
+  "Tomorrow": "فردا",
+  "Use the routine's numbers": "استفاده از اعداد روتین",
 }

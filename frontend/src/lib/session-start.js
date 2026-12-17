@@ -358,7 +358,9 @@ function freestyleEntry(st, id, cfg) {
 // into real work must exclude only its own exercises. The merge helper (lib/session-merge.js)
 // stamps `entry.rid`, so the single-routine and combined paths share this builder unchanged; it
 // only reads the routine's id, to start each exercise from that routine's own history (#216).
-export function buildSessionEntries(st, r) {
+// `day` is the local day the session is for: the running workout's, else today. A preview of a
+// planned day passes that day, so its targets (lib/session-targets.js) show as they will open.
+export function buildSessionEntries(st, r, day = st?.active?.d || todayISO()) {
   // The prescription is applied as the session is built, so you walk up to the bar with the
   // right weight already on the screen instead of being told about it afterwards.
   const noProg = r?.excludeFromProgression === true
@@ -369,6 +371,6 @@ export function buildSessionEntries(st, r) {
   })
   // The rows a coach or planner set for this routine on this day (#972, lib/session-targets.js),
   // in place of the prescription's; the routine and its targets stay what they built.
-  return withSessionTarget(st, r, entries, st?.active?.d || todayISO(), TARGET_HELPERS)
+  return withSessionTarget(st, r, entries, day, TARGET_HELPERS)
 }
 const TARGET_HELPERS = { modeOf, isPerSide }

@@ -10,6 +10,8 @@
 //       ex: [{ id: 'exercise id', slot?: 0,           // slot: its position in the routine, for
 //              rows: [{ w, r } | { w?, sec }          //   an exercise the routine holds twice
 //                     + { rest?: seconds, warmup?: true }] }],
+//       note?: 'Session 55, heavy day',               // the day's note, shown on the workout
+//       ...                                           // ex[].note: one exercise's note that day
 //       used?: 'workout id',                          // set when a workout with it is finished
 //       _ts,                                          // edit time (a stamped map, synced per id)
 //     }
@@ -31,6 +33,7 @@
 // workout says so (refusalsFor), and the routine builds as it always does. A target for another
 // day does nothing at all.
 import { convertExact, EXACT_STORE } from './units.js'
+import { cleanRoutineNote, ROUTINE_NOTE_MAX } from './routine-note.ts'
 
 // The longest rest a row may ask for: lib/duration.js REST_MAX (that file pulls in the locales,
 // this one is read while a session is built; session-targets.test.js holds the two together).
@@ -40,6 +43,9 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/
 export const TARGET_MAX_ROWS = 20
 const MAX_W = 2000
 const BY_MAX = 40
+// A day's note and an exercise's note that day: plain text, cleaned and capped like a routine's.
+export const TARGET_NOTE_MAX = ROUTINE_NOTE_MAX
+export const targetNote = v => cleanRoutineNote(v)
 
 /** The targets for routine `rid` on day `d` not used yet, newest first, with their ids. */
 export function targetsFor(S, rid, d) {
@@ -64,8 +70,10 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
   if (!routine || target.rid !== routine.id) errors.push('it is for another routine')
   if (typeof target.d !== 'string' || !ISO.test(target.d)) errors.push('its day is not a date (YYYY-MM-DD)')
   if (target.unit !== 'kg' && target.unit !== 'lb') errors.push('it does not say whether its weights are kg or lb')
+  if (target.note != null && typeof target.note !== 'string') errors.push('its note is not text')
   const list = Array.isArray(target.ex) ? target.ex : []
-  if (!list.length) errors.push('it names no exercises')
+  // A note alone is a plan for the day too ("check the knee before squats"): it sets no rows.
+  if (!list.length && !targetNote(target.note)) errors.push('it names no exercises and has no note')
   const slots = new Map()
   const exs = routine?.ex || []
   list.forEach((t, k) => {
@@ -76,6 +84,7 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
       : exs.findIndex(e => e && e.id === t.id)
     if (at < 0) { errors.push(`${t.id} is not in this routine${t.slot != null ? ' at that place' : ''}`); return }
     if (slots.has(at)) { errors.push(`${t.id} is named twice`); return }
+    if (t.note != null && typeof t.note !== 'string') { errors.push(`${t.id} has a note that is not text`); return }
     const cfg = exs[at]
     const mode = modeOf(cfg)
     if (mode === 'cardio') { errors.push(`${t.id} is cardio, which a target cannot set`); return }
@@ -94,7 +103,7 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
     })
     if (bad) { errors.push(`${t.id}: ${bad}`); return }
     if (!rows.some(r => r.warmup !== true)) { errors.push(`${t.id} has warm-ups but no working rows`); return }
-    slots.set(at, { mode, rows })
+    slots.set(at, { mode, rows, note: targetNote(t.note) })
   })
   return errors.length ? { ok: false, errors } : { ok: true, slots }
 }
@@ -125,7 +134,13 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
     const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
     const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
     const { carried: _carried, ...rest } = e
-    return { ...rest, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
+    return { ...rest, sets: [...warm, ...work], sessionTarget: {
+      id: target.id,
+      ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}),
+      // The exercise's note for the day rides on its entry. The day's own note is read from the
+      // target while the workout runs (lib/day-session.ts sessionDayNotes), not copied per entry.
+      ...(slot.note ? { exNote: slot.note } : {}),
+    } }
   })
 }
 
