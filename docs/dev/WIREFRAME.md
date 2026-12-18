@@ -178,3 +178,7 @@ The figure faces +z and its left is +x.
 
 Check a new script with `npx vitest run src/lib/wire`: every script in `EXERCISES` must build,
 solve and draw.
+
+To see it, `node scripts/wire-preview.mjs <catalogue id | script id | path/to/script.ts> [out.png]`
+(in `frontend/`) writes a contact sheet: front, side and the script's own camera, at the start and
+halfway and the end of every move (`--frames N` samples the loop evenly instead).

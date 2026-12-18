@@ -15,7 +15,8 @@ node_modules/
 *.log
 .DS_Store
 node_modules
-.claude/
+.claude/*
+!.claude/commands/
 .agents/
 .superpowers/
 

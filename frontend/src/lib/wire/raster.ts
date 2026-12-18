@@ -16,6 +16,10 @@ export interface RasterOptions {
   floor?: boolean;
   trace?: boolean;
   glow?: boolean;
+  /** Seconds into the loop; the script's still by default. */
+  time?: number;
+  /** Camera turn in degrees (0 in front, 90 the figure's left); the middle of the script's sweep by default. */
+  yaw?: number;
 }
 
 const rgb = (hex: string): [number, number, number] => {
@@ -30,8 +34,8 @@ export function rasterStill(script: ExerciseScript, opts: RasterOptions = {}): U
   const size = opts.size ?? 180, ss = 2, W = size * ss;
   const scene = sceneFor(script);
   const { yaw: [y0, y1], pitch } = scene.camera;
-  const f = emitFrame(scene, scene.solve(scene.stillTime), {
-    width: W, height: W, yaw: (y0 + y1) / 2, pitch,
+  const f = emitFrame(scene, scene.solve(opts.time ?? scene.stillTime), {
+    width: W, height: W, yaw: opts.yaw != null ? (opts.yaw * Math.PI) / 180 : (y0 + y1) / 2, pitch,
     floor: opts.floor ?? true, trace: opts.trace ?? false, joints: false,
   }, createFrameBuffers(scene));
 
