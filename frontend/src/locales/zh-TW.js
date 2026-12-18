@@ -6199,4 +6199,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "已移除這一天的數值。將使用課表本身的數值。",
   "Tomorrow": "明天",
   "Use the routine's numbers": "使用課表的數值",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "你記錄的和已安排的，不論是按日期還是每週。點一下某一天即可查看或更改。",
 }

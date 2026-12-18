@@ -6206,4 +6206,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "이날의 수치를 지웠어요. 루틴 자체의 수치가 적용돼요.",
   "Tomorrow": "내일",
   "Use the routine's numbers": "루틴 수치 사용",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "기록한 것과 계획된 것, 날짜별이든 매주든 모두 보여요. 날짜를 탭하면 보거나 바꿀 수 있어요.",
 }

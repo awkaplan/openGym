@@ -6171,4 +6171,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "Angka hari ini sudah dihapus. Angka rutinitas yang berlaku.",
   "Tomorrow": "Besok",
   "Use the routine's numbers": "Pakai angka rutinitas",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Yang sudah kamu catat dan yang direncanakan, per tanggal atau setiap minggu. Ketuk satu hari untuk melihat atau mengubahnya.",
 };

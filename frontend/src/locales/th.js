@@ -6217,4 +6217,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "ลบตัวเลขของวันนี้แล้ว ใช้ตัวเลขของรูทีนเอง",
   "Tomorrow": "พรุ่งนี้",
   "Use the routine's numbers": "ใช้ตัวเลขของรูทีน",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "สิ่งที่คุณบันทึกไว้และสิ่งที่วางแผนไว้ ตามวันที่หรือทุกสัปดาห์ แตะวันเพื่อดูหรือเปลี่ยน",
 }

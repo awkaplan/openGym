@@ -6172,4 +6172,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "اعداد این روز حذف شد. اعداد خود روتین اعمال می‌شود.",
   "Tomorrow": "فردا",
   "Use the routine's numbers": "استفاده از اعداد روتین",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "آنچه ثبت کردی و آنچه برنامه‌ریزی شده، بر اساس تاریخ یا هر هفته. روی یک روز بزن تا آن را ببینی یا تغییرش بدهی.",
 }

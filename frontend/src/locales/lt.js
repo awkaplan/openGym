@@ -6202,4 +6202,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "Šios dienos skaičiai pašalinti. Galioja rutinos skaičiai.",
   "Tomorrow": "Rytoj",
   "Use the routine's numbers": "Naudoti rutinos skaičius",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Ką užregistravote ir kas suplanuota, pagal datą arba kas savaitę. Bakstelėkite dieną, kad ją peržiūrėtumėte ar pakeistumėte.",
 }

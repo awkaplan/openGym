@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { upcomingDays, setDayTarget, clearDayTargets, setDayExercise, setDayNote, targetFor, sessionDayNotes, dayTargetId, groupRows } from './day-session.ts'
+import { weekDays, upcomingDays, setDayTarget, clearDayTargets, setDayExercise, setDayNote, targetFor, sessionDayNotes, dayTargetId, groupRows } from './day-session.ts'
 import { buildSessionEntries } from './session-start.js'
 
 const TODAY = '2026-12-16' // a Wednesday
@@ -11,6 +11,40 @@ const B = { id: 'rB', name: 'Full Body B', ex: [
   { id: '0027', sets: 2, reps: 15, weight: 95 },
 ] }
 const state = over => ({ unit: 'lb', routines: [A, B], workouts: [], week: {}, dayPlan: {}, ...over })
+
+describe('weekDays: what "This week" lists', () => {
+  const logged = (d, name, routineId) => ({ id: 'w-' + d, d, name, routineId, start: new Date(d + 'T09:00:00').getTime(), entries: [] })
+
+  it('runs over the whole week from its first day, the profile\'s own', () => {
+    expect(weekDays(state(), TODAY).map(d => d.iso)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'])
+    expect(weekDays(state({ weekStart: 0 }), TODAY).map(d => d.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(weekDays(state({ weekStart: 0 }), TODAY)[0].iso).toBe('2026-12-13')
+  })
+
+  it('holds the dates you picked, with no weekly plan at all, and the workouts logged off any plan', () => {
+    const S = state({ dayPlan: { [FRI]: 'rB' }, workouts: [logged('2026-12-14', 'Full Body B', 'rB'), logged('2026-12-16', 'Full Body A', 'rA')] })
+    const week = weekDays(S, TODAY)
+    expect(week.map(d => d.state)).toEqual(['done', 'rest', 'done', 'rest', 'planned', 'rest', 'rest'])
+    expect(week[0].workouts.map(w => w.name)).toEqual(['Full Body B'])
+    expect(week[4].ids).toEqual(['rB'])
+  })
+
+  it('a planned day gone by with nothing logged is missed, and a note excuses it', () => {
+    const S = state({ week: { 1: ['rA'], 2: ['rB'] }, dayNotes: { '2026-12-15': { tag: 'sick', _ts: 1 } } })
+    const week = weekDays(S, TODAY)
+    expect(week[0]).toMatchObject({ iso: '2026-12-14', state: 'missed', ids: ['rA'] })
+    expect(week[1]).toMatchObject({ iso: '2026-12-15', state: 'noted', ids: ['rB'], note: { tag: 'sick' } })
+  })
+
+  it('today stays planned until a workout is logged on it, and a day says when it has its own numbers', () => {
+    const S = state({ dayPlan: { [TODAY]: 'rA', [FRI]: 'rB' } })
+    setDayTarget(S, 'rB', FRI, { unit: 'lb', ex: [{ id: '0027', rows: [{ w: 188, r: 12 }] }] }, 1)
+    expect(weekDays(S, TODAY)[2]).toMatchObject({ state: 'planned', set: false })
+    expect(weekDays(S, TODAY)[4]).toMatchObject({ state: 'planned', set: true })
+    S.workouts = [logged(TODAY, 'Full Body A', 'rA')]
+    expect(weekDays(S, TODAY)[2].state).toBe('done')
+  })
+})
 
 describe('upcomingDays: what "Coming up" lists', () => {
   it('lists the dates ahead that hold a session, from the date plan and the weekly plan alike', () => {

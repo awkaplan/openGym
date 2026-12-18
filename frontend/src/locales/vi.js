@@ -6172,4 +6172,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "Đã bỏ số liệu của ngày này. Áp dụng số của lịch tập.",
   "Tomorrow": "Ngày mai",
   "Use the routine's numbers": "Dùng số của lịch tập",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Những gì bạn đã ghi và những gì đã lên kế hoạch, theo ngày hoặc hằng tuần. Chạm vào một ngày để xem hoặc thay đổi.",
 };

@@ -6113,4 +6113,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "המספרים של היום הזה הוסרו. חלים המספרים של השגרה.",
   "Tomorrow": "מחר",
   "Use the routine's numbers": "שימוש במספרים של השגרה",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "מה שרשמת ומה שמתוכנן, לפי תאריך או בכל שבוע. הקש על יום כדי לראות או לשנות אותו.",
 }

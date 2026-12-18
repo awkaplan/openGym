@@ -6209,4 +6209,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "A nap számai törölve. A rutin saját számai érvényesek.",
   "Tomorrow": "Holnap",
   "Use the routine's numbers": "A rutin számainak használata",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Amit rögzítettél, és ami tervben van, dátum szerint vagy minden héten. Koppints egy napra a megtekintéséhez vagy módosításához.",
 }

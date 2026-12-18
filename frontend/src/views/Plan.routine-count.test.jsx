@@ -34,6 +34,9 @@ vi.mock('../sheets.jsx', () => ({
 
 let host, root
 beforeEach(() => {
+  // Plan's week lists dates: on a Monday every day of it is still ahead, so each reads as planned.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-14T09:00:00'))
   mocks.S = {
     unit: 'kg', workouts: [], exWeights: {}, week: {}, dayPlan: {},
     routines: [{ id: 'r1', name: 'Push', emoji: null, ex: [] }, { id: 'r2', name: 'Pull', emoji: null, ex: [] }],
@@ -43,6 +46,7 @@ beforeEach(() => {
   root = createRoot(host)
 })
 afterEach(() => {
+  vi.useRealTimers()
   act(() => root.unmount())
   host.remove()
 })

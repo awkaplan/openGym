@@ -6,7 +6,7 @@ import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayIS
 import { t } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import {
-  dayAssignSheet, dayOverrideSheet, starterPlanSheet, confirmSheet, menuSheet,
+  dayAssignSheet, dayOverrideSheet, dayWorkoutsSheet, starterPlanSheet, confirmSheet, menuSheet,
   planHasRoutines, exportPlanFile, printWholePlan, importPlanFile,
 } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -37,7 +37,8 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
-import { upcomingDays } from '../lib/day-session.ts'
+import { upcomingDays, weekDays } from '../lib/day-session.ts'
+import { dayNoteLine } from '../lib/day-notes.js'
 import { daySessionSheet, dayLabel } from '../components/DaySession.jsx'
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
@@ -328,12 +329,53 @@ function Schedule({ S, update, nav, mode }) {
 
   // What is coming up, by date, whatever planned it (lib/day-session.ts upcomingDays): the dates
   // you picked, the weekly days and the loop, read the way Home's week strip reads them.
-  const upcoming = upcomingDays(S, todayISO())
+  const today = todayISO()
   const nameOfIds = ids => deriveSessionName(ids.map(id => routineOf(id)?.name).filter(Boolean))
 
+  // A fixed week reads as this week's dates, whatever planned them (lib/day-session.ts weekDays):
+  // what was logged, what is planned by date or every week, what went by. The weekday's repeating
+  // plan is no list of its own: it is a row in a day's sheet ("Every Friday", sheets.jsx DayOverride).
+  // A tap opens the date: its workout once logged, its session while it is still to come, else
+  // the day's sheet (pick something, log a missed one, leave a note).
+  const week = mode === 'week' ? weekDays(S, today) : []
+  const showWeek = week.length > 0
+  const openDate = day => day.state === 'done' ? dayWorkoutsSheet(day.iso, day.workouts)
+    : day.state === 'planned' ? daySessionSheet(day.iso, { onChangePlan: () => dayOverrideSheet(day.iso) })
+      : dayOverrideSheet(day.iso)
+  const dateRow = day => {
+    const rs = day.ids.map(routineOf).filter(Boolean)
+    const done = day.state === 'done'
+    const title = done ? deriveSessionName(day.workouts.map(w => w.name).filter(Boolean)) || t('Workout')
+      : rs.length ? nameOfIds(day.ids) : t('Rest day')
+    const sub = done ? t('Done')
+      : day.state === 'missed' ? t('Missed plan')
+        : day.state === 'noted' ? dayNoteLine(day.note, t)
+          : day.state === 'planned' ? (rs.length === 1 ? exCount(rs[0].ex.length) : routineCount(rs.length)) + (day.set ? ' · ' + t('Set for this day') : '')
+            : day.iso >= today ? t('Tap to plan something') : ''
+    return <div key={day.iso} className={'item plan-day plan-date is-' + day.state} data-day={day.weekday} data-date={day.iso}
+      aria-label={t(DAYN[day.weekday])} {...tappable(() => openDate(day))}>
+      <span className={'plan-day-n' + (day.iso === today ? ' today' : '')} aria-hidden="true">{t(DAYS[day.weekday])}<span className="plan-day-d">{Number(day.iso.slice(8))}</span></span>
+      <span className={'lrow-i' + (done ? ' done' : rs.length ? '' : ' rest')}><Icon name={done ? 'check' : rs.length ? glyphOf(rs[0].emoji) : 'moon'} /></span>
+      <div className="grow">
+        <div className="tt">{title}</div>
+        {sub && <div className="ss">{sub}</div>}
+      </div>
+      {day.state === 'planned' && rs.length > 0 && <MiniBodyMap routines={rs} body={S.body} tour="plan-body" />}
+      <Icon name="chevronRight" className="chev" />
+    </div>
+  }
+  // Beside this week, what is coming up is next week's: the rest is in the week above.
+  const weekEnd = week.at(-1)?.iso
+  const upcoming = upcomingDays(S, today).filter(d => !showWeek || d.iso > weekEnd)
+
   return <>
-    {upcoming.length > 0 && <Section title={t('Coming up')} className="plan-upcoming"
-      footer={t('The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.')}>
+    {showWeek && <>
+      <h4 className="sec">{t('This week')}</h4>
+      <div className="list plan-week" data-tour="plan-week">{week.map(dateRow)}</div>
+      <p className="sect-f">{t('What you logged and what is planned, by date or every week. Tap a day to see it or change it.')}</p>
+    </>}
+    {upcoming.length > 0 && <Section title={showWeek ? t('Next week') : t('Coming up')} className="plan-upcoming"
+      footer={showWeek ? undefined : t('The next two weeks, whatever planned them: a date you picked, your weekly days, your loop. Tap a day to see its session.')}>
       {upcoming.map(d => <Row key={d.iso} icon="calendar" iconTint="var(--orange)" accessory="chevron" className="plan-up" title={nameOfIds(d.ids)}
         subtitle={dayLabel(d.iso) + (d.set ? ' · ' + t('Set for this day') : '')}
         onClick={() => daySessionSheet(d.iso, { onChangePlan: () => dayOverrideSheet(d.iso) })} />)}
@@ -368,11 +410,7 @@ function Schedule({ S, update, nav, mode }) {
       </div>
     </div>}
 
-    {mode === 'week' ? <>
-      <h4 className="sec">{t('This week')}</h4>
-      <div className="list plan-week" data-tour="plan-week">{weekOrder(ws).map(d => dayRow(d))}</div>
-      <p className="sect-f">{t('Want two routines on one day? Tap the day and pick both.')}</p>
-    </> : <div className="rotation">
+    {mode === 'week' ? null : <div className="rotation">
       <div className="row between plan-sec-h">
         <h4 className="sec">{t('The loop')}{external && <span className="tag" style={{ marginInlineStart: 8 }}>{t('Externally managed')}</span>}</h4>
         {/* A coach's own queue is read-only here: the one way to change what it holds is to

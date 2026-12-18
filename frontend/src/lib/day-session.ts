@@ -1,5 +1,5 @@
-// Planned days ahead, one date at a time: which dates hold a session (the Plan screen's "Coming
-// up"), and the rows set for one routine on one date (a session target, lib/session-targets.js),
+// Planned days, one date at a time: this week's seven dates as they stand (the Plan screen's "This
+// week"), which dates ahead hold a session ("Coming up"), and the rows set for one routine on one date (a session target, lib/session-targets.js),
 // written and taken away here so the app's day editor and the MCP's plan_day write them alike.
 //
 // A date's routines come from effectiveRoutineIds, the rule Home's week strip and the month
@@ -13,7 +13,8 @@
 import type { ISODate, Millis, Routine, SessionTarget, SessionTargetEx, SessionTargetRow, State, WeightUnit, Workout } from '../types/model.ts'
 import { effectiveRoutineIds, modeOf, isPerSide } from './history.ts'
 import { workoutDay } from './history/volume.ts'
-import { isoOf } from './format.ts'
+import { isoOf, weekKey, weekStartOf } from './format.ts'
+import { dayNoteOf } from './day-notes.js'
 import { convertExact, EXACT_STORE } from './units.js'
 import { targetsFor, checkTarget, targetNote } from './session-targets.js'
 
@@ -43,6 +44,46 @@ export function targetFor(S: Pick<State, 'sessionTargets'> | null | undefined, r
 /** Whether `target` would be applied to `routine` (it fits; one that does not is refused whole). */
 export function targetFits(target: SessionTarget | null | undefined, routine: Routine | null | undefined): boolean {
   return !!target && !!routine && checkTarget(target, routine, HELPERS).ok === true
+}
+
+/** What a date of this week holds: a workout logged, a session still to come, one that went by
+ *  without a workout, a day off with a note on it, or nothing. */
+export type WeekDayState = 'done' | 'planned' | 'missed' | 'noted' | 'rest'
+export interface WeekDay {
+  iso: ISODate
+  weekday: number
+  state: WeekDayState
+  /** The routines the date holds (effectiveRoutineIds), whatever planned them. */
+  ids: string[]
+  /** The workouts logged on the date, in the order they were logged. */
+  workouts: Workout[]
+  /** Whether a routine of the date has its own numbers for it (a session target). */
+  set: boolean
+  note: { tag?: string, text?: string } | null
+}
+
+/**
+ * The seven dates of the week `today` falls in (the profile's own first day), each as it stands:
+ * logged workouts first, whether or not the day was planned, then what is planned for it, the
+ * dates you picked, the weekly days and the loop alike (effectiveRoutineIds, as Home's week strip
+ * and the month calendar read them). A planned day gone by with nothing logged is missed, unless
+ * a note excuses it, as the month calendar has it.
+ */
+export function weekDays(S: State, today: ISODate): WeekDay[] {
+  const start = weekKey(today, weekStartOf(S))
+  const routines = S.routines || []
+  return Array.from({ length: 7 }, (_, i) => {
+    const iso = addDays(start, i)
+    const workouts = (S.workouts || []).filter(w => workoutDay(w) === iso)
+    const ids = effectiveRoutineIds(S, iso, today)
+    const note = (dayNoteOf(S, iso) as WeekDay['note']) ?? null
+    const state: WeekDayState = workouts.length ? 'done'
+      : note && iso <= today ? 'noted'
+        : !ids.length ? 'rest'
+          : iso < today ? 'missed' : 'planned'
+    const set = state === 'planned' && ids.some(id => targetFits(targetFor(S, id, iso), routines.find(r => r.id === id)))
+    return { iso, weekday: new Date(iso + 'T12:00:00').getDay(), state, ids, workouts, set, note }
+  })
 }
 
 export interface UpcomingDay { iso: ISODate; ids: string[]; set: boolean }

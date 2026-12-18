@@ -164,6 +164,30 @@ describe('Day sheet list in a coach week', () => {
     dayOverrideSheet(todayISO())
     const host = renderTop()
     expect(heading(host)).toBeUndefined()
-    expect(lists(host)).toEqual([['US W1 D1', 'US W1 D2', 'Core', 'Rest / skip this day']])
+    expect(lists(host)[0]).toEqual(['US W1 D1', 'US W1 D2', 'Core', 'Rest / skip this day'])
+  })
+})
+
+// Plan's week lists dates, so the weekday's repeating plan is changed from a day of it.
+describe('Day sheet: the weekday every week', () => {
+  const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const every = host => [...host.querySelectorAll('.day-every .item')]
+
+  it('names what the weekday holds every week, and opens the weekday\'s picker', () => {
+    const wd = new Date().getDay()
+    setS({ queue: null, week: { [wd]: ['own'] } })
+    dayOverrideSheet(todayISO())
+    const host = renderTop()
+    expect(every(host)).toHaveLength(1)
+    expect(every(host)[0].querySelector('.tt').textContent).toBe('Every ' + DAYN[wd])
+    expect(every(host)[0].querySelector('.ss').textContent).toBe('Core')
+    act(() => every(host)[0].click())
+    expect(renderTop().querySelector('h3').textContent).toBe(DAYN[wd])
+  })
+
+  it('reads as a rest day when the weekday holds nothing', () => {
+    setS({ queue: null })
+    dayOverrideSheet(todayISO())
+    expect(every(renderTop())[0].querySelector('.ss').textContent).toBe('Rest day')
   })
 })

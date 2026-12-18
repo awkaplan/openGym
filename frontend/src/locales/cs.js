@@ -6172,4 +6172,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "Čísla tohoto dne jsou pryč. Platí čísla rutiny.",
   "Tomorrow": "Zítra",
   "Use the routine's numbers": "Použít čísla rutiny",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Co jste zapsali a co je naplánováno, podle data nebo každý týden. Klepnutím na den ho zobrazíte nebo změníte.",
 }

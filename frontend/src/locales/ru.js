@@ -6210,4 +6210,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "Числа этого дня убраны. Действуют числа программы.",
   "Tomorrow": "Завтра",
   "Use the routine's numbers": "Взять числа программы",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Что вы записали и что запланировано, по дате или каждую неделю. Нажмите на день, чтобы посмотреть или изменить его.",
 }

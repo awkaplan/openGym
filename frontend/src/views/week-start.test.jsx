@@ -53,6 +53,9 @@ globalThis.__APP_VERSION__ ??= 'test'
 
 let host, root
 beforeEach(() => {
+  // Plan's week lists dates: on a Monday every day of it is still ahead, so each reads as planned.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-14T09:00:00'))
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
     gifSize: 'full', workouts: [], routines: [], exWeights: {}, week: {}, dayPlan: {},
@@ -62,6 +65,7 @@ beforeEach(() => {
   root = createRoot(host)
 })
 afterEach(() => {
+  vi.useRealTimers()
   act(() => root.unmount())
   host.remove()
 })

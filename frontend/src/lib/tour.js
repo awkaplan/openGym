@@ -90,7 +90,9 @@ const PLAN = [
   { id: 'p-sched', route: '/plan', anchor: 'plan-views', open: true, until: scheduled, skip: scheduled },
   // A weekday, or a place in the loop, whichever way this profile trains (the other is passed over).
   { id: 'p-day', route: '/plan', anchor: 'plan-week', free: true, sheet: true, optional: true, skip: c => c.has('plan-loop-add'),
-    until: c => !c.sheets && Object.values(c.S?.week || {}).some(v => [].concat(v || []).includes(c.made)) },
+    // Every week (a day's "Every Friday") or on a date: Plan's week lists dates, and either puts it on one.
+    until: c => !c.sheets && [...Object.values(c.S?.week || {}), ...Object.values(c.S?.dayPlan || {}), ...Object.values(c.S?.dayPlanIds || {})]
+      .some(v => [].concat(v || []).includes(c.made)) },
   { id: 'p-loop', route: '/plan', anchor: 'plan-loop-add', free: true, sheet: true, optional: true, skip: c => c.has('plan-week'),
     until: c => !c.sheets && (c.S?.rotation?.sequence || []).includes(c.made) },
   { id: 'p-done', route: null, anchor: null },

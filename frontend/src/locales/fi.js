@@ -6113,4 +6113,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "Päivän luvut on poistettu. Ohjelman omat luvut ovat voimassa.",
   "Tomorrow": "Huomenna",
   "Use the routine's numbers": "Käytä ohjelman lukuja",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Mitä olet kirjannut ja mitä on suunniteltu, päivämäärän mukaan tai joka viikko. Napauta päivää nähdäksesi tai muuttaaksesi sen.",
 }

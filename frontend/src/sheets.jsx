@@ -3725,6 +3725,8 @@ function DayOverride({ iso, close }) {
   const { [iso]: _ovr, ...noOvr } = st.dayPlan
   const weeklyIds = effectiveRoutineIds({ ...st, dayPlan: noOvr }, iso)
   const weeklyNames = weeklyIds.map(id => st.routines.find(r => r.id === id)?.name).filter(Boolean)
+  const wd = new Date(iso + 'T12:00:00').getDay()
+  const everyWeek = [].concat(st.week[wd] || []).map(id => st.routines.find(r => r.id === id)?.name).filter(Boolean)
   // The check marks show everything planned for the day, and a tap toggles one, as on a weekday
   // (DayAssign): a date can hold several routines (lib/day-pick.ts keeps the first in dayPlan for
   // older apps, the whole list beside it). Untick them all and the day rests; land back on the
@@ -3842,6 +3844,16 @@ function DayOverride({ iso, close }) {
       <div className="item" {...tappable(() => set('rest'))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>{effIds.length === 0 && <Icon name="check" className="accent" />}</div>
       {hasOvr && <div className="item" {...tappable(() => set(''))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="reset" /></span><div className="grow"><div className="tt">{t('Back to weekly plan')}</div></div></div>}
     </div>
+    {/* The weekday's own routines, every week: Plan's week lists dates, so the repeating plan is
+        changed from a day of it. A loop has no weekdays of its own, so not beside one. */}
+    {!ownLoop && <div className="list day-every" style={{ marginTop: 12 }}>
+      <div className="item" {...tappable(() => { close(); dayAssignSheet(wd) })}>
+        <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="repeat" /></span>
+        <div className="grow"><div className="tt">{t('Every {0}', t(DAYN[wd]))}</div>
+          <div className="ss">{everyWeek.length ? deriveSessionName(everyWeek) : t('Rest day')}</div></div>
+        <Icon name="chevronRight" className="chev" />
+      </div>
+    </div>}
     <div style={{ height: 12 }} />
     <Button variant="primary" onClick={done}>{t('Done')}</Button>
   </>
@@ -4266,6 +4278,9 @@ function mediaGoesToo(rec) {
 }
 // `again`, from Home's today row: a Start another session button that runs it after closing.
 export const workoutDetailSheet = (w, { again } = {}) => ui().openSheet(close => <WorkoutDetail w={w} close={close} again={again} />)
+/** A day's workouts: the one straight away, several as a list to pick from (the month calendar, Plan's week). */
+export const dayWorkoutsSheet = (iso, ws) => ws.length === 1 ? workoutDetailSheet(ws[0])
+  : ui().openSheet(close => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { close(); workoutDetailSheet(w) }} />)}</div></>)
 
 /* ============================ calendar ============================ */
 function Calendar({ start, close, help = false }) {
@@ -4327,7 +4342,7 @@ function Calendar({ start, close, help = false }) {
       if (missed && weeks) { setSelWkRaw(null); setSelDay(selDay === iso ? null : iso); return }
       if (!ws) { close(); dayOverrideSheet(iso); return }
       if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
-      close(); ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
+      close(); dayWorkoutsSheet(iso, ws)
     }}><span>{d}</span><i className={dotCls} /></button>)
     // The week's mark closes its row (the last row too, short as it may be: it sits in column 8).
     if (weeks && ((startOffset + d) % 7 === 0 || d === daysIn)) {

@@ -6206,4 +6206,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "Bu günün sayıları kaldırıldı. Rutinin kendi sayıları geçerli.",
   "Tomorrow": "Yarın",
   "Use the routine's numbers": "Rutinin sayılarını kullan",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Kaydettiklerin ve planlananlar, tarihe göre ya da her hafta. Görmek ya da değiştirmek için bir güne dokun.",
 }

@@ -6138,4 +6138,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "この日の数値を削除しました。ルーティンの数値が使われます。",
   "Tomorrow": "明日",
   "Use the routine's numbers": "ルーティンの数値を使う",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "記録した内容と予定。日付ごとの予定も毎週の予定も表示します。日付をタップすると表示・変更できます。",
 }

@@ -6206,4 +6206,6 @@ export default {
   "This day's numbers are gone. The routine's own apply.": "Les chiffres de ce jour sont retirés. Ceux de la routine s’appliquent.",
   "Tomorrow": "Demain",
   "Use the routine's numbers": "Utiliser les chiffres de la routine",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Ce que tu as enregistré et ce qui est prévu, par date ou chaque semaine. Touche un jour pour le voir ou le modifier.",
 }

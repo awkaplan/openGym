@@ -3660,6 +3660,12 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Arabic names the whole day: one column wide enough for the longest keeps the glyphs aligned */
 [dir="rtl"] .plan-day-n{min-width:88px}
 .item .lrow-i.rest{background:var(--surface-3);color:var(--label-2)}
+/* This week's dates (Plan): the day of the month under its name, a tick once logged, and a missed
+   day's routine quieter than one still to come */
+.plan-day-d{display:block;font-size:var(--fs-caption);font-weight:400;color:var(--label-3)}
+.plan-day-n.today .plan-day-d{color:var(--acc-ink)}
+.item .lrow-i.done{background:var(--acc);color:var(--on-acc)}
+.plan-date.is-missed .lrow-i,.plan-date.is-noted .lrow-i{opacity:.55}
 /* the loop: a numbered position, lit when up next, a tick once done this round */
 .plan-order{
   width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;

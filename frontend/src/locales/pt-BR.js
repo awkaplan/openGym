@@ -4609,6 +4609,8 @@ export const PT_BR_OVERRIDES = {
   "This day's numbers are gone. The routine's own apply.": "Os números deste dia foram tirados. Valem os da rotina.",
   "Tomorrow": "Amanhã",
   "Use the routine's numbers": "Usar os números da rotina",
+  // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
+  "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "O que você registrou e o que está planejado, por data ou toda semana. Toque em um dia para ver ou mudar.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
