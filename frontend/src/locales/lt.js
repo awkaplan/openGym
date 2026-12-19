@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "Visas ekranas, po vieną seriją",
   "Leave rack mode?": "Išeiti iš stovo režimo?",
   "The workout keeps going on the normal screen.": "Treniruotė tęsiasi įprastame ekrane.",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "Muzika",
+  "Previous track": "Ankstesnis kūrinys",
+  "Next track": "Kitas kūrinys",
+  "Pause music": "Pristabdyti muziką",
+  "Play music": "Leisti muziką",
+  "Music controls in rack mode": "Muzikos valdikliai stovo režime",
+  "Play, pause and skip, once music is playing on the phone.": "Leisti, pristabdyti ir praleisti, kai telefone groja muzika.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---

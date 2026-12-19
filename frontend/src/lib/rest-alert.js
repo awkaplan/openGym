@@ -17,6 +17,7 @@ import { argb } from './format.ts'
 import { accentPair } from './accent.js'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { REST_SOUNDS } from './rest-sounds.js'
+import { markOwnSound } from './own-sound.js'
 
 export const REST_ALERT_ID = 42
 export const REST_CHANNEL_ID = 'rest-over'
@@ -177,6 +178,13 @@ export function buzzAsAlarm(pattern) {
     .catch(() => false)
 }
 
+// How long a native tone plays, for rack mode's music row (lib/own-sound.js): a sound of one's
+// own ('u:…') or a kind this table lacks gets a generous guess.
+const toneMs = kind => {
+  const snd = Object.hasOwn(REST_SOUNDS, kind) ? REST_SOUNDS[kind] : null
+  return snd ? Math.round(Math.max(...snd.notes.map(([, dur, when]) => when + dur)) * 1000) + 250 : 5000
+}
+
 // The end tone through the native side, which ducks music for it (a page cannot). Resolves true
 // once it was handed over, false anywhere it cannot (the web, a failed call) for the caller
 // to play the page's own chime instead. Never resolves with the plugin itself — see restPlugin.
@@ -189,6 +197,7 @@ export function toneNative(kind, { onSilent = false, at = 0 } = {}) {
   if (!MOBILE) return Promise.resolve(false)
   const args = { kind: String(kind || 'chime'), onSilent: onSilent === true }
   if (Number.isFinite(at) && at > 0) args.at = Math.round(at)
+  markOwnSound(Date.now() + toneMs(args.kind))
   return restPlugin()
     .then(plugin => (plugin ? plugin.RestAlert.tone(args).then(() => true) : false))
     .catch(() => false)

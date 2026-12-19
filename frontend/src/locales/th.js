@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "เต็มหน้าจอ ทีละเซ็ต",
   "Leave rack mode?": "ออกจากโหมดแร็คไหม",
   "The workout keeps going on the normal screen.": "การฝึกยังดำเนินต่อบนหน้าจอปกติ",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "เพลง",
+  "Previous track": "เพลงก่อนหน้า",
+  "Next track": "เพลงถัดไป",
+  "Pause music": "หยุดเพลงชั่วคราว",
+  "Play music": "เล่นเพลง",
+  "Music controls in rack mode": "ปุ่มควบคุมเพลงในโหมดแร็ค",
+  "Play, pause and skip, once music is playing on the phone.": "เล่น หยุดชั่วคราว และข้ามเพลง เมื่อมีเพลงเล่นอยู่บนโทรศัพท์",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "Celá obrazovka, jedna série po druhé",
   "Leave rack mode?": "Opustit režim u stojanu?",
   "The workout keeps going on the normal screen.": "Trénink pokračuje na běžné obrazovce.",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "Hudba",
+  "Previous track": "Předchozí skladba",
+  "Next track": "Další skladba",
+  "Pause music": "Pozastavit hudbu",
+  "Play music": "Přehrát hudbu",
+  "Music controls in rack mode": "Ovládání hudby v režimu u stojanu",
+  "Play, pause and skip, once music is playing on the phone.": "Přehrát, pozastavit a přeskočit, jakmile v telefonu hraje hudba.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---

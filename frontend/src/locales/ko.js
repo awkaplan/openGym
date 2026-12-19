@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "전체 화면, 한 세트씩",
   "Leave rack mode?": "랙 모드를 나갈까요?",
   "The workout keeps going on the normal screen.": "운동은 일반 화면에서 계속됩니다.",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "음악",
+  "Previous track": "이전 곡",
+  "Next track": "다음 곡",
+  "Pause music": "음악 일시정지",
+  "Play music": "음악 재생",
+  "Music controls in rack mode": "랙 모드 음악 컨트롤",
+  "Play, pause and skip, once music is playing on the phone.": "휴대폰에서 음악이 재생되면 재생, 일시정지, 건너뛰기를 할 수 있어요.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

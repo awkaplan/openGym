@@ -9,6 +9,10 @@ export const PT_BR_OVERRIDES = {
   "Full screen, one set at a time": "Tela cheia, uma série por vez",
   "Leave rack mode?": "Sair do modo rack?",
   "The workout keeps going on the normal screen.": "O treino continua na tela normal.",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Next track": "Próxima faixa",
+  "Music controls in rack mode": "Controles de música no modo rack",
+  "Play, pause and skip, once music is playing on the phone.": "Tocar, pausar e pular quando houver música tocando no celular.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

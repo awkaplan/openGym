@@ -15,6 +15,7 @@
 // `speechRate` (Slow, Normal, Fast) is how an app from before stored the speed, and is still
 // written, rounded to the nearest of the three, for those apps.
 import { MOBILE } from './mobile.js'
+import { markOwnSound, queueOwnSound } from './own-sound.js'
 import { speakNative, hushNative, voicesNative } from './rest-alert.js'
 import { dateLocale } from './i18n-core.ts'
 
@@ -105,6 +106,9 @@ function speakWeb(text, { lang, rate, pitch, voice }) {
  */
 export async function speak(text, { rate = 1, pitch = 1, voice = '', lang = speechLang(), onSilent = true, queue = true } = {}) {
   if (!text) return false
+  // About how long it takes to say, so rack mode's music row does not take it for music.
+  const ms = 800 + String(text).length * 85 / (Number(rate) || 1)
+  if (queue) queueOwnSound(ms); else markOwnSound(Date.now() + ms)
   if (MOBILE && await speakNative(text, { lang, rate, pitch, voice, onSilent, flush: !queue })) return true
   if (!queue) { try { webSpeech()?.cancel() } catch { /* nothing to stop */ } }
   return speakWeb(text, { lang, rate, pitch, voice })

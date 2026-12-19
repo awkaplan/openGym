@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "Plein écran, une série à la fois",
   "Leave rack mode?": "Quitter le mode rack ?",
   "The workout keeps going on the normal screen.": "Ta séance continue sur l’écran normal.",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "Musique",
+  "Previous track": "Morceau précédent",
+  "Next track": "Morceau suivant",
+  "Pause music": "Mettre la musique en pause",
+  "Play music": "Lire la musique",
+  "Music controls in rack mode": "Commandes de musique en mode rack",
+  "Play, pause and skip, once music is playing on the phone.": "Lecture, pause et morceau suivant dès que de la musique joue sur le téléphone.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Fait par quelqu’un de la communauté, pas par un coach. Entraîne-toi dans tes limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

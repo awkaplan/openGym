@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "Teljes képernyő, egyszerre egy sorozat",
   "Leave rack mode?": "Kilépsz az állvány módból?",
   "The workout keeps going on the normal screen.": "Az edzés a normál képernyőn folytatódik.",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "Zene",
+  "Previous track": "Előző szám",
+  "Next track": "Következő szám",
+  "Pause music": "Zene szüneteltetése",
+  "Play music": "Zene lejátszása",
+  "Music controls in rack mode": "Zenevezérlés állvány módban",
+  "Play, pause and skip, once music is playing on the phone.": "Lejátszás, szünet és ugrás, amint zene szól a telefonon.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "A közösség egyik tagja készítette, nem edző. Edz a saját határaidon belül.",
   // --- Home: change today's plan in rotation mode (#1974) ---

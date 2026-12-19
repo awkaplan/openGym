@@ -20,6 +20,7 @@
 // rendering silence for the rest of the page, and under 'playback' keeps the phone's audio
 // session busy. (Suspending does NOT hand the phone back to a paused music app — see 1.)
 import { REST_SOUNDS } from './rest-sounds.js'
+import { markOwnSound } from './own-sound.js'
 
 let audioCtx = null
 let idleTm = null
@@ -40,6 +41,7 @@ const wake = () => {
 // latest end wins, and a tone scheduled while the timer is pending pushes it out.
 const sleepAfter = endSec => {
   const at = Date.now() + endSec * 1000 + 1000
+  markOwnSound(at)
   if (at <= idleAt && idleTm) return
   idleAt = at
   clearTimeout(idleTm)

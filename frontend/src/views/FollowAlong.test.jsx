@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => {
     S: null, timer: null, work: null, countIn: null, back: null,
     confirmSheet: vi.fn(), skipRest: vi.fn(), addRest: vi.fn(), finishWorkEarly: vi.fn(), goNow: vi.fn(),
     holdPortrait: vi.fn(), releasePortrait: vi.fn(), setSystemBarsHidden: vi.fn(),
+    music: null, musicEnabled: undefined,
   }
   state.store = () => ({ S: state.S })
   state.ui = () => ({
@@ -34,6 +35,7 @@ vi.mock('../lib/back.js', () => ({ setOverlayBack: fn => { mocks.back = fn } }))
 vi.mock('../lib/orientation.js', () => ({ holdPortrait: mocks.holdPortrait, releasePortrait: mocks.releasePortrait }))
 vi.mock('../lib/system-bars.js', () => ({ setSystemBarsHidden: mocks.setSystemBarsHidden }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: true }))
+vi.mock('../lib/music-keys.js', () => ({ useMusic: enabled => { mocks.musicEnabled = enabled; return mocks.music } }))
 
 const { default: FollowAlong } = await import('./FollowAlong.jsx')
 
@@ -63,7 +65,7 @@ const press = async label => {
 afterEach(async () => {
   if (root) await act(async () => { root.unmount() })
   root = null
-  mocks.timer = mocks.work = mocks.countIn = null
+  mocks.timer = mocks.work = mocks.countIn = mocks.music = null
   vi.clearAllMocks()
 })
 
@@ -173,6 +175,32 @@ describe('FollowAlong', () => {
     expect(text('.fa-name')).toBe('All sets done')
     await press('Finish workout')
     expect(props.onFinish).toHaveBeenCalled()
+  })
+
+  it('has no music row until music plays, and none when Settings turns it off', async () => {
+    await mount([{ id: '0043', sets: [work()] }])
+    expect(screen().querySelector('.fa-music')).toBeNull()
+    expect(mocks.musicEnabled).toBe(true)
+    mocks.S = { ...mocks.S, rackMusic: false }
+    await rerender()
+    expect(mocks.musicEnabled).toBe(false)
+  })
+
+  it('puts play/pause, previous and next under the set and under the rest once music plays', async () => {
+    mocks.music = { playing: true, press: vi.fn() }
+    await mount([{ id: '0043', sets: [work(5, true), work()] }])
+    const row = () => [...screen().querySelectorAll('.fa-music button')].map(b => b.getAttribute('aria-label'))
+    expect(row()).toEqual(['Previous track', 'Pause music', 'Next track'])
+    expect(screen().lastElementChild.className).toBe('fa-music')   // the last thing, under Done
+    await press('Pause music')
+    await press('Next track')
+    await press('Previous track')
+    expect(mocks.music.press.mock.calls.map(c => c[0])).toEqual(['playPause', 'next', 'previous'])
+    mocks.music = { playing: false, press: vi.fn() }
+    mocks.timer = { left: 90, total: 120 }
+    await rerender()
+    expect(text('.fa-kicker')).toBe('Up next')
+    expect(row()).toEqual(['Previous track', 'Play music', 'Next track'])
   })
 
   it('asks before Back leaves', async () => {

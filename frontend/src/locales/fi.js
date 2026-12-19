@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "Koko näyttö, yksi sarja kerrallaan",
   "Leave rack mode?": "Poistutaanko telinetilasta?",
   "The workout keeps going on the normal screen.": "Treeni jatkuu tavallisella näytöllä.",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "Musiikki",
+  "Previous track": "Edellinen kappale",
+  "Next track": "Seuraava kappale",
+  "Pause music": "Keskeytä musiikki",
+  "Play music": "Toista musiikkia",
+  "Music controls in rack mode": "Musiikin ohjaimet telinetilassa",
+  "Play, pause and skip, once music is playing on the phone.": "Toista, keskeytä ja ohita, kun puhelimessa soi musiikki.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

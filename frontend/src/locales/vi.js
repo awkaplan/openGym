@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "Toàn màn hình, từng hiệp một",
   "Leave rack mode?": "Thoát chế độ giá tạ?",
   "The workout keeps going on the normal screen.": "Buổi tập vẫn tiếp tục trên màn hình thường.",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "Nhạc",
+  "Previous track": "Bài trước",
+  "Next track": "Bài tiếp theo",
+  "Pause music": "Tạm dừng nhạc",
+  "Play music": "Phát nhạc",
+  "Music controls in rack mode": "Điều khiển nhạc ở chế độ giá tạ",
+  "Play, pause and skip, once music is playing on the phone.": "Phát, tạm dừng và chuyển bài khi điện thoại đang phát nhạc.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

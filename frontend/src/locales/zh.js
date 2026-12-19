@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "全屏，一次一组",
   "Leave rack mode?": "退出深蹲架模式？",
   "The workout keeps going on the normal screen.": "训练会在普通界面继续。",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "音乐",
+  "Previous track": "上一首",
+  "Next track": "下一首",
+  "Pause music": "暂停音乐",
+  "Play music": "播放音乐",
+  "Music controls in rack mode": "深蹲架模式中的音乐控制",
+  "Play, pause and skip, once music is playing on the phone.": "手机播放音乐时，可播放、暂停和切歌。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---

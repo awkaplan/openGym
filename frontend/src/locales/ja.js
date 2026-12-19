@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "全画面で1セットずつ",
   "Leave rack mode?": "ラックモードを終了しますか？",
   "The workout keeps going on the normal screen.": "トレーニングは通常の画面で続きます。",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "音楽",
+  "Previous track": "前の曲",
+  "Next track": "次の曲",
+  "Pause music": "音楽を一時停止",
+  "Play music": "音楽を再生",
+  "Music controls in rack mode": "ラックモードの音楽操作",
+  "Play, pause and skip, once music is playing on the phone.": "スマホで音楽が流れていると、再生・一時停止・スキップができます。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

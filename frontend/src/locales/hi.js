@@ -5,6 +5,14 @@ export default {
   "Full screen, one set at a time": "फ़ुल स्क्रीन, एक बार में एक सेट",
   "Leave rack mode?": "रैक मोड छोड़ें?",
   "The workout keeps going on the normal screen.": "वर्कआउट सामान्य स्क्रीन पर चलता रहेगा।",
+  // Rack mode's music row, Android (lib/music-keys.js)
+  "Music": "संगीत",
+  "Previous track": "पिछला ट्रैक",
+  "Next track": "अगला ट्रैक",
+  "Pause music": "संगीत रोकें",
+  "Play music": "संगीत चलाएँ",
+  "Music controls in rack mode": "रैक मोड में संगीत नियंत्रण",
+  "Play, pause and skip, once music is playing on the phone.": "फ़ोन पर संगीत चलते ही चलाएँ, रोकें और आगे बढ़ाएँ।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

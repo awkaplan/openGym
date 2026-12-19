@@ -29,6 +29,7 @@ import { setOverlayBack } from '../lib/back.js'
 import { holdPortrait, releasePortrait } from '../lib/orientation.js'
 import { setSystemBarsHidden } from '../lib/system-bars.js'
 import { MOBILE } from '../lib/mobile.js'
+import { useMusic } from '../lib/music-keys.js'
 import { confirmSheet } from '../sheets.jsx'
 import Media from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
@@ -86,6 +87,17 @@ function Picture({ ex }) {
   return <div className="fa-media"><Media ex={ex} /></div>
 }
 
+/** Play/pause, previous and next for the music playing on the phone: small and grey under the
+ *  big button, so it never reads as part of the set. */
+function Music({ music }) {
+  return <div className="fa-music" role="group" aria-label={t('Music')}>
+    <button type="button" className="fa-mus" aria-label={t('Previous track')} onClick={() => music.press('previous')}><Icon name="skipBack" /></button>
+    <button type="button" className="fa-mus is-main" aria-label={music.playing ? t('Pause music') : t('Play music')}
+      onClick={() => music.press('playPause')}><Icon name={music.playing ? 'pause' : 'play'} /></button>
+    <button type="button" className="fa-mus" aria-label={t('Next track')} onClick={() => music.press('next')}><Icon name="skipForward" /></button>
+  </div>
+}
+
 /** The whole countdown screen: a rest, a burst's short rest, the 3-2-1 before a hold, or a hold. */
 function Countdown({ progress, left, kicker, ex, line, buttons }) {
   return <>
@@ -109,6 +121,7 @@ export default function FollowAlong({ actionsFor, onAdvanceUnit, onFinish, onClo
   const [pause, setPause] = useState(null)
   const [, tick] = useState(0)
   const box = useRef(null)
+  const music = useMusic(live.rackMusic !== false)
 
   useWakeLock(true)
 
@@ -244,5 +257,6 @@ export default function FollowAlong({ actionsFor, onAdvanceUnit, onFinish, onClo
 
   return createPortal(<div ref={box} className="fa-screen" role="dialog" aria-modal="true" aria-label={t('Rack mode')} tabIndex={-1}>
     {screen}
+    {music && <Music music={music} />}
   </div>, document.body)
 }

@@ -1,4 +1,5 @@
 import { showsDashboard } from '../lib/trainer-api.js'
+import { musicKeysSupported } from '../lib/music-keys.js'
 import { recordHintsOn } from '../lib/set-records.js'
 import { setRecoveryHint } from '../lib/recovery-hint.js'
 import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'react'
@@ -724,6 +725,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Switch aria-label={t('Next exercise when the rest ends')} checked={S.autoNextExercise !== false}
             onChange={v => update(s => { if (v) delete s.autoNextExercise; else s.autoNextExercise = false })} />
         </Row>
+        {/* Rack mode's music row (lib/music-keys.js), Android only: on unless switched off, and it
+            only ever shows once music plays, so leaving it on costs nothing. */}
+        {musicKeysSupported() && <Row icon="play" iconTint="var(--pink)" title={t('Music controls in rack mode')}
+          subtitle={t('Play, pause and skip, once music is playing on the phone.')}>
+          <Switch aria-label={t('Music controls in rack mode')} checked={S.rackMusic !== false}
+            onChange={v => update(s => { if (v) delete s.rackMusic; else s.rackMusic = false })} />
+        </Row>}
       </Section>
       <Section title={t('Before and during')}>
         {/* #930: the Start button starts today's plan in one tap (the default), or asks which
