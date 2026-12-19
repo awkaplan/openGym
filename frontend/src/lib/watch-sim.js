@@ -1,6 +1,6 @@
 // A whole phone and its watches in one process, for the tests of the watch link
-// (watch-sync.sim.test.js, watch-sync.sim2.test.js, watch-sync.property.test.js). Never imported by
-// the app.
+// (watch-sync.sim.test.js, watch-sync.sim2.test.js, watch-sim-property.js behind the
+// watch-sync.property*.test.js files). Never imported by the app.
 //
 //   the page     the real lib/watch-sync.js, started over a fake WatchBridge and a small store, with
 //                a rest timer that keeps the rules of store/useUI.js (start, ±15, Skip, pause,

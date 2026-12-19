@@ -131,6 +131,8 @@ export default defineConfig({
   // unlowered and one regex lookbehind kept 1.4.2 on its splash there. What the transpiler cannot
   // lower, scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
   build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
-  // Gives happy-dom tests a working localStorage on Node 24+ (#733).
-  test: { setupFiles: ['./src/test-setup.js'] }
+  // The setup file gives happy-dom tests a working localStorage on Node 24+ (#733).
+  // fsModuleCache keeps each transformed module on disk (node_modules/.experimental-vitest-cache)
+  // between runs, so a run recompiles only what changed. `npx vitest --clearCache` empties it.
+  test: { setupFiles: ['./src/test-setup.js'], experimental: { fsModuleCache: true } }
 })

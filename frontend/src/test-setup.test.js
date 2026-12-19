@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
+import { Storage } from 'happy-dom'
 import { ensureWebStorage } from './test-setup.js'
 
 // What Node 24+ leaves on the global without --localstorage-file (#733): a localStorage that is
@@ -9,7 +10,7 @@ describe('ensureWebStorage', () => {
     const g = { document: {} }
     Object.defineProperty(g, 'localStorage', { get() { return undefined }, configurable: true })
     Object.defineProperty(g, 'sessionStorage', { get() { throw new TypeError('invalid localStorage location') }, configurable: true })
-    ensureWebStorage(g)
+    ensureWebStorage(g, Storage)
     g.localStorage.setItem('k', 'v')
     expect(g.localStorage.getItem('k')).toBe('v')
     g.sessionStorage.setItem('s', '1')
@@ -17,12 +18,12 @@ describe('ensureWebStorage', () => {
     // Storage.prototype patches (the multi-tab tests) reach the stand-in.
     expect(g.localStorage).toBeInstanceOf(g.Storage)
     const kept = g.localStorage
-    ensureWebStorage(g)
+    ensureWebStorage(g, Storage)
     expect(g.localStorage).toBe(kept)
   })
   it('does nothing outside a DOM environment', () => {
     const g = {}
-    ensureWebStorage(g)
+    ensureWebStorage(g, Storage)
     expect('localStorage' in g).toBe(false)
   })
   it('the test environment itself has a working localStorage', () => {

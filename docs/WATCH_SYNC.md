@@ -276,9 +276,10 @@ watch) and a port of the watch apps (protocol 1 or 2, a clock `skew`, `W.addWatc
 one, `W.coldLaunch` for a phone app woken by a watch's message). `watch-sync.sim.test.js` and
 `watch-sync.sim2.test.js` play gym situations on it (the rest from either side, clocks off, Finish
 and Discard with the other side away, edits, set ids and the set menu, supersets, two watches);
-`watch-sync.rest.test.js` tests the phone's pieces one by one. `watch-sync.property.test.js` plays
+`watch-sync.rest.test.js` tests the phone's pieces one by one. `watch-sim-property.js` plays
 seeded random ones (rests, edits, the set menu, discards, skew, a second watch, protocol 1) and
 checks that every set logged anywhere is saved exactly once, that phone and watch show the same
 sets, and (protocol 2) the same rest to within a second (`RUN_SEED=<n>` replays one,
 `WATCH_SIM_RUNS=<n>` runs more, `SEED_FROM=<k>` starts at seed k, `WATCH_SIM_DUMP=1` prints the
-saved workouts). When a watch app changes, the port changes with it.
+saved workouts); its seeds are shared out over `watch-sync.property.test.js`, `-2` and `-3`, which
+run side by side. When a watch app changes, the port changes with it.
