@@ -6204,7 +6204,7 @@ export default {
   "cable d-handle": "ด้ามจับ D เคเบิล",
   "lat bar": "บาร์แลตพูลดาวน์",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "คาร์ดิโอและท่าที่ทำทีละข้างเริ่มจากค่าของรูทีน",
+  "Cardio and per-side holds open from the routine.": "คาร์ดิโอและท่าค้างที่ทำทีละข้างเริ่มจากค่าของรูทีน",
   "Change what's planned": "เปลี่ยนสิ่งที่วางแผนไว้",
   "Coming up": "ที่กำลังจะมาถึง",
   "Note for this day": "โน้ตสำหรับวันนี้",
@@ -6219,4 +6219,13 @@ export default {
   "Use the routine's numbers": "ใช้ตัวเลขของรูทีน",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "สิ่งที่คุณบันทึกไว้และสิ่งที่วางแผนไว้ ตามวันที่หรือทุกสัปดาห์ แตะวันเพื่อดูหรือเปลี่ยน",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "ครั้งแรกในรูทีนนี้: ใช้จำนวนเซ็ตและจำนวนครั้งของรูทีน ที่น้ำหนัก {0} {1} ที่คุณยกครั้งล่าสุด",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "แผนเปลี่ยนแล้ว: ใช้จำนวนเซ็ตและจำนวนครั้งใหม่ ที่น้ำหนัก {0} {1} ที่คุณยกครั้งล่าสุด",
+  "Reps added": "จำนวนครั้งที่เพิ่ม",
+  "Reps in all": "จำนวนครั้งทั้งหมด",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "เซ็ตสุดท้ายของคุณจะเป็นเซ็ตเรสต์-พอส: หลังจำนวนครั้งของเซ็ตนั้น ทำเป็นชุดสั้น ๆ จนครบ {0} ครั้งทั้งหมด พัก {1} วินาทีก่อนแต่ละชุด เซ็ตอื่นยังเหมือนเดิม",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "เรสต์-พอสหนึ่งเซ็ต: เริ่มด้วย {0} ครั้ง จากนั้นทำเป็นชุดสั้น ๆ จนครบ {1} ครั้งทั้งหมด พัก {2} วินาทีก่อนแต่ละชุด",
+  "Session of": "เป็นเซสชันของ",
+  "Couldn’t file it under that routine.": "จัดเข้ารูทีนนั้นไม่สำเร็จ",
 }

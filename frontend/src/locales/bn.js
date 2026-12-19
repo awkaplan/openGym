@@ -6272,7 +6272,7 @@ export default {
   "cable d-handle": "কেবল ডি-হ্যান্ডেল",
   "lat bar": "ল্যাট বার",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "কার্ডিও আর প্রতি পাশের ব্যায়াম রুটিন থেকেই শুরু হয়।",
+  "Cardio and per-side holds open from the routine.": "কার্ডিও আর প্রতি পাশের হোল্ড রুটিন থেকেই শুরু হয়।",
   "Change what's planned": "পরিকল্পনা বদলান",
   "Coming up": "সামনে যা আছে",
   "Note for this day": "এই দিনের নোট",
@@ -6287,4 +6287,13 @@ export default {
   "Use the routine's numbers": "রুটিনের সংখ্যা ব্যবহার করুন",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "আপনি যা লগ করেছেন আর যা পরিকল্পিত, তারিখ ধরে বা প্রতি সপ্তাহে। একটি দিনে ট্যাপ করে সেটি দেখুন বা বদলান।",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "এই রুটিনে প্রথমবার: এর নিজস্ব সেট আর রেপ, গতবার আপনি যে {0} {1} তুলেছিলেন সেই ওজনে।",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "প্ল্যান বদলেছে: নতুন সেট আর রেপ, গতবার আপনি যে {0} {1} তুলেছিলেন সেই ওজনে।",
+  "Reps added": "যোগ করা রেপ",
+  "Reps in all": "মোট রেপ",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "আপনার শেষ সেট রেস্ট-পজ সেট হয়ে যায়: তার রেপের পরে মোট {0} রেপ না হওয়া পর্যন্ত ছোট ছোট বার্স্ট, প্রতিটির আগে {1} সে. বিশ্রাম। বাকি সেটগুলো সাধারণ থাকে।",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "একটি রেস্ট-পজ সেট: শুরুতে {0} রেপ, তারপর মোট {1} রেপ না হওয়া পর্যন্ত ছোট ছোট বার্স্ট, প্রতিটির আগে {2} সে. বিশ্রাম।",
+  "Session of": "যে রুটিনের সেশন",
+  "Couldn’t file it under that routine.": "ওই রুটিনের অধীনে রাখা যায়নি।",
 }

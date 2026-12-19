@@ -6159,7 +6159,7 @@ export default {
   "cable d-handle": "tay cầm chữ D",
   "lat bar": "thanh kéo xô",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Cardio và bài tập từng bên bắt đầu theo lịch tập.",
+  "Cardio and per-side holds open from the routine.": "Cardio và bài giữ tư thế từng bên bắt đầu theo lịch tập.",
   "Change what's planned": "Đổi kế hoạch",
   "Coming up": "Sắp tới",
   "Note for this day": "Ghi chú cho ngày này",
@@ -6174,4 +6174,13 @@ export default {
   "Use the routine's numbers": "Dùng số của lịch tập",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Những gì bạn đã ghi và những gì đã lên kế hoạch, theo ngày hoặc hằng tuần. Chạm vào một ngày để xem hoặc thay đổi.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Lần đầu tập lịch này: số hiệp và rep của lịch, với mức {0} {1} bạn đã nâng lần trước.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Kế hoạch đã thay đổi: số hiệp và rep mới, với mức {0} {1} bạn đã nâng lần trước.",
+  "Reps added": "Rep thêm",
+  "Reps in all": "Tổng số rep",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Hiệp cuối của bạn thành hiệp rest-pause: sau số rep của nó, các đợt ngắn cho đến khi đủ tổng {0} rep, nghỉ {1} giây trước mỗi đợt. Các hiệp khác giữ nguyên.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Một hiệp rest-pause: bắt đầu với {0} reps, sau đó các đợt ngắn cho đến khi đủ tổng {1} reps, nghỉ {2} giây trước mỗi đợt.",
+  "Session of": "Buổi tập của lịch",
+  "Couldn’t file it under that routine.": "Không thể xếp buổi tập vào lịch tập đó.",
 };

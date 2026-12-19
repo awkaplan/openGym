@@ -796,3 +796,30 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
   S._ts = Math.max(now, (Number(S._ts) || 0) + 1)
   return { added: true, workout: filed }
 }
+
+/** A routine a workout logged without one looks like a session of (routineMatches). */
+export interface RoutineMatch { routineId: string; name: string; matched: number; of: number; plannedThatDay: boolean }
+
+/**
+ * The routines a workout's exercises look like a session of, best first: those holding at least
+ * half of its exercises and making up half their own (two at least, unless the routine has only
+ * one), the routine planned for
+ * that day first, then the most exercises in common. A workout logged without its routine counts
+ * for each exercise's history but not for the routine's own progression, so log_workout names
+ * these to ask whether it was one of them (routine_id, or update_workout afterwards).
+ */
+export function routineMatches(S: LogProfile, exerciseIds: string[], plannedIds: string[] = []): RoutineMatch[] {
+  const norm = (id: unknown): string => mergedInto(S, canonicalExId(String(id))) as string
+  const mine = [...new Set(exerciseIds.map(norm))]
+  if (!mine.length) return []
+  const out: RoutineMatch[] = []
+  for (const r of S.routines || []) {
+    if (!r || typeof r.id !== 'string') continue
+    const theirs = new Set(((r.ex || []) as { id?: unknown }[]).map(x => norm(x?.id)))
+    if (!theirs.size) continue
+    const matched = mine.filter(id => theirs.has(id)).length
+    const enough = matched >= Math.min(2, theirs.size) && matched * 2 >= mine.length && matched * 2 >= theirs.size
+    if (enough) out.push({ routineId: r.id, name: String(r.name || ''), matched, of: theirs.size, plannedThatDay: plannedIds.includes(r.id) })
+  }
+  return out.sort((a, b) => Number(b.plannedThatDay) - Number(a.plannedThatDay) || b.matched / b.of - a.matched / a.of || b.matched - a.matched).slice(0, 3)
+}

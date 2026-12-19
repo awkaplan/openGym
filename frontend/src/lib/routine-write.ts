@@ -11,7 +11,7 @@
 // does not have, comes back as a problem with candidates instead of a guess, unless the description
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
-import { pickedExerciseConfig, cleanupSg, modeOf, isBw, NOTE_MAX, effectiveRoutineIds } from './history.ts'
+import { pickedExerciseConfig, cleanupSg, modeOf, isBw, isPerSide, NOTE_MAX, effectiveRoutineIds } from './history.ts'
 import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
@@ -64,7 +64,7 @@ export interface PlanSlot extends RoutineSlot {
   warmup?: string
   warmupRows?: { wb?: boolean; wp?: number; r: number }[]
   warmupSets?: number
-  intensifier?: { type?: string; on?: string; count?: number; pct?: number; totalReps?: number; restSec?: number; size?: number } | null
+  intensifier?: { type?: string; on?: string; count?: number; pct?: number; totalReps?: number; restSec?: number; size?: number; toTotal?: boolean } | null
   /** How hard the work sets should feel, as RPE (lib/effort-target.ts); 0 is none. */
   rpeMin?: number
   rpeMax?: number
@@ -153,6 +153,8 @@ export interface RoutineInput {
   unit?: string | null
   speed_unit?: string | null
   folder?: unknown
+  /** Kept out of progression (the app's routine setting): it opens at its own numbers, and its sessions move nothing. */
+  exclude_from_progression?: unknown
   note?: unknown
 }
 
@@ -470,10 +472,18 @@ function applyIntensifier(ex: RoutineExerciseInput | null | undefined, slot: Pla
     if (count == null || pct == null) return
     slot.intensifier = { type: 'dropset', count, pct, ...(last ? { on: 'last' } : {}) }
   } else if (type === 'restpause') {
-    const totalReps = whole('extra_reps', 1, ROUTINE_LIMITS.maxReps, before?.totalReps || slot.reps || 8)
+    // extra_reps: the reps the bursts add. to_total: the whole set's reps, bursts included ("add reps
+    // to 15 total"), so the bursts are what the set's own reps leave (toTotal). One or the other;
+    // neither keeps what the slot had.
+    if (want.extra_reps != null && want.to_total != null) { problems.push({ field: `${field}.to_total`, problem: 'give extra_reps (the reps the bursts add) or to_total (the set\'s reps in all), not both' }); return }
+    const toTotal = want.to_total != null ? true : want.extra_reps != null ? false : before?.toTotal === true
+    const totalReps = toTotal
+      ? whole('to_total', 2, ROUTINE_LIMITS.maxReps, before?.totalReps || (slot.reps || 8) + 3)
+      : whole('extra_reps', 1, ROUTINE_LIMITS.maxReps, (before?.toTotal ? null : before?.totalReps) || slot.reps || 8)
     const restSec = whole('rest_sec', rlo, rhi, before?.restSec || 15)
     if (totalReps == null || restSec == null) return
-    slot.intensifier = { type: 'restpause', totalReps, restSec, ...(last ? { on: 'last' } : {}) }
+    if (toTotal && last === false && slot.reps && totalReps <= slot.reps) { problems.push({ field: `${field}.to_total`, problem: `more than the set's own ${slot.reps} reps, or the bursts add nothing` }); return }
+    slot.intensifier = { type: 'restpause', totalReps, restSec, ...(last ? { on: 'last' } : {}), ...(toTotal ? { toTotal: true } : {}) }
   } else {
     const size = whole('mini_set_reps', 1, 50, before?.size || Math.min(3, Math.max(1, Math.round((slot.reps || 9) / 3))))
     const restSec = whole('rest_sec', rlo, rhi, before?.restSec || 20)
@@ -813,6 +823,13 @@ function routineNoteInput(v: unknown, problems: RoutineProblem[]): string | null
 
 // The routine's own rule (#1258): one of the reps rules, or 'default' for the profile's. → the
 // rule to store, or null (none given, 'default', or a problem said).
+// The routine's "Keep out of progression" (RoutineEdit): true or false.
+function excludedInput(v: unknown, problems: RoutineProblem[]): boolean | null {
+  if (v == null) return null
+  if (typeof v !== 'boolean') { problems.push({ field: 'exclude_from_progression', input: v, problem: 'true or false' }); return null }
+  return v
+}
+
 function routinePolicy(v: string | null | undefined, problems: RoutineProblem[]): string | null {
   if (v == null || v === 'default') return null
   // A training-max rule needs a TM per lift: it is an exercise's own rule, never a routine's.
@@ -844,8 +861,9 @@ export function createRoutine(S: RoutineProfile, input: RoutineInput | null | un
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
   const folder = input?.folder == null ? null : routineFolder(input.folder, S.routines || [], problems)
   const note = routineNoteInput(input?.note, problems)
+  const excluded = excludedInput(input?.exclude_from_progression, problems)
   if (problems.length) return { problems }
-  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ...(folder ? { folder } : {}), ...(note ? { note } : {}), ex }
+  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ...(folder ? { folder } : {}), ...(note ? { note } : {}), ...(excluded ? { excludeFromProgression: true } : {}), ex }
   cleanupSg(routine.ex)
   keepMade(S, made)
   S.routines = [...(S.routines || []), routine]
@@ -893,6 +911,11 @@ export function updateRoutine(S: RoutineProfile, routineId: string, patch: Routi
     // folder would come back. Every reader takes '' as no folder (folderOf). A routine that never
     // had one gets no key at all.
     if (folder != null && (folder || 'folder' in old)) next.folder = folder
+  }
+  if (patch?.exclude_from_progression != null) {
+    // Off by value (false), never the key taken away, for the same reason as the folder below.
+    const excluded = excludedInput(patch.exclude_from_progression, problems)
+    if (excluded != null && (excluded || 'excludeFromProgression' in old)) next.excludeFromProgression = excluded
   }
   if (patch?.note != null) {
     // Cleared by value for the same reason: `note: ''`, which routineNoteOf reads as none.
@@ -1027,7 +1050,7 @@ export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefine
   return { date, before, after: dayOverride(S, date), targets_set: set, targets_cleared: cleared }
 }
 
-interface DayTargetSetInput { weight?: unknown, reps?: unknown, seconds?: unknown, rest_sec?: unknown, warmup?: unknown }
+interface DayTargetSetInput { weight?: unknown, reps?: unknown, left_reps?: unknown, right_reps?: unknown, seconds?: unknown, rest_sec?: unknown, warmup?: unknown }
 interface DayTargetExInput { exercise_id?: unknown, position?: unknown, note?: unknown, sets?: unknown }
 interface DayTargetInput { routine_id?: unknown, note?: unknown, exercises?: unknown }
 
@@ -1080,8 +1103,17 @@ function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknow
         if (mode === 'time') {
           if (!Number.isInteger(sec) || (sec as number) < 1 || (sec as number) > 3600) problems.push({ field: `${sat}.seconds`, input: sec ?? null, problem: 'seconds, 1 to 3600: this exercise is timed' })
           else row.sec = sec as number
+        } else if (isPerSide(cfg) && (x?.left_reps != null || x?.right_reps != null)) {
+          // A per-side exercise: each side's own reps ("8 left, 7 right").
+          const side = (v: unknown, k: string): number | null => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 100 ? v as number : (problems.push({ field: `${sat}.${k}`, input: v ?? null, problem: 'reps on this side, 1 to 100' }), null))
+          const L = side(x.left_reps, 'left_reps'), R = side(x.right_reps, 'right_reps')
+          if (r != null) problems.push({ field: `${sat}.reps`, input: r, problem: 'left_reps and right_reps, or reps (both sides together), not both' })
+          if (L != null && R != null) { row.L = L; row.R = R }
+          if (w == null) problems.push({ field: `${sat}.weight`, problem: `the weight in ${unit}, 0 for none (on a bodyweight exercise, the load added)` })
         } else {
-          if (!Number.isInteger(r) || (r as number) < 1 || (r as number) > 100) problems.push({ field: `${sat}.reps`, input: r ?? null, problem: 'reps, 1 to 100' })
+          if (x?.left_reps != null || x?.right_reps != null) problems.push({ field: `${sat}.left_reps`, problem: 'this exercise is not done per side in the routine: give reps' })
+          const most = isPerSide(cfg) ? 200 : 100
+          if (!Number.isInteger(r) || (r as number) < 1 || (r as number) > most) problems.push({ field: `${sat}.reps`, input: r ?? null, problem: isPerSide(cfg) ? 'reps of both sides together, 2 to 200, or left_reps and right_reps' : 'reps, 1 to 100' })
           else row.r = r as number
           if (w == null) problems.push({ field: `${sat}.weight`, problem: `the weight in ${unit}, 0 for none (on a bodyweight exercise, the load added)` })
         }

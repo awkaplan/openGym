@@ -6133,7 +6133,7 @@ export default {
   "cable d-handle": "D-håndtag til kabeltårn",
   "lat bar": "lat-stang",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Cardio og øvelser pr. side åbner fra rutinen.",
+  "Cardio and per-side holds open from the routine.": "Cardio og hold pr. side åbner fra rutinen.",
   "Change what's planned": "Ændr det planlagte",
   "Coming up": "Kommende",
   "Note for this day": "Note til denne dag",
@@ -6148,4 +6148,13 @@ export default {
   "Use the routine's numbers": "Brug rutinens tal",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Det du har logget, og det der er planlagt, efter dato eller hver uge. Tryk på en dag for at se eller ændre den.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Første gang i denne rutine: dens sæt og reps, med de {0} {1}, du løftede sidst.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Planen er ændret: de nye sæt og reps, med de {0} {1}, du løftede sidst.",
+  "Reps added": "Tilføjede reps",
+  "Reps in all": "Reps i alt",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Dit sidste sæt bliver et rest-pause-sæt: efter dets reps korte bursts op til {0} reps i alt med {1}s pause før hver. De andre sæt er som normalt.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Ét rest-pause-sæt: {0} reps til at starte med, derefter korte bursts op til {1} reps i alt med {2}s pause før hver.",
+  "Session of": "Hører til rutinen",
+  "Couldn’t file it under that routine.": "Kunne ikke lægge den under den rutine.",
 }

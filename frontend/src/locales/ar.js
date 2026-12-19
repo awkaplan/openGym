@@ -6248,7 +6248,7 @@ export default {
   "cable d-handle": "مقبض D للكيبل",
   "lat bar": "بار السحب العلوي",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "تمارين الكارديو والتمارين لكل جانب تبدأ من الروتين.",
+  "Cardio and per-side holds open from the routine.": "تمارين الكارديو وتمارين الثبات لكل جانب تبدأ من الروتين.",
   "Change what's planned": "غيّر ما هو مخطط",
   "Coming up": "القادم",
   "Note for this day": "ملاحظة لهذا اليوم",
@@ -6263,4 +6263,13 @@ export default {
   "Use the routine's numbers": "استخدم أرقام الروتين",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "ما سجّلته وما هو مخطط، حسب التاريخ أو كل أسبوع. اضغط على يوم لرؤيته أو تغييره.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "أول مرة في هذا الروتين: مجموعاته وتكراراته، بوزن {0} {1} الذي رفعته في المرة السابقة.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "تغيّرت الخطة: المجموعات والتكرارات الجديدة، بوزن {0} {1} الذي رفعته في المرة السابقة.",
+  "Reps added": "تكرارات مضافة",
+  "Reps in all": "إجمالي التكرارات",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "تصبح مجموعتك الأخيرة مجموعة ريست بوز: بعد تكراراتها، دفعات قصيرة حتى تصل إلى {0} تكرارًا إجمالًا، مع {1} ثانية راحة قبل كل دفعة. تبقى المجموعات الأخرى عادية.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "مجموعة ريست بوز واحدة: {0} تكرارات في البداية، ثم دفعات قصيرة حتى تصل إلى {1} تكرارًا إجمالًا، مع {2} ثانية راحة قبل كل دفعة.",
+  "Session of": "جلسة من روتين",
+  "Couldn’t file it under that routine.": "تعذّر وضعه ضمن ذلك الروتين.",
 }

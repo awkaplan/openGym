@@ -6196,7 +6196,7 @@ export default {
   "cable d-handle": "D-markolat",
   "lat bar": "lehúzórúd",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "A kardió és az oldalanként végzett gyakorlatok a rutinból indulnak.",
+  "Cardio and per-side holds open from the routine.": "A kardió és az oldalanként végzett tartások a rutinból indulnak.",
   "Change what's planned": "A terv módosítása",
   "Coming up": "Hamarosan",
   "Note for this day": "Megjegyzés erre a napra",
@@ -6211,4 +6211,13 @@ export default {
   "Use the routine's numbers": "A rutin számainak használata",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Amit rögzítettél, és ami tervben van, dátum szerint vagy minden héten. Koppints egy napra a megtekintéséhez vagy módosításához.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Először ebben a rutinban: a saját sorozatai és ismétlései, a legutóbb emelt {0} {1} súllyal.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "A terv megváltozott: az új sorozatok és ismétlések, a legutóbb emelt {0} {1} súllyal.",
+  "Reps added": "Hozzáadott ismétlés",
+  "Reps in all": "Összes ismétlés",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Az utolsó sorozatod rest-pause sorozat lesz: az ismétlései után rövid burstök, amíg összesen {0} ismétlés nem lesz, mindegyik előtt {1} mp pihenővel. A többi sorozat marad a régi.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Egyetlen rest-pause sorozat: kezdésként {0} ismétlés, majd rövid burstök, amíg összesen {1} ismétlés nem lesz, mindegyik előtt {2} mp pihenővel.",
+  "Session of": "Rutinhoz tartozik",
+  "Couldn’t file it under that routine.": "Nem sikerült ehhez a rutinhoz rendelni.",
 }

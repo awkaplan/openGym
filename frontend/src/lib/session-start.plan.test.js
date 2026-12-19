@@ -143,20 +143,32 @@ describe('a planned session opens at the plan\'s reps', () => {
         const st = state([{ id: 'A', name: 'A', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps', prog }] }])
         st.workouts.push({ id: 'p', d: '2026-09-01', entries: [{ id: BENCH, target: priorTarget, sets: [{ w: 50, r: 15, done: true }, { w: 50, r: 15, done: true }] }] })
         const [e] = start(st, ['A'])
-        if (prog === 'double') expect(reps(e).every(r => r >= 8 && r <= 10)).toBe(true)
+        // The rep-range rules read a clean 2 × 15 as the top of the range reached: more weight,
+        // back towards the bottom. The others keep the plan's reps.
+        if (['double', 'steady', 'triple'].includes(prog)) expect(reps(e).every(r => r >= 8 && r <= 10)).toBe(true)
         else expect(reps(e)).toEqual([10, 10])
       })
     }
   }
 })
 
+// A session of no routine (freestyle, an import, a workout logged from outside without a
+// routine) is not another routine's: it is judged against this routine's plan like its own.
 describe('a routine whose only history is freestyle or imported', () => {
-  it('starts from its own sets × reps at the last weight, not from the other session\'s shape', () => {
+  it('judges it against its own sets × reps, at the weight last lifted', () => {
     const st = state([{ id: 'A', name: 'A', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps' }] }])
     st.workouts.push({ id: 'imp', d: '2026-09-01', routineId: null, entries: [{ id: BENCH, sets: [{ w: 30, r: 15, done: true }, { w: 30, r: 15, done: true }, { w: 30, r: 15, done: true }] }] })
     const [e] = start(st, ['A'])
+    expect(work(e).map(s => [s.w, s.r])).toEqual([[32.5, 10], [32.5, 10]])
+    expect(e.plan.why[0]).toBe('Every rep last time. {0} {1} more.')
+  })
+
+  it('holds a short one at its weight, with the plan\'s reps', () => {
+    const st = state([{ id: 'A', name: 'A', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps' }] }])
+    st.workouts.push({ id: 'imp', d: '2026-09-01', routineId: null, entries: [{ id: BENCH, sets: [{ w: 30, r: 10, done: true }, { w: 30, r: 7, done: true }] }] })
+    const [e] = start(st, ['A'])
     expect(work(e).map(s => [s.w, s.r])).toEqual([[30, 10], [30, 10]])
-    expect(e.plan.why[0]).toBe('First time in this routine, so starting from its own target.')
+    expect(e.plan.kind).toBe('hold')
   })
 })
 

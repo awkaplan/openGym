@@ -294,7 +294,7 @@ function cleanIntensifier(x) {
   }
   if (type === 'restpause') {
     // `on: 'last'`: the last set goes on in bursts, the others stay straight; left out, one long set.
-    return { type, totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 1), restSec: Math.max(5, Math.round(Number(x.restSec)) || 15), ...(x.on === 'last' ? { on: 'last' } : {}) }
+    return { type, totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 1), restSec: Math.max(5, Math.round(Number(x.restSec)) || 15), ...(x.on === 'last' ? { on: 'last' } : {}), ...(x.toTotal === true ? { toTotal: true } : {}) }
   }
   if (type === 'cluster') {
     return { type, size: Math.min(50, Math.max(1, Math.round(Number(x.size)) || 3)), restSec: Math.max(5, Math.round(Number(x.restSec)) || 20) }
@@ -610,7 +610,7 @@ function intensifierLine(x) {
     ? `${t('Drop-set')} ${intens.count}× −${intens.pct}%` + (intens.on === 'last' ? ` (${t('last set')})` : '')
     : intens.type === 'cluster'
       ? `${t('Cluster')} ${intens.size} ${t('reps')} · ${intens.restSec}s`
-      : `${t('Rest-pause')} ${intens.totalReps} ${t('reps')}`
+      : `${t('Rest-pause')} ${intens.toTotal ? '→ ' : '+'}${intens.totalReps} ${t('reps')}`
 }
 
 // Group consecutive exercises sharing a superset id into rendered units.

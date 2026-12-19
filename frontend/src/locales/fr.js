@@ -6193,7 +6193,7 @@ export default {
   "cable d-handle": "poignée en D",
   "lat bar": "barre de tirage",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Le cardio et les exercices par côté partent de la routine.",
+  "Cardio and per-side holds open from the routine.": "Le cardio et les maintiens par côté partent de la routine.",
   "Change what's planned": "Changer ce qui est prévu",
   "Coming up": "À venir",
   "Note for this day": "Note pour ce jour",
@@ -6208,4 +6208,13 @@ export default {
   "Use the routine's numbers": "Utiliser les chiffres de la routine",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Ce que tu as enregistré et ce qui est prévu, par date ou chaque semaine. Touche un jour pour le voir ou le modifier.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Première fois dans cette routine : ses séries et répétitions, aux {0} {1} que tu as soulevés la dernière fois.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Plan modifié : ses nouvelles séries et répétitions, aux {0} {1} que tu as soulevés la dernière fois.",
+  "Reps added": "Répétitions ajoutées",
+  "Reps in all": "Répétitions au total",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Ta dernière série devient une série rest-pause : après ses répétitions, de courtes rafales jusqu’à {0} répétitions au total, avec {1}s de repos avant chacune. Les autres séries restent classiques.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Une seule série rest-pause : {0} répétitions pour commencer, puis de courtes rafales jusqu’à {1} répétitions au total, avec {2}s de repos avant chacune.",
+  "Session of": "Séance de la routine",
+  "Couldn’t file it under that routine.": "Impossible de la classer dans cette routine.",
 }

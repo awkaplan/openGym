@@ -38,7 +38,7 @@ import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurement
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
 import { normalizeTempo } from '../../frontend/src/lib/tempo.js'
 import { effortTargetOf } from '../../frontend/src/lib/effort-target.ts'
-import { targetFor, targetFits } from '../../frontend/src/lib/day-session.ts'
+import { targetFor, targetFits, groupRows } from '../../frontend/src/lib/day-session.ts'
 import { favIds } from '../../frontend/src/lib/favourites.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
 import { t } from './i18n.js'
@@ -249,12 +249,20 @@ function ruleFieldsOf(cfg, policy, mode, unit) {
 export const getRoutine = {
   name: 'get_routine',
   description: t('tool_get_routine'),
-  schema: { routine_id: z.string().min(1) },
-  handler: ({ routine_id }) => {
+  schema: {
+    routine_id: z.string().min(1),
+    date: isoDate().optional().describe(t('arg_routine_opens_on'))
+  },
+  handler: ({ routine_id, date }) => {
     const S = getState()
     if (!S) return noState()
     const r = (S.routines || []).find(x => x.id === routine_id)
     if (!r) { const e = new Error(t('no_routine', { id: JSON.stringify(routine_id) })); e.code = 'ENOENT'; throw e }
+    // What each exercise opens at on that date (today unless asked), next to what the routine
+    // stores: the stored numbers are the template, not what the athlete will see. Built before the
+    // view below, which indexes the customs itself (withCustomsIndexed does not nest).
+    const opensOn = date || todayIso()
+    const opening = sessionOpening(S, r, opensOn)
     return withCustomsIndexed(S, () => ({
       id: r.id,
       name: r.name,
@@ -269,9 +277,13 @@ export const getRoutine = {
       // Cardio speed stored in a routine is always canonical km/h.
       speed_unit: 'kmh',
       revision: typeof S._rev === 'number' ? S._rev : null,
+      // The date `opens_at` is for, and how many exercises open differently from what is stored.
+      opens_on: opensOn,
+      overridden_by_policy_count: opening.filter(e => e.overridden_by_policy).length,
       exercises: (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
         const mode = modeOf(cfg)
+        const open = opening[i]
         return {
           position: i + 1,
           id: cfg.id,
@@ -322,7 +334,13 @@ export const getRoutine = {
           policy_override: cfg.prog || null,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
-          summary: exLine(cfg, S.unit || 'kg')
+          summary: exLine(cfg, S.unit || 'kg'),
+          // What the app will actually open this exercise at on `opens_on` (preview_session's
+          // opening sets): progression, history and that date's own numbers applied.
+          opens_at: open.opens_at,
+          overridden_by_policy: open.overridden_by_policy,
+          ...(open.set_for_this_day ? { set_for_this_day: true } : {}),
+          ...(open.overridden_by_policy || open.set_for_this_day ? { opens_changed: open.changed, opens_reason: open.reason } : {})
         }
       })
     }))
@@ -336,7 +354,7 @@ function effortTargetOut(target) {
 }
 function intensifierOut(x) {
   if (x?.type === 'dropset') return { type: 'dropset', on: x.on === 'last' ? 'last' : 'every', drops: x.count || 1, percent: x.pct || 20 }
-  if (x?.type === 'restpause') return { type: 'restpause', on: x.on === 'last' ? 'last' : 'one_set', extra_reps: x.totalReps || 0, rest_sec: x.restSec || 15 }
+  if (x?.type === 'restpause') return { type: 'restpause', on: x.on === 'last' ? 'last' : 'one_set', ...(x.toTotal === true ? { to_total: x.totalReps || 0 } : { extra_reps: x.totalReps || 0 }), rest_sec: x.restSec || 15 }
   if (x?.type === 'cluster') return { type: 'cluster', mini_set_reps: x.size || 3, rest_sec: x.restSec || 20 }
   return undefined
 }
@@ -364,7 +382,7 @@ export function dayTargetsView(S, iso, ids) {
           sets: e.rows.map(r => ({
             ...(r.warmup ? { warmup: true } : {}),
             ...(r.w != null ? { weight: r.w } : {}),
-            ...(r.r != null ? { reps: r.r } : {}),
+            ...(r.L != null && r.R != null ? { left_reps: r.L, right_reps: r.R } : r.r != null ? { reps: r.r } : {}),
             ...(r.sec != null ? { seconds: r.sec } : {}),
             ...(r.rest != null ? { rest_sec: r.rest } : {}),
           })),
@@ -418,7 +436,12 @@ export const getWeekPlan = {
       const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
       const ids = effectiveRoutineIds(S, iso, isoToday)
       const targets = dayTargetsView(S, iso, ids)
-      return { date: iso, weekday: d.getDay(), weekday_name: DAY_NAMES[d.getDay()], routine_ids: ids, routine_names: ids.map(nameOf), planned_by: plannedBy(iso, ids), ...(targets.length ? { targets } : {}) }
+      // What each routine opens at that date, as things stand today (a session logged before then
+      // moves it on): one line per exercise, flagged where the app overrides what is stored.
+      // Past dates have nothing to open.
+      const opens = iso >= isoToday ? ids.map(id => routines.find(x => x.id === id)).filter(Boolean)
+        .map(r => ({ routine_id: r.id, routine_name: r.name, exercises: opensAtView(S, r, iso, { sets: false }) })) : []
+      return { date: iso, weekday: d.getDay(), weekday_name: DAY_NAMES[d.getDay()], routine_ids: ids, routine_names: ids.map(nameOf), planned_by: plannedBy(iso, ids), ...(targets.length ? { targets } : {}), ...(opens.length ? { opens_at: opens } : {}) }
     })
     return {
       today: isoToday,
@@ -842,7 +865,9 @@ export const muscleBalance = {
 // reps are the routine's own unless the profile starts planned sessions from the last session
 // (startFrom 'last'), or a policy that moves reps moved them. Reporting the winner is the whole
 // point of this tool — "the plan says 60" is not an answer to "what will the app show me".
-function sourceOf(S, cfg, plan, field, routine) {
+function sourceOf(S, cfg, plan, field, routine, dayTarget = false) {
+  // The date sets this exercise's sets itself (plan_day targets): those are what opens.
+  if (dayTarget) return 'day_target'
   // Progression off (or a deload routine): the session is built from the routine's own target,
   // exactly as session-start.js does with useTarget — history and the confirmed weight are ignored.
   // Except progression off under "start from your last session" (#217): there both the weight and
@@ -870,7 +895,156 @@ function sourceOf(S, cfg, plan, field, routine) {
   return conf && conf.w > 0 ? 'confirmed_weight' : 'routine_plan'
 }
 
-const SOURCE_TEXT = Object.fromEntries(['programme', 'progression', 'confirmed_weight', 'last_session', 'routine_plan'].map(key => [key, t(`source_${key}`)]))
+const SOURCE_TEXT = Object.fromEntries(['day_target', 'programme', 'progression', 'confirmed_weight', 'last_session', 'routine_plan'].map(key => [key, t(`source_${key}`)]))
+
+// A rest-pause row's reps carry its bursts; the set's own reps are what they leave (#1252).
+const ownReps = s => Math.max(0, (Number(s?.r) || 0) - (s?.act === true && Array.isArray(s.clusters) ? s.clusters.reduce((n, c) => n + (Number(c?.r) || 0), 0) : 0))
+
+// What the routine itself says each work set is, for comparing with what opens: a pyramid's own
+// per-set reps and weights (0 a set's weight from last time), else sets × reps at its weight.
+function plannedRows(cfg, mode, n) {
+  const pyr = mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length ? cfg.pyramid : null
+  if (pyr) {
+    const pw = Array.isArray(cfg.pyramidWeight) ? cfg.pyramidWeight : []
+    return pyr.map((r, k) => ({ r: typeof r === 'number' ? r : null, w: Number(pw[k]) > 0 ? Number(pw[k]) : null }))
+  }
+  return Array.from({ length: n }, () => ({ r: (cfg.reps || 0) > 0 ? cfg.reps : null, w: cfg.weight != null ? cfg.weight : null }))
+}
+
+// One opening row in the words the write tools take: weight, reps or seconds, each side's reps,
+// a warm-up, the set type, a burst count.
+function openRow(s) {
+  const side = s.sides?.L && s.sides?.R
+  return {
+    ...(isWarmupRow(s) ? { warmup: true } : {}),
+    weight: Number(s.w) || 0,
+    ...(Number(s.sec) > 0 ? { seconds: Number(s.sec) } : Number(s.min) > 0 ? { minutes: Number(s.min) } : { reps: ownReps(s) }),
+    ...(side ? { left_reps: ownReps(s.sides.L), right_reps: ownReps(s.sides.R) } : {}),
+    ...(s.type && s.type !== 'straight' ? { type: s.type } : {}),
+    ...(s.type === 'restpause' && Array.isArray(s.clusters) ? { burst_reps: s.clusters.map(c => Number(c?.r) || 0) } : {}),
+    ...(s.type === 'dropset' && Array.isArray(s.drops) ? { drops: s.drops.map(d => ({ weight: Number(d?.w) || 0, reps: Number(d?.r) || 0 })) } : {}),
+    ...(isFailureSet(s) ? { failure: true } : {}),
+    ...(s.restSec != null ? { rest_sec: s.restSec } : {}),
+  }
+}
+
+/**
+ * What starting routine `r` on `iso` opens at, per exercise: built by the app's own session
+ * builder (sheets.jsx beginWorkout → session-start.js), so progression, history, the date's own
+ * numbers (plan_day targets), warm-ups and Set types are all in it, and it cannot drift from what
+ * the screen shows. preview_session reads it whole; get_routine, get_week_plan, plan_day and the
+ * routine writes read it as `opens_at`.
+ */
+export function sessionOpening(S, r, iso) {
+  const unit = S.unit || 'kg'
+  const speedUnit = speedUnitOf(S)
+  return withCustomsIndexed(S, () => {
+    const built = buildSessionEntries(S, r, iso)
+    return (r.ex || []).map((cfg, i) => {
+      const ex = exerciseOf(cfg.id, S)
+      const mode = modeOf({ ...cfg, id: cfg.id })
+      const plan = built[i].plan || { policy: policyFor(cfg, r, mode, profileRule(S)), kind: 'off' }
+      const rows = built[i].sets
+      const work = rows.filter(s => !isWarmupRow(s))
+      const openW = work.length ? (work[0].w || 0) : 0
+      const openR = work.length ? ownReps(work[0]) : 0
+      const openSec = work.length ? (work[0].sec || 0) : 0
+      const openMin = work.length ? (work[0].min || 0) : 0
+      const day = !!built[i].sessionTarget
+      const wSrc = sourceOf(S, cfg, built[i].plan, 'weight', r, day)
+      const rSrc = sourceOf(S, cfg, built[i].plan, 'reps', r, day)
+      // Held set by set against what the routine itself says (a pyramid's own per-set numbers).
+      const want = plannedRows(cfg, mode, work.length)
+      const changed = mode === 'reps'
+        ? [
+          ...(work.some((s, k) => want[k] && want[k].w != null && (Number(s.w) || 0) !== want[k].w) ? ['weight'] : []),
+          ...(work.some((s, k) => want[k] && want[k].r != null && ownReps(s) !== want[k].r) ? ['reps'] : []),
+        ]
+        : [
+          ...(mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec ? ['sec'] : []),
+          ...(mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min ? ['min'] : []),
+        ]
+      const why = plan.why ? fmt(plan.why[0], plan.why.slice(1)) : null
+      const label = s => setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }, speedUnit)
+      const line = list => groupRows(list, label).map(g => (g.count > 1 ? g.count + ' × ' + g.label : g.label)).join(', ')
+      const warm = rows.filter(isWarmupRow)
+      return {
+        position: i + 1,
+        id: cfg.id,
+        name: ex.n,
+        mode,
+        policy: plan.policy,
+        policy_name: policyName(plan.policy),
+        planned: {
+          sets: cfg.sets || 1,
+          reps: mode === 'reps' ? (cfg.reps || 0) : undefined,
+          sec: mode === 'time' ? (cfg.sec || 0) : undefined,
+          min: mode === 'cardio' ? (cfg.min || 0) : undefined,
+          weight: cfg.weight != null ? cfg.weight : undefined,
+          summary: exLine(cfg, unit, speedUnit)
+        },
+        prescription: {
+          kind: plan.kind,
+          weight: plan.weight != null ? plan.weight : undefined,
+          reps: plan.reps != null ? plan.reps : undefined,
+          sets: plan.sets != null ? plan.sets : undefined,
+          // Triple progression aims each set on its own ("12, 12, 12, 9"); `reps` is the first set's.
+          row_reps: Array.isArray(plan.rowReps) ? plan.rowReps : undefined,
+          sec: plan.sec != null ? plan.sec : undefined,
+          why,
+          // This week's target of a running programme, when it speaks to this exercise.
+          programme: plan.prog ? { week: plan.prog.week, weeks: plan.prog.weeks, pct_1rm: plan.prog.pct, target_rpe: plan.prog.rpe, deload: plan.prog.deload === true } : undefined
+        },
+        opening_sets: rows.map(s => ({
+          phase: isWarmupRow(s) ? 'warmup' : 'work',
+          type: s.type || 'straight',
+          ...(isFailureSet(s) ? { failure: true } : {}),
+          label: label(s),
+          w: Number(s.w) || 0,
+          r: Number(s.r) || 0,
+          sec: Number(s.sec) || 0,
+          min: Number(s.min) || 0,
+          speed: Number(s.speed) || 0
+        })),
+        // The compact form the other tools carry: one line, the first work set's numbers, and every
+        // row in the words plan_day takes.
+        opens_at: {
+          summary: [warm.length ? 'warm-up ' + line(warm) : '', line(work)].filter(Boolean).join(' · '),
+          ...(mode === 'time' ? { seconds: openSec } : mode === 'cardio' ? { minutes: openMin } : { weight: openW, reps: openR }),
+          sets: rows.map(openRow),
+        },
+        // The date sets this exercise's sets itself (plan_day targets): the opening sets are those.
+        ...(day ? { set_for_this_day: true, ...(built[i].sessionTarget.exNote ? { day_note: built[i].sessionTarget.exNote } : {}) } : {}),
+        weight_source: wSrc,
+        weight_source_text: SOURCE_TEXT[wSrc],
+        reps_source: mode === 'reps' ? rSrc : undefined,
+        reps_source_text: mode === 'reps' ? SOURCE_TEXT[rSrc] : undefined,
+        // The headline: did editing the routine change anything the user will see? Tracked per
+        // dimension — a bodyweight exercise whose weight is 0 either way still counts when the
+        // rep target moved, and saying which one moved saves the caller diffing it themselves.
+        changed,
+        differs_from_plan: changed.length > 0,
+        // Differs because the app decided so (progression, history, a programme), not because the
+        // date was given its own numbers: what a coach writing the routine has to know.
+        overridden_by_policy: changed.length > 0 && !day,
+        reason: day ? SOURCE_TEXT.day_target : changed.length ? why || SOURCE_TEXT[changed.includes('weight') ? wSrc : rSrc] : why,
+      }
+    })
+  })
+}
+
+/** The opening per exercise in the compact form get_routine, get_week_plan and the writes carry. */
+export function opensAtView(S, r, iso, { sets = true } = {}) {
+  return sessionOpening(S, r, iso).map(e => ({
+    position: e.position,
+    exercise_id: e.id,
+    name: e.name,
+    opens_at: sets ? e.opens_at : e.opens_at.summary,
+    overridden_by_policy: e.overridden_by_policy,
+    ...(e.set_for_this_day ? { set_for_this_day: true } : {}),
+    ...(e.overridden_by_policy || e.set_for_this_day ? { changed: e.changed, reason: e.reason } : {}),
+  }))
+}
 
 /** preview_session — what starting this routine will actually put on screen. */
 export const previewSession = {
@@ -896,85 +1070,7 @@ export const previewSession = {
     }
 
     const unit = S.unit || 'kg'
-    const speedUnit = speedUnitOf(S)
-    // The same builder the app starts a session with (sheets.jsx beginWorkout → session-start.js):
-    // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
-    // there, so the preview cannot drift from what the screen shows.
-    const exercises = withCustomsIndexed(S, () => {
-      const built = buildSessionEntries(S, r, iso)
-      return (r.ex || []).map((cfg, i) => {
-        const ex = exerciseOf(cfg.id, S)
-        const mode = modeOf({ ...cfg, id: cfg.id })
-        const plan = built[i].plan
-        const rows = built[i].sets
-        const work = rows.filter(s => !isWarmupRow(s))
-        const openW = work.length ? (work[0].w || 0) : 0
-        const openR = work.length ? (work[0].r || 0) : 0
-        const openSec = work.length ? (work[0].sec || 0) : 0
-        const openMin = work.length ? (work[0].min || 0) : 0
-        const wSrc = sourceOf(S, cfg, plan, 'weight', r)
-        const rSrc = sourceOf(S, cfg, plan, 'reps', r)
-        return {
-          position: i + 1,
-          id: cfg.id,
-          name: ex.n,
-          mode,
-          policy: plan.policy,
-          policy_name: policyName(plan.policy),
-          planned: {
-            sets: cfg.sets || 1,
-            reps: mode === 'reps' ? (cfg.reps || 0) : undefined,
-            sec: mode === 'time' ? (cfg.sec || 0) : undefined,
-            min: mode === 'cardio' ? (cfg.min || 0) : undefined,
-            weight: cfg.weight != null ? cfg.weight : undefined,
-            summary: exLine(cfg, unit, speedUnit)
-          },
-          prescription: {
-            kind: plan.kind,
-            weight: plan.weight != null ? plan.weight : undefined,
-            reps: plan.reps != null ? plan.reps : undefined,
-            sets: plan.sets != null ? plan.sets : undefined,
-            // Triple progression aims each set on its own ("12, 12, 12, 9"); `reps` is the first set's.
-            row_reps: Array.isArray(plan.rowReps) ? plan.rowReps : undefined,
-            sec: plan.sec != null ? plan.sec : undefined,
-            why: plan.why ? fmt(plan.why[0], plan.why.slice(1)) : null,
-            // This week's target of a running programme, when it speaks to this exercise.
-            programme: plan.prog ? { week: plan.prog.week, weeks: plan.prog.weeks, pct_1rm: plan.prog.pct, target_rpe: plan.prog.rpe, deload: plan.prog.deload === true } : undefined
-          },
-          opening_sets: rows.map(s => ({
-            phase: isWarmupRow(s) ? 'warmup' : 'work',
-            type: s.type || 'straight',
-            ...(isFailureSet(s) ? { failure: true } : {}),
-            label: setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }, speedUnit),
-            w: Number(s.w) || 0,
-            r: Number(s.r) || 0,
-            sec: Number(s.sec) || 0,
-            min: Number(s.min) || 0,
-            speed: Number(s.speed) || 0
-          })),
-          // The date sets this exercise's sets itself (plan_day targets): the opening sets are those.
-          ...(built[i].sessionTarget ? { set_for_this_day: true, ...(built[i].sessionTarget.exNote ? { day_note: built[i].sessionTarget.exNote } : {}) } : {}),
-          weight_source: wSrc,
-          weight_source_text: SOURCE_TEXT[wSrc],
-          reps_source: mode === 'reps' ? rSrc : undefined,
-          reps_source_text: mode === 'reps' ? SOURCE_TEXT[rSrc] : undefined,
-          // The headline: did editing the routine change anything the user will see? Tracked per
-          // dimension — a bodyweight exercise whose weight is 0 either way still counts when the
-          // rep target moved, and saying which one moved saves the caller diffing it themselves.
-          changed: [
-            ...(mode === 'reps' && cfg.weight != null && openW !== cfg.weight ? ['weight'] : []),
-            ...(mode === 'reps' && (cfg.reps || 0) > 0 && openR !== cfg.reps ? ['reps'] : []),
-            ...(mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec ? ['sec'] : []),
-            ...(mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min ? ['min'] : [])
-          ],
-          differs_from_plan:
-            (mode === 'reps' && cfg.weight != null && openW !== cfg.weight) ||
-            (mode === 'reps' && (cfg.reps || 0) > 0 && openR !== cfg.reps) ||
-            (mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec) ||
-            (mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min)
-        }
-      })
-    })
+    const exercises = sessionOpening(S, r, iso)
 
     const differing = exercises.filter(e => e.differs_from_plan)
     const day = dayTargetsView(S, iso, [r.id])[0]
@@ -1005,7 +1101,9 @@ export const previewSession = {
         planned_min: e.planned.min,
         opening_min: e.opening_sets.filter(s => s.phase === 'work')[0]?.min ?? null,
         changed: e.changed,
-        reason: e.set_for_this_day ? 'set for this date (plan_day targets)' : e.prescription.why || e.weight_source_text
+        overridden_by_policy: e.overridden_by_policy,
+        ...(e.set_for_this_day ? { set_for_this_day: true } : {}),
+        reason: e.reason
       }))
     }
   }

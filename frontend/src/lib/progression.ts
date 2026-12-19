@@ -331,8 +331,21 @@ function withoutBursts(s: SetRow): SetRow {
   return own(s)
 }
 
+// A target that names what the session was held to: reps, a hold or minutes. A freestyle entry, or
+// one logged from outside without a routine (lib/log-workout.ts), carries only its id and how its
+// weight is read, which says nothing about the reps it was after.
+const namesGoal = (t: ExerciseCfg | null | undefined): boolean => !!t && (Number(t.reps) > 0 || Number(t.sec) > 0 || Number(t.min) > 0 || (Array.isArray(t.rowReps) && t.rowReps.length > 0))
+
 export function readSession(entry: Entry | null | undefined, fallback?: ExerciseCfg | null): SessionRead {
-  const target: ExerciseCfg = (entry && entry.target) || fallback || {}
+  // An entry whose own target names no goal is held to the plan it is read for (`fallback`), the
+  // way a session from before targets were stamped is: without one its goal was 0, so a clean
+  // 12/12/12 read as a miss and double progression never moved. Only the goal comes from the
+  // plan; its set count does not cut the logged sets (see `sets` below).
+  const own = entry && entry.target
+  const ownGoal = namesGoal(own)
+  const target: ExerciseCfg = own
+    ? (ownGoal || !fallback ? own : { ...own, reps: fallback.reps, repsMin: fallback.repsMin, sec: fallback.sec })
+    : fallback || {}
   const mode = modeOf({ ...target, id: entry && entry.id })
   // Warm-up rows are prep, not the session: one filtered read beats guarding every consumer
   // below (an undone warm-up otherwise poisons `ok` forever and its reps drag `low`/`count`).
@@ -364,7 +377,7 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // import, or anything logged before v1.2.2, has no target of its own: slicing those to
   // today's set count reads the working weight off the warm-up end of a session nobody planned
   // that way, and the next prescription then starts again from there.
-  const sets = entry && entry.target ? logged.slice(0, Math.max(1, planned)) : logged
+  const sets = entry && entry.target && ownGoal ? logged.slice(0, Math.max(1, planned)) : logged
 
   if (mode === 'time') {
     const goal = target.sec || 0
@@ -689,20 +702,28 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   // simply the last one: one line of progress across routines, so only an edit of this routine's
   // own plan restarts it. Held against the other routine's plan, Monday's 3 × 5 would restart
   // Thursday's 3 × 8 every single week.
+  // A session of no routine at all (freestyle, or logged from outside without a routine_id) is not
+  // another routine's: nothing planned it differently, so it is read against this routine's plan
+  // like its own. Counted as borrowed it always held at the weight last lifted and never judged
+  // the session, while the line said the routine's own target was used.
   const across = lastAcrossRoutines(S)
-  const borrowed = !!routine?.id && !across && last.rid !== routine.id
+  const borrowed = !!routine?.id && !across && !!last.rid && last.rid !== routine.id
   const ownPlan = !across || !routine?.id || last.rid === routine.id
   // Under double and steady progression the sets are not part of the plan (samePlan), except for a
   // bodyweight climb: there the sets are what progression adds, so a count edited away from the
   // one it reached has to start again.
   const setsPolicy = mode === 'reps' && !(last.weight <= 0 && climbsReps(cfg)) ? policy : undefined
   if (last.planned && ownPlan ? planChanged(last.planned, cfg, setsPolicy) : borrowed) {
-    const why: Why = borrowed ? ['First time in this routine, so starting from its own target.'] : ['Plan changed, so starting from your new target.']
     // The weight holds at what was last lifted, unless the plan's own weight is not the one the
     // session was built from: the same edit that turned 3 × 5 @ 100 into 3 × 10 @ 70 set 70,
     // and 102.5 × 10 is a load never lifted for those reps. A routine whose weight nobody
     // touched still carries the one it was created with, so there the history decides.
     const set = cfg.weight! > 0 && last.planned && (last.planned.weight ?? null) !== cfg.weight ? { weight: cfg.weight! } : null
+    // The line says which weight it is: the routine's own, or the one lifted last time.
+    const fromLast = !set && mode !== 'time' && last.weight > 0 && last.weight !== cfg.weight
+    const why: Why = borrowed
+      ? fromLast ? ['First time in this routine: its sets and reps, at the {0} {1} you lifted last time.', last.weight, unit] : ['First time in this routine, so starting from its own target.']
+      : fromLast ? ['Plan changed: its new sets and reps, at the {0} {1} you lifted last time.', last.weight, unit] : ['Plan changed, so starting from your new target.']
     if (mode === 'time') return { policy, kind: 'hold', ...set, sec: cfg.sec || last.goal || undefined, why }
     if (!set && last.weight <= 0 && climbsReps(cfg)) return { policy, kind: 'hold', weight: 0, reps: cfg.reps || undefined, why }
     // A loaded lift logged at 0 had no weight typed in (see below): the plan's, if it has one.

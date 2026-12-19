@@ -6159,7 +6159,7 @@ export default {
   "cable d-handle": "دستگیره D سیم‌کش",
   "lat bar": "میله زیربغل",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "کاردیو و حرکت‌های هر طرف از روتین شروع می‌شوند.",
+  "Cardio and per-side holds open from the routine.": "کاردیو و حرکت‌های نگه‌داشتنی هر طرف از روتین شروع می‌شوند.",
   "Change what's planned": "تغییر برنامهٔ این روز",
   "Coming up": "پیش رو",
   "Note for this day": "یادداشت برای این روز",
@@ -6174,4 +6174,13 @@ export default {
   "Use the routine's numbers": "استفاده از اعداد روتین",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "آنچه ثبت کردی و آنچه برنامه‌ریزی شده، بر اساس تاریخ یا هر هفته. روی یک روز بزن تا آن را ببینی یا تغییرش بدهی.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "اولین بار در این روتین: ست‌ها و تکرارهای خودش، با همان {0} {1} که دفعهٔ قبل بلند کردید.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "برنامه تغییر کرد: ست‌ها و تکرارهای جدید، با همان {0} {1} که دفعهٔ قبل بلند کردید.",
+  "Reps added": "تکرارهای اضافه",
+  "Reps in all": "مجموع تکرارها",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "ست آخرت رست‌پاز می‌شود: بعد از تکرارهایش، بخش‌های کوتاه تا مجموع {0} تکرار، با {1} ثانیه استراحت پیش از هر بخش. بقیه ست‌ها معمولی می‌مانند.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "یک ست رست‌پاز: ابتدا {0} تکرار، سپس بخش‌های کوتاه تا مجموع {1} تکرار، با {2} ثانیه استراحت پیش از هر بخش.",
+  "Session of": "جلسهٔ روتین",
+  "Couldn’t file it under that routine.": "نشد آن را زیر آن روتین ثبت کرد.",
 }

@@ -6159,7 +6159,7 @@ export default {
   "cable d-handle": "D-rukojeť na kladku",
   "lat bar": "tyč na stahování kladky",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Kardio a cviky na každou stranu se otevírají podle rutiny.",
+  "Cardio and per-side holds open from the routine.": "Kardio a výdrže na každou stranu se otevírají podle rutiny.",
   "Change what's planned": "Změnit, co je naplánováno",
   "Coming up": "Nadcházející",
   "Note for this day": "Poznámka k tomuto dni",
@@ -6174,4 +6174,13 @@ export default {
   "Use the routine's numbers": "Použít čísla rutiny",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Co jste zapsali a co je naplánováno, podle data nebo každý týden. Klepnutím na den ho zobrazíte nebo změníte.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Tuhle sestavu děláš poprvé: její série a opakování, s vahou {0} {1} z minula.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Plán se změnil: nové série a opakování, s vahou {0} {1} z minula.",
+  "Reps added": "Přidaná opakování",
+  "Reps in all": "Opakování celkem",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Tvoje poslední série se stane sérií rest-pause: po jejích opakováních krátké minisérie až do {0} opak. celkem, před každou pauza {1} s. Ostatní série zůstanou normální.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Jedna série rest-pause: nejdřív {0} opak., pak krátké minisérie až do {1} opak. celkem, před každou pauza {2} s.",
+  "Session of": "Patří k rutině",
+  "Couldn’t file it under that routine.": "Nepodařilo se ho zařadit pod tuto rutinu.",
 }

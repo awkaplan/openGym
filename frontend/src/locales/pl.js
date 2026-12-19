@@ -6193,7 +6193,7 @@ export default {
   "cable d-handle": "uchwyt D do wyciągu",
   "lat bar": "drążek do wyciągu górnego",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Cardio i ćwiczenia na każdą stronę zaczynają od wartości planu.",
+  "Cardio and per-side holds open from the routine.": "Cardio i ćwiczenia izometryczne na każdą stronę zaczynają od wartości planu.",
   "Change what's planned": "Zmień to, co zaplanowane",
   "Coming up": "Wkrótce",
   "Note for this day": "Notatka na ten dzień",
@@ -6208,4 +6208,13 @@ export default {
   "Use the routine's numbers": "Użyj liczb z planu",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "To, co zapisano, i to, co zaplanowane, według daty lub co tydzień. Stuknij dzień, aby go zobaczyć lub zmienić.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Pierwszy raz w tym planie treningowym: jego serie i powtórzenia, z ciężarem {0} {1} z ostatniego razu.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Plan się zmienił: nowe serie i powtórzenia, z ciężarem {0} {1} z ostatniego razu.",
+  "Reps added": "Dodane powtórzenia",
+  "Reps in all": "Powtórzenia łącznie",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Twoja ostatnia seria staje się serią rest-pause: po jej powtórzeniach krótkie zrywy aż do {0} powt. łącznie, z {1} s przerwy przed każdym. Pozostałe serie zostają zwykłe.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Jedna seria rest-pause: najpierw {0} powt., potem krótkie zrywy aż do {1} powt. łącznie, z {2} s przerwy przed każdym.",
+  "Session of": "Należy do planu",
+  "Couldn’t file it under that routine.": "Nie udało się przypisać go do tego planu.",
 }

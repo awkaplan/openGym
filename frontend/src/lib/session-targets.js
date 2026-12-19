@@ -10,6 +10,8 @@
 //       ex: [{ id: 'exercise id', slot?: 0,           // slot: its position in the routine, for
 //              rows: [{ w, r } | { w?, sec }          //   an exercise the routine holds twice
 //                     + { rest?: seconds, warmup?: true }] }],
+//                                                     // per side: { w, L, R }, each side's reps
+//                                                     //   (r, their sum, may be given instead)
 //       note?: 'Session 55, heavy day',               // the day's note, shown on the workout
 //       ...                                           // ex[].note: one exercise's note that day
 //       used?: 'workout id',                          // set when a workout with it is finished
@@ -29,9 +31,15 @@
 // A target is used once (`used`, stamped when the workout is saved), so doing the routine twice
 // that day gives the second session the plan's own rows. A target that does not fit is refused
 // whole, never half applied: an exercise the routine does not have, a unit that is not kg or lb,
-// a mode the rows cannot express (cardio, per-side), a row without its numbers. The start of the
-// workout says so (refusalsFor), and the routine builds as it always does. A target for another
-// day does nothing at all.
+// a mode the rows cannot express (cardio, a per-side hold), a row without its numbers. The start
+// of the workout says so (refusalsFor), and the routine builds as it always does. A target for
+// another day does nothing at all.
+//
+// A per-side rep exercise takes each side's reps (L and R, "8 left, 7 right"), or the total of
+// both split as the app splits it. The routine's Set type (a drop-set, rest-pause on the last set,
+// sets to failure) shapes the day's working rows as it shapes the routine's own: "set 3 rest-pause"
+// stays a rest-pause set when the day sets the numbers. A one-long-set rest-pause starts from the
+// day's first working row.
 import { convertExact, EXACT_STORE } from './units.js'
 import { cleanRoutineNote, ROUTINE_NOTE_MAX } from './routine-note.ts'
 
@@ -88,30 +96,40 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
     const cfg = exs[at]
     const mode = modeOf(cfg)
     if (mode === 'cardio') { errors.push(`${t.id} is cardio, which a target cannot set`); return }
-    if (isPerSide(cfg)) { errors.push(`${t.id} is logged per side, which a target cannot set`); return }
+    const sided = isPerSide(cfg)
+    if (sided && mode === 'time') { errors.push(`${t.id} is held once per side, which a target cannot set`); return }
     const rows = Array.isArray(t.rows) ? t.rows : []
     if (!rows.length || rows.length > TARGET_MAX_ROWS) { errors.push(`${t.id} needs 1 to ${TARGET_MAX_ROWS} rows`); return }
     let bad = ''
     rows.forEach((r, i) => {
       if (bad) return
       if (!isMap(r)) { bad = `row ${i + 1} is not a row`; return }
+      const sides = r.L != null || r.R != null
       if (r.w != null && !numIn(r.w, 0, MAX_W)) bad = `row ${i + 1} has a weight that is not a number from 0 to ${MAX_W}`
-      else if (mode === 'time' ? !intIn(r.sec, 1, 3600) : !intIn(r.r, 1, 100)) bad = mode === 'time' ? `row ${i + 1} needs seconds (sec)` : `row ${i + 1} needs reps (r)`
+      else if (sides && !sided) bad = `row ${i + 1} gives left and right reps, but the routine does not do it per side`
+      else if (sides && !(intIn(r.L, 1, 100) && intIn(r.R, 1, 100))) bad = `row ${i + 1} needs both sides' reps (L and R), 1 to 100 each`
+      else if (sides && r.r != null && r.r !== r.L + r.R) bad = `row ${i + 1} has reps (r) that are not left and right together`
+      else if (!sides && (mode === 'time' ? !intIn(r.sec, 1, 3600) : !intIn(r.r, sided ? 2 : 1, sided ? 200 : 100))) bad = mode === 'time' ? `row ${i + 1} needs seconds (sec)` : `row ${i + 1} needs reps (r)${sided ? ', both sides together, or L and R' : ''}`
       else if (mode !== 'time' && r.w == null) bad = `row ${i + 1} needs a weight (w, 0 for none)`
       else if (r.rest != null && !intIn(r.rest, 0, REST_MAX)) bad = `row ${i + 1} has a rest that is not 0 to ${REST_MAX} seconds`
       else if (r.warmup != null && typeof r.warmup !== 'boolean') bad = `row ${i + 1} has a warmup that is not true or false`
     })
     if (bad) { errors.push(`${t.id}: ${bad}`); return }
     if (!rows.some(r => r.warmup !== true)) { errors.push(`${t.id} has warm-ups but no working rows`); return }
-    slots.set(at, { mode, rows, note: targetNote(t.note) })
+    slots.set(at, { mode, sided, rows, note: targetNote(t.note) })
   })
   return errors.length ? { ok: false, errors } : { ok: true, slots }
 }
 
 /** One prescribed row as a session row, its weight in the profile's unit. */
-function rowOf(r, mode, from, to) {
+function rowOf(r, mode, from, to, sided, sideRow) {
   const w = r.w == null ? 0 : from === to ? r.w : convertExact(r.w, from, to, EXACT_STORE)
-  const row = mode === 'time' ? { sec: r.sec, w, done: false } : { w, r: r.r, done: false }
+  // Per side: each side's own reps, or the total split the way the app splits a row (left first).
+  const left = r.L != null ? r.L : Math.ceil(r.r / 2)
+  const right = r.R != null ? r.R : Math.floor(r.r / 2)
+  const row = mode === 'time' ? { sec: r.sec, w, done: false }
+    : sided && sideRow ? sideRow({ w, done: false, sides: { L: { w, r: left, done: false }, R: { w, r: right, done: false } } })
+      : { w, r: r.r != null ? r.r : left + right, done: false }
   if (r.warmup === true) Object.assign(row, { phase: 'warmup', warmup: true, edited: true })
   if (r.rest != null) row.restSec = r.rest
   return row
@@ -131,10 +149,14 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
   return entries.map((e, i) => {
     const slot = checked.slots.get(i)
     if (!slot) return e
-    const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
-    const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
+    const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to, slot.sided, helpers.sideRow))
+    const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to, slot.sided, helpers.sideRow))
     const { carried: _carried, ...rest } = e
-    return { ...rest, sets: [...warm, ...work], sessionTarget: {
+    // The routine's Set type on the day's rows (a drop-set, rest-pause, a cluster, sets to failure),
+    // as the routine's own rows get it. A one-long-set rest-pause starts from the first working row.
+    const cfg = routine.ex[i]
+    const shaped = helpers.intensify && cfg ? helpers.intensify(S, [...warm, ...work], { ...cfg, ...(work[0]?.r > 0 ? { reps: work[0].r } : {}) }) : [...warm, ...work]
+    return { ...rest, sets: shaped, sessionTarget: {
       id: target.id,
       ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}),
       // The exercise's note for the day rides on its entry. The day's own note is read from the

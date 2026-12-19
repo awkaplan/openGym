@@ -80,9 +80,52 @@ describe('session targets (#972)', () => {
     expect(refusalsFor(S, [routine], '2026-11-10', helpers)).toEqual([])
   })
 
-  it('refuses per-side and cardio exercises explicitly instead of guessing', () => {
-    const r = { ...routine, ex: [{ id: '0025', sets: 3, reps: 10, side: true }] }
-    expect(checkTarget(target(), r, helpers).errors[0]).toContain('per side')
+  it('refuses a per-side hold explicitly instead of guessing', () => {
+    const r = { ...routine, ex: [{ id: '0025', sets: 3, sec: 30, mode: 'time', side: true }] }
+    expect(checkTarget(target({ ex: [{ id: '0025', rows: [{ sec: 30 }] }] }), r, helpers).errors[0]).toContain('per side')
+  })
+
+  // A one-arm lift planned by date: each side's reps, or both together split as the app splits them.
+  describe('a per-side rep exercise', () => {
+    const one = { ...routine, ex: [{ id: '0025', sets: 1, reps: 40, weight: 22.5, side: true, prog: 'off' }] }
+    const S = rows => ({ unit: 'lb', routines: [one], workouts: [], week: {}, active: { d: DAY }, sessionTargets: { t: { rid: 'r1', d: DAY, unit: 'lb', ex: [{ id: '0025', rows }], _ts: 1 } } })
+    it('opens at each side\'s own reps', () => {
+      const [e] = buildSessionEntries(S([{ w: 22.5, L: 20, R: 18 }]), one)
+      expect(e.sessionTarget).toBeTruthy()
+      expect(e.sets[0]).toMatchObject({ w: 22.5, r: 38, sides: { L: { w: 22.5, r: 20 }, R: { w: 22.5, r: 18 } } })
+    })
+    it('splits a total, left first', () => {
+      const [e] = buildSessionEntries(S([{ w: 22.5, r: 39 }]), one)
+      expect(e.sets[0].sides).toMatchObject({ L: { r: 20 }, R: { r: 19 } })
+    })
+    it('refuses sides on an exercise not done per side, and one side alone', () => {
+      expect(checkTarget(target({ ex: [{ id: '0025', rows: [{ w: 60, L: 8, R: 8 }] }] }), routine, helpers).errors[0]).toContain('per side')
+      expect(checkTarget({ ...target(), unit: 'lb', ex: [{ id: '0025', rows: [{ w: 22.5, L: 8 }] }] }, one, helpers).errors[0]).toContain('both sides')
+    })
+  })
+
+  // "Set 3 rest-pause" stays a rest-pause set when a date sets the numbers.
+  describe('the routine\'s Set type on the day\'s rows', () => {
+    const lat = { id: 'r1', name: 'B', ex: [{ id: '0334', sets: 3, reps: 15, repsMin: 10, weight: 35, prog: 'double', intensifier: { type: 'restpause', totalReps: 15, toTotal: true, restSec: 15, on: 'last' } }] }
+    const S = (ex = lat.ex) => ({ unit: 'lb', routines: [{ ...lat, ex }], workouts: [], week: {}, active: { d: DAY }, sessionTargets: { t: { rid: 'r1', d: DAY, unit: 'lb', ex: [{ id: ex[0].id, rows: [{ w: 35, r: 15 }, { w: 35, r: 14 }, { w: 35, r: 12 }] }], _ts: 1 } } })
+    it('keeps rest-pause on the last set, counted to its total', () => {
+      const st = S()
+      const [e] = buildSessionEntries(st, st.routines[0])
+      expect(e.sets.map(s => s.type || 'straight')).toEqual(['straight', 'straight', 'restpause'])
+      expect(e.sets[2].r).toBe(15)
+      expect(e.sets[2].clusters.reduce((n, c) => n + c.r, 0)).toBe(3)
+    })
+    it('keeps a drop-set on every set', () => {
+      const st = S([{ id: '0334', sets: 3, reps: 15, weight: 35, prog: 'double', intensifier: { type: 'dropset', count: 1, pct: 20 } }])
+      const [e] = buildSessionEntries(st, st.routines[0])
+      expect(e.sets.every(s => s.type === 'dropset' && s.drops.length === 1)).toBe(true)
+    })
+    it('a one-long-set rest-pause starts from the day\'s first working row', () => {
+      const st = S([{ id: '0334', sets: 3, reps: 10, weight: 30, prog: 'double', intensifier: { type: 'restpause', totalReps: 6, restSec: 15 } }])
+      const [e] = buildSessionEntries(st, st.routines[0])
+      expect(e.sets).toHaveLength(1)
+      expect(e.sets[0]).toMatchObject({ w: 35, r: 21, type: 'restpause' })
+    })
   })
 
   it('the newest unused target for the day wins', () => {

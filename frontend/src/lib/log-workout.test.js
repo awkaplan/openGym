@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate } from './log-workout.ts'
+import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate, routineMatches } from './log-workout.ts'
 import { setLabel, workoutVolume, setsDone } from './history.ts'
 import { best1RM } from './onerm.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
@@ -624,5 +624,27 @@ describe('per-side sets: left and right as the app logs a unilateral exercise', 
     expect(ok.workout.entries[0]).toMatchObject({ rid: 'rl', target: { side: true } })
     const totals = build(S, { date: TODAY, routineId: 'rl', exercises: [{ exercise: lunge, sets: [{ reps: 20, weight: 10 }] }] })
     expect(totals.problems[0].problem).toMatch(/per side/)
+  })
+})
+
+describe('routineMatches: a workout that looks like a routine\'s session', () => {
+  const S = {
+    unit: 'kg', workouts: [],
+    routines: [
+      { id: 'A', name: 'Full Body A', ex: [{ id: '0025' }, { id: '0027' }, { id: '0085' }, { id: '0334' }] },
+      { id: 'B', name: 'Full Body B', ex: [{ id: '0027' }, { id: '0085' }, { id: '0025' }, { id: '0150' }] },
+      { id: 'C', name: 'Arms', ex: [{ id: '0313' }, { id: '0194' }] },
+      { id: 'D', name: 'Bench only', ex: [{ id: '0025' }] },
+    ],
+  }
+  it('names the routines holding most of it, the one planned that day first', () => {
+    const m = routineMatches(S, ['0025', '0027', '0085', '0150'], ['A'])
+    expect(m.map(x => x.routineId)).toEqual(['A', 'B'])
+    expect(m[0]).toMatchObject({ name: 'Full Body A', matched: 3, of: 4, plannedThatDay: true })
+    expect(routineMatches(S, ['0025', '0027', '0085', '0150']).map(x => x.routineId)).toEqual(['B', 'A'])
+  })
+  it('a single shared exercise is not a match, unless the routine is that one exercise', () => {
+    expect(routineMatches(S, ['0313', '0025']).map(x => x.routineId)).toEqual(['D'])
+    expect(routineMatches(S, ['0999'])).toEqual([])
   })
 })

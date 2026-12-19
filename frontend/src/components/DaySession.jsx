@@ -19,7 +19,9 @@ import Icon from './Icon.jsx'
    will open that day, built the way the workout builds it (lib/session-start.js) for that date, so
    it shows the progression's numbers and the day's own where it has them (session targets,
    lib/day-session.ts). Tapping an exercise sets its numbers for that day only; the routine and its
-   progression stay as they are. Cardio and per-side exercises always open from the routine. */
+   progression stay as they are. A per-side exercise takes each side's reps; cardio and per-side
+   holds always open from the routine. The routine's Set type (drop-set, rest-pause) shapes the
+   day's rows as it shapes its own. */
 
 const ui = () => useUI.getState()
 const update = (...a) => useStore.getState().update(...a)
@@ -46,7 +48,9 @@ export function dayLabel(iso, today = todayISO()) {
   return iso === tomorrow ? t('Tomorrow') : fmtDate(iso, true)
 }
 
-const editable = cfg => modeOf(cfg) !== 'cardio' && !isPerSide(cfg)
+const editable = cfg => modeOf(cfg) !== 'cardio' && !(isPerSide(cfg) && modeOf(cfg) === 'time')
+// A rest-pause row's reps hold its bursts; the day's numbers are the set's own reps, before them.
+const ownReps = s => Math.max(0, (Number(s?.r) || 0) - (s?.act === true && Array.isArray(s.clusters) ? s.clusters.reduce((n, c) => n + (Number(c?.r) || 0), 0) : 0))
 
 /** The rows as one short line: "Warm-up 95×5 · 3 × 188×12". */
 function rowsLine(entry, cfg, speedUnit) {
@@ -93,7 +97,7 @@ function DaySession({ iso, close, onChangePlan }) {
               <div className="tt">{name}{e.sessionTarget && <span className="tag acc" style={{ marginInlineStart: 6 }}>{t('Set for this day')}</span>}</div>
               <div className="ss">{rowsLine(e, cfg, speedUnit)}</div>
               {e.sessionTarget?.exNote && <div className="ss" style={{ whiteSpace: 'pre-wrap' }}>{e.sessionTarget.exNote}</div>}
-              {!can && <div className="ss dim">{t('Cardio and per-side exercises open from the routine.')}</div>}
+              {!can && <div className="ss dim">{t('Cardio and per-side holds open from the routine.')}</div>}
             </div>
             {can && <Icon name="chevronRight" className="chev" />}
           </>
@@ -121,10 +125,13 @@ function DayExercise({ iso, routine, slot, entry, close }) {
   const S = useStore(s => s.S)
   const cfg = routine.ex[slot]
   const timed = modeOf(cfg) === 'time'
+  const sided = !timed && isPerSide(cfg)
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const [rows, setRows] = useState(() => entry.sets.map(s => ({
     w: Number(s.w) || 0,
-    v: timed ? Number(s.sec) || 0 : Number(s.r) || 0,
+    v: timed ? Number(s.sec) || 0 : ownReps(s),
+    // Per side: each side's own reps, the row's reps being both together.
+    ...(sided ? { l: s.sides ? ownReps(s.sides.L) : Math.ceil(ownReps(s) / 2), rr: s.sides ? ownReps(s.sides.R) : Math.floor(ownReps(s) / 2) } : {}),
     warmup: isWarmupRow(s),
     ...(s.restSec != null ? { rest: s.restSec } : {}),
   })))
@@ -133,12 +140,12 @@ function DayExercise({ iso, routine, slot, entry, close }) {
   const change = (i, k, v) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
   const save = rowsOrNull => {
     const change = {
-      rows: rowsOrNull && rowsOrNull.map(r => ({ w: r.w, ...(timed ? { sec: r.v } : { r: r.v }), ...(r.rest != null ? { rest: r.rest } : {}), ...(r.warmup ? { warmup: true } : {}) })),
+      rows: rowsOrNull && rowsOrNull.map(r => ({ w: r.w, ...(timed ? { sec: r.v } : sided ? { L: r.l, R: r.rr } : { r: r.v }), ...(r.rest != null ? { rest: r.rest } : {}), ...(r.warmup ? { warmup: true } : {}) })),
       note: rowsOrNull ? note : '',
     }
     if (tryThenSave(s => setDayExercise(s, routine.id, iso, slot, change))) close()
   }
-  const valid = rows.some(r => !r.warmup) && rows.every(r => r.v >= 1)
+  const valid = rows.some(r => !r.warmup) && rows.every(r => (sided ? r.l >= 1 && r.rr >= 1 : r.v >= 1))
   return <>
     <h3>{t('{0} on {1}', exerciseNameText(exOr(cfg.id)), dayLabel(iso))}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('These numbers are for this day only. The routine and its progression stay as they are.')}</div>
@@ -146,11 +153,16 @@ function DayExercise({ iso, routine, slot, entry, close }) {
       <span className="small dim" style={{ minWidth: 64 }}>{r.warmup ? t('Warm-up') : '#' + (rows.slice(0, i + 1).filter(x => !x.warmup).length)}</span>
       <label className="grow"><span className="small dim">{t('Weight ({0})', unit)}</span>
         <NumberField value={r.w} onChange={v => change(i, 'w', Math.max(0, Number(v) || 0))} aria-label={t('Weight ({0})', unit)} /></label>
-      <label className="grow"><span className="small dim">{timed ? t('Seconds') : t('Reps')}</span>
-        <NumberField value={r.v} decimal={false} onChange={v => change(i, 'v', Math.max(0, Math.round(Number(v) || 0)))} aria-label={timed ? t('Seconds') : t('Reps')} /></label>
+      {sided ? <>
+        <label className="grow"><span className="small dim">{t('Left')}</span>
+          <NumberField value={r.l} decimal={false} onChange={v => change(i, 'l', Math.max(0, Math.round(Number(v) || 0)))} aria-label={t('Left')} /></label>
+        <label className="grow"><span className="small dim">{t('Right')}</span>
+          <NumberField value={r.rr} decimal={false} onChange={v => change(i, 'rr', Math.max(0, Math.round(Number(v) || 0)))} aria-label={t('Right')} /></label>
+      </> : <label className="grow"><span className="small dim">{timed ? t('Seconds') : t('Reps')}</span>
+        <NumberField value={r.v} decimal={false} onChange={v => change(i, 'v', Math.max(0, Math.round(Number(v) || 0)))} aria-label={timed ? t('Seconds') : t('Reps')} /></label>}
       <button type="button" className="iconbtn" aria-label={t('Delete set')} title={t('Delete set')} onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}><Icon name="minus" /></button>
     </div>)}</div>
-    {rows.length < TARGET_MAX_ROWS && <Button variant="plain" icon="plus" onClick={() => setRows(rs => [...rs, { ...(rs.filter(x => !x.warmup).at(-1) || { w: 0, v: timed ? 30 : 8 }), warmup: false }])}>{t('Add set')}</Button>}
+    {rows.length < TARGET_MAX_ROWS && <Button variant="plain" icon="plus" onClick={() => setRows(rs => [...rs, { ...(rs.filter(x => !x.warmup).at(-1) || { w: 0, v: timed ? 30 : 8, ...(sided ? { l: 8, rr: 8 } : {}) }), warmup: false }])}>{t('Add set')}</Button>}
     <div style={{ height: 8 }} />
     <label className="small dim">{t('Note for this day')}</label>
     <TextArea value={note} rows={2} onChange={ev => setNote(ev.target.value)} aria-label={t('Note for this day')} />

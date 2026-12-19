@@ -56,6 +56,7 @@ export const updateWorkoutTool = {
     'Correct a logged workout (workout_id from list_workouts or get_workout), as the app does from History: move it to another date or start time (it keeps its length), change how long it took, rename it, change or clear its note (note: ""), and restate its sets.',
     'replace_sets restates only the exercises it names, every set of each, in the same shape as log_workout (reps or seconds, weight, warmup, failure, rir or rpe, cardio minutes and speed, left and right for a per-side exercise); the others stay as they are.',
     'exercises is the whole new exercise list in order, as in log_workout: one already in the workout keeps its place in the routine and its note, a new one is added (in a routine\'s session, as the routine adds it), one left out is removed.',
+    'routine_id files it as a session of that routine after the fact (History\'s "Session of"), e.g. a workout logged without one: each exercise the routine holds takes its slot there, so the routine\'s progression reads it as its own; the sets stay as logged. "" makes it no routine\'s.',
     'The volume, PR badges and next weights are worked out again as the app does after an edit.',
     'Read the workout with get_workout first, call with dry_run: true and show the user the result, and save once they agree; pass expected_revision (from the dry run) to save only if nothing changed since.',
     'Drop sets, rest-pause, cluster and distance sets are corrected in the app.',
@@ -67,6 +68,7 @@ export const updateWorkoutTool = {
     duration_min: z.number().min(1).max(MAX_DURATION_MIN).optional().describe('How long it really took, in minutes. The start stays.'),
     name: z.string().min(1).max(EDIT_LIMITS.maxName).optional().describe('A new name for the session.'),
     note: z.string().max(EDIT_LIMITS.maxNote).optional().describe('The note on the whole session; "" clears it.'),
+    routine_id: z.string().max(120).optional().describe('The routine it was a session of (list_routines), filed under it after the fact; "" for none.'),
     unit: z.enum(['kg', 'lb']).optional().describe('The unit the weights are given in; defaults to the profile\'s.'),
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speeds and distances are given in; defaults to the profile\'s.'),
     replace_sets: z.array(replaceSchema).min(1).max(EDIT_LIMITS.maxExercises).optional(),
@@ -79,7 +81,7 @@ export const updateWorkoutTool = {
     // was when first read: a retry after another device changed either reads the same numbers the same way.
     let unit = null, meanings = null
     const changes = {
-      date: p.date, start: p.start, durationMin: p.duration_min, name: p.name, note: p.note, unit: p.unit, speedUnit: p.speed_unit,
+      date: p.date, start: p.start, durationMin: p.duration_min, name: p.name, note: p.note, unit: p.unit, speedUnit: p.speed_unit, routineId: p.routine_id,
       ...(p.exercises != null ? { exercises: exercisesOf(p.exercises) } : {}),
       ...(p.replace_sets != null ? { replaceSets: p.replace_sets.map(x => ({ exercise: x.exercise, index: x.index, note: x.note, sets: setsOf(x.sets) })) } : {}),
     }

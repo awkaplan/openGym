@@ -6193,7 +6193,7 @@ export default {
   "cable d-handle": "pega em D",
   "lat bar": "barra de puxada",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "O cardio e os exercícios por lado começam pela rotina.",
+  "Cardio and per-side holds open from the routine.": "O cardio e as isometrias por lado começam pela rotina.",
   "Change what's planned": "Mudar o que está planeado",
   "Coming up": "A seguir",
   "Note for this day": "Nota para este dia",
@@ -6208,4 +6208,13 @@ export default {
   "Use the routine's numbers": "Usar os números da rotina",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "O que registaste e o que está planeado, por data ou todas as semanas. Toca num dia para o ver ou alterar.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Primeira vez nesta rotina: as séries e repetições dela, com os {0} {1} que levantaste da última vez.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "O plano mudou: as novas séries e repetições, com os {0} {1} que levantaste da última vez.",
+  "Reps added": "Repetições adicionadas",
+  "Reps in all": "Repetições no total",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "A tua última série passa a rest-pause: depois das suas repetições, rajadas curtas até {0} repetições no total, com {1}s de descanso antes de cada uma. As outras séries ficam normais.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Uma única série rest-pause: {0} repetições para começar, depois rajadas curtas até {1} repetições no total, com {2}s de descanso antes de cada uma.",
+  "Session of": "Sessão da rotina",
+  "Couldn’t file it under that routine.": "Não foi possível associá-lo a essa rotina.",
 }

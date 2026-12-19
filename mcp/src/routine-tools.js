@@ -11,7 +11,7 @@
    logged workout. */
 import crypto from 'node:crypto'
 import { z } from 'zod'
-import { getRoutine, withCustomsIndexed, todayIso, dayTargetsView } from './tools.js'
+import { getRoutine, withCustomsIndexed, todayIso, dayTargetsView, opensAtView } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, writeLimit } from './write-tools.js'
@@ -117,11 +117,12 @@ const intensifierSchema = z.union([
     on: z.enum(['last', 'every', 'one_set']).optional().describe('Which sets. dropset: "every" (the default) or "last". restpause: "one_set" (the default, the whole exercise is one long rest-pause set) or "last" (the planned sets stay straight and the last one goes on in bursts, "set 3 rest-pause"). Not for cluster.'),
     drops: z.number().int().min(INTENSIFIER_LIMITS.drops[0]).max(INTENSIFIER_LIMITS.drops[1]).optional().describe('dropset: drops after the set, with no rest (default 1).'),
     percent: z.number().int().min(INTENSIFIER_LIMITS.percent[0]).max(INTENSIFIER_LIMITS.percent[1]).optional().describe('dropset: how much lighter each drop is, percent (default 20).'),
-    extra_reps: z.number().int().min(1).max(ROUTINE_LIMITS.maxReps).optional().describe('restpause: the reps wanted past the set\'s own, split into short bursts (default the set\'s reps).'),
+    extra_reps: z.number().int().min(1).max(ROUTINE_LIMITS.maxReps).optional().describe('restpause: the reps wanted past the set\'s own, split into short bursts (default the set\'s reps). Not with to_total.'),
+    to_total: z.number().int().min(2).max(ROUTINE_LIMITS.maxReps).optional().describe('restpause: the set\'s reps in all, bursts included, for "add reps to 15 total": the bursts are whatever the set\'s own reps leave (12 reps, then 3 in bursts), wherever progression puts those reps. Not with extra_reps.'),
     mini_set_reps: z.number().int().min(1).max(50).optional().describe('cluster: reps in each mini-set (default about a third of the reps).'),
     rest_sec: z.number().int().min(INTENSIFIER_LIMITS.restSec[0]).max(INTENSIFIER_LIMITS.restSec[1]).optional().describe('restpause: rest before each burst (default 15). cluster: rest between mini-sets (default 20).'),
   }),
-]).describe('A drop-set, rest-pause or cluster set, as the app\'s Set type plans it, e.g. {type: "restpause", on: "last", extra_reps: 6, rest_sec: 15}. Numbers left out keep what the slot has. Rep exercises without pyramid sets; "none" takes it away.')
+]).describe('A drop-set, rest-pause or cluster set, as the app\'s Set type plans it, e.g. {type: "restpause", on: "last", extra_reps: 6, rest_sec: 15}, or {type: "restpause", on: "last", to_total: 15} for "set 3 rest-pause, add reps to 15 total". Numbers left out keep what the slot has. Rep exercises without pyramid sets; "none" takes it away.')
 
 const exerciseSchema = z.looseObject({
   exercise: z.string().min(1).max(120).describe('Exercise name as the user said it ("barbell squat"), or an exercise id from search_exercises or an earlier answer (an id never matches the wrong exercise).'),
@@ -130,7 +131,7 @@ const exerciseSchema = z.looseObject({
   sets: z.number().int().min(1).max(ROUTINE_LIMITS.maxSets).optional().describe('Number of sets. Omit for the profile\'s default (3 unless they set their own).'),
   reps: z.number().int().min(1).max(ROUTINE_LIMITS.maxReps).optional().describe('Reps per set, for a rep exercise. With reps_min it is the top of the rep range.'),
   reps_min: z.number().int().min(1).max(ROUTINE_LIMITS.maxReps).optional().describe('The bottom of a rep range, below reps: "8 to 12" is reps_min 8, reps 12 (what get_routine reads back as reps_min and reps). Only under double, steady or triple progression, set by `policy` here or on the routine.'),
-  policy: z.enum(POLICY_INPUTS).optional().describe('This exercise\'s own progression rule, over the routine\'s (get_routine: policy_override). linear, greyskull, double, steady, triple, undulating, density, ladder, wendler (5/3/1), accumulation (accumulation / intensification) or off for reps; time or off for a hold. default takes the override away. wendler and accumulation run on a training max and are set per exercise only.'),
+  policy: z.enum(POLICY_INPUTS).optional().describe('This exercise\'s own progression rule, over the routine\'s (get_routine: policy_override). linear, greyskull, double, steady, triple, undulating, density, ladder, wendler (5/3/1), accumulation (accumulation / intensification) or off for reps; time or off for a hold. default takes the override away. wendler and accumulation run on a training max and are set per exercise only. off is how to lock an exercise to the numbers you write (an outside coach managing the loads): it opens at exactly its stored sets, reps and weight every time, unless the profile starts planned sessions from the last session (preview_session: starts_from). Its sessions still count in history and 1RMs.'),
   training_max: z.number().positive().optional().describe('The training max (TM) wendler and accumulation work every set out of, in `unit`. Omit to start from 90 % of the best estimated 1RM, or to keep the one the slot has. Setting it starts the rule again from week 1 / accumulation.'),
   training_max_increment: z.number().positive().optional().describe('What the training max goes up by each new cycle, in `unit`. Omit for the exercise\'s weight step.'),
   accumulation_percent: z.number().min(TM_LIMITS.pct[0]).max(TM_LIMITS.pct[1]).optional().describe(`accumulation only: the share of the training max the accumulation sets use, percent (default ${TM_DEFAULTS.accPct}). Their reps climb from reps_min to reps.`),
@@ -170,6 +171,7 @@ const folderSchema = z.string().max(FOLDER_MAX * 3)
 // The training-max rules need a TM per lift, so a whole routine never takes them (ROUTINE_POLICIES).
 const routinePolicySchema = z.enum([...ROUTINE_POLICIES, 'default']).describe('The routine\'s progression rule for its exercises (get_routine: policy): linear, greyskull, double, steady, triple, undulating, density, ladder or off. default follows the profile\'s. An exercise\'s own policy wins over it. wendler and accumulation are only an exercise\'s own policy.')
 const noteSchema = z.string().max(ROUTINE_NOTE_MAX * 2)
+const excludeSchema = z.boolean().describe('The app\'s "Keep out of progression" for the whole routine (a deload or rehab block): every exercise opens at exactly its stored numbers whatever the profile\'s settings, and its sessions move no progression, here or in other routines. To lock only some exercises\' loads, give those policy "off" instead.')
 
 export const createRoutineTool = {
   name: 'create_routine',
@@ -184,6 +186,7 @@ export const createRoutineTool = {
     '`folder` files it under that folder in Plan: when the user keeps related routines in a folder (a programme, a training block), put the new one there too, and ask when it is not clear which.',
     'Training max rules, per exercise: {exercise: "squat", policy: "wendler", training_max: 140} runs 5/3/1 (5s, 3s, 5/3/1 with the last set as many reps as possible, then a deload week); policy "accumulation" with reps_min and reps builds reps at a share of the training max, then a few heavy intensification sessions. Top set and back-off: back_off_percent (and back_off_reps). sets_to_failure: "last", "all" or set numbers.',
     '`note` is a note for the whole routine, shown at the top of its workout.',
+    'The answer is the routine as get_routine reads it, dry runs included: each exercise\'s `opens_at` is what the app will really open it at today, and `overridden_by_policy` flags one the progression or history opens at other numbers than you wrote. Check those before calling a save right.',
     'Call with dry_run: true first when you interpreted anything, show the preview, and save once the user agrees.',
   ].join(' '),
   schema: {
@@ -192,6 +195,7 @@ export const createRoutineTool = {
     note: noteSchema.optional().describe(`A note for the whole routine (how to run it), shown at the top of its workout. Plain text, line breaks kept, at most ${ROUTINE_NOTE_MAX} characters.`),
     exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises),
     policy: routinePolicySchema.optional(),
+    exclude_from_progression: excludeSchema.optional(),
     weekdays: weekdaysSchema.optional().describe('The weekdays to plan it on.'),
     unit: z.enum(['kg', 'lb']).optional().describe('The unit weights are given in; defaults to the profile\'s.'),
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speed is given in; defaults to the profile speed unit.'),
@@ -212,6 +216,8 @@ export const updateRoutineTool = {
     'Each exercise takes the same reps_min, policy, training_max (and the other training-max numbers), back_off_percent, back_off_reps, sets_to_failure, superset, bands, side, bodyweight, increment, hold_sec, tempo, pyramid, pyramid_weight, pyramid_rest_sec, target_rir, target_rpe, intensifier, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
     '`folder` moves it to that folder (an existing one from list_routines, or a new name) and "" takes it out of its folder; omit it to leave it where it is.',
     '`note` replaces the routine\'s own note and "" clears it; omit it to leave the note as it is.',
+    '`exclude_from_progression` switches the routine\'s "Keep out of progression" on or off; policy "off" on an exercise locks just that one to the numbers written.',
+    'The answer, dry runs included, is the routine as get_routine reads it after the change, with each exercise\'s `opens_at` (what the app will really open it at today) and `overridden_by_policy`: a correct-looking save can still open at other numbers, so read those.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
   ].join(' '),
   schema: {
@@ -222,6 +228,7 @@ export const updateRoutineTool = {
     exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises).optional(),
     add_exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises).optional(),
     policy: routinePolicySchema.optional(),
+    exclude_from_progression: excludeSchema.optional(),
     weekdays: weekdaysSchema.optional(),
     unit: z.enum(['kg', 'lb']).optional(),
     speed_unit: z.enum(['kmh', 'mph']).optional(),
@@ -229,8 +236,8 @@ export const updateRoutineTool = {
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => {
-    if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null && p.folder == null && p.note == null) {
-      return { saved: false, problems: [{ field: 'routine', problem: 'nothing to change: pass name, exercises, add_exercises, policy, folder, note or weekdays' }] }
+    if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null && p.folder == null && p.note == null && p.exclude_from_progression == null) {
+      return { saved: false, problems: [{ field: 'routine', problem: 'nothing to change: pass name, exercises, add_exercises, policy, exclude_from_progression, folder, note or weekdays' }] }
     }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
@@ -301,7 +308,9 @@ const dayView = (S, v) => {
 
 const daySetSchema = z.looseObject({
   weight: z.number().min(0).max(2000).optional().describe('The load in `unit`: needed on a rep exercise (0 for none; on a bodyweight exercise, the load added), optional on a timed one.'),
-  reps: z.number().int().min(1).max(100).optional().describe('Reps, on a rep exercise.'),
+  reps: z.number().int().min(1).max(200).optional().describe('Reps, on a rep exercise (1 to 100). On a per-side one, both sides together, split left first; or give left_reps and right_reps.'),
+  left_reps: z.number().int().min(1).max(100).optional().describe('A per-side exercise (one-arm, single-leg): the left side\'s reps. With right_reps, instead of reps.'),
+  right_reps: z.number().int().min(1).max(100).optional().describe('A per-side exercise: the right side\'s reps. With left_reps.'),
   seconds: z.number().int().min(1).max(3600).optional().describe('Seconds, on a timed exercise (a hold).'),
   rest_sec: z.number().int().min(0).max(REST_MAX).optional().describe(`The rest after this set, 0 to ${REST_MAX} s (0: no timer). Omitted: the exercise's own rest.`),
   warmup: z.literal(true).optional().describe('A warm-up set: shown first, typed as a warm-up.'),
@@ -324,7 +333,8 @@ export const planDayTool = {
     'Plan one date in the user\'s openGym plan, as the app\'s day sheet does: the routines to train that day (several are trained as one session, in the order given), a rest day, or back to the weekly plan, and optionally that day\'s own numbers. It syncs to their devices; get_week_plan reads it back as "override", with the numbers under `targets`.',
     'For a plan that runs by date rather than by weekday (a calendar, an A/B rotation, a session moved to Friday), create the routines first, then plan each date. A date can be today or up to a year ahead; a session already done is logged with log_workout, not planned.',
     'routine_ids from list_routines; [] puts the date back on the weekly plan, and so does naming just the routines its weekday already has. rest: true makes it a rest day. The answer has `before` and `after` for that date.',
-    'targets: the sets (weight and reps, or seconds, a rest, warm-ups) and notes for that date only, per routine. Put one session\'s loads, plate math and session notes here, not in the routine, which stays the template for every other day; the workout opens at these sets that day and the routine and its progression are left as they are. Cardio and per-side exercises cannot be set; leave them out and they open from the routine. targets replaces every number the date had: a routine the date holds and targets does not name loses its numbers, and [] takes them all away. Omit targets to keep what the date has. targets alone (no routine_ids) sets numbers for the routines the date already holds.',
+    'targets: the sets (weight and reps, or seconds, a rest, warm-ups) and notes for that date only, per routine. Put one session\'s loads, plate math and session notes here, not in the routine, which stays the template for every other day; the workout opens at these sets that day and the routine and its progression are left as they are. A per-side exercise takes left_reps and right_reps per set (or reps for both together). The routine\'s Set type shapes the day\'s sets as it shapes its own: rest-pause on the last set, a drop-set, sets to failure stay what they are, so give the set\'s own reps and let the routine\'s intensifier add the bursts. Cardio and per-side holds cannot be set; leave them out and they open from the routine. targets replaces every number the date had: a routine the date holds and targets does not name loses its numbers, and [] takes them all away. Omit targets to keep what the date has. targets alone (no routine_ids) sets numbers for the routines the date already holds.',
+    'The answer, dry runs included, has `opens_at`: per routine on that date, every exercise\'s opening sets as the app will build them, so check what will open, not only what you sent.',
     'Call with dry_run: true first when you interpreted anything. Pass expected_revision (from list_routines or get_routine) to save only over the plan the user saw.',
   ].join(' '),
   schema: {
@@ -350,6 +360,10 @@ export const planDayTool = {
         weekly_plan: dayView(S, { routine_ids: weekdayIds(S, out.date) }),
         ...(targets.length ? { targets } : {}),
         ...(out.targets_cleared ? { targets_removed: out.targets_cleared } : {}),
+        // What each routine will open at that date, built from the document as saved (or as it
+        // would be): the day's own numbers, the Set types and progression all applied.
+        opens_at: ids.map(id => (S.routines || []).find(r => r && r.id === id)).filter(Boolean)
+          .map(r => ({ routine_id: r.id, routine_name: r.name, exercises: opensAtView(S, r, out.date) })),
       }
     },
   }),

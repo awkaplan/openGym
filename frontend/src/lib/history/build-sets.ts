@@ -318,8 +318,11 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
   // is that activation set (the label reads "60×8+4+2+1+1"). That is the shape bursts added live
   // already have. Warm-ups the plan asks for stay in front of it.
   const restSec = Math.max(5, cfg!.intensifier!.restSec || 15)
-  const burstReps = Math.max(1, Math.round(cfg!.intensifier!.totalReps!) || 1)
   const activation = Math.max(1, Math.round(cfg!.reps!) || 1)
+  // The reps the bursts carry after an activation set of `a` reps: the number planned, or what is
+  // left to reach the total when the plan counts to one ("rest-pause to 15 in all", toTotal).
+  const burstsAfter = (a: number): number => restPauseBursts(cfg!.intensifier, a)
+  const burstReps = burstsAfter(activation)
   const rowOf = (weight: number, a: number, b: number): SetRow => ({ w: weight, r: a + b, done: false, type: 'restpause', act: true, clusters: splitBurstReps(b).map(r => ({ r, restSec })) })
   // On the last set only: every set stays as built, and the last work row is its own activation
   // set (its reps and weight as planned, a pyramid's or a ramp's included) with the bursts after
@@ -330,9 +333,11 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
     if (lastWork < 0) return sets
     const last = sets[lastWork]!
     const asRestPause = (row: SetRow, bursts: number): SetRow => ({ ...rowOf(row.w || 0, Math.max(1, Math.round(row.r!) || activation), bursts), ...(row.failure ? { failure: true } : {}) })
+    // Counted to a total, the bursts are what the set's own reps leave to it (both sides together).
+    const lastBursts = burstsAfter(Math.max(1, Math.round(last.r!) || activation))
     const shaped = isSideSet(last)
-      ? syncSideAggregate({ ...last, type: 'restpause', act: true, sides: { L: asRestPause(last.sides.L!, Math.ceil(burstReps / 2)), R: asRestPause(last.sides.R!, Math.floor(burstReps / 2)) } })
-      : asRestPause(last, burstReps)
+      ? syncSideAggregate({ ...last, type: 'restpause', act: true, sides: { L: asRestPause(last.sides.L!, Math.ceil(lastBursts / 2)), R: asRestPause(last.sides.R!, Math.floor(lastBursts / 2)) } })
+      : asRestPause(last, lastBursts)
     return sets.map((s, i) => (i === lastWork ? shaped : s))
   }
   const warm = sets.filter(isWarmupRow)
@@ -351,12 +356,22 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
 }
 
 /**
+ * The reps a rest-pause plan's bursts add after an activation set of `activation` reps. `totalReps`
+ * is those burst reps, or with `toTotal` the reps of the whole set, bursts included ("to 15 in all":
+ * 12 then 3 in bursts), so a set whose reps progression moved still ends at the total. At least one.
+ */
+export function restPauseBursts(intensifier: ExerciseCfg['intensifier'] | null | undefined, activation: number): number {
+  const n = Math.max(1, Math.round(Number(intensifier?.totalReps)) || 1)
+  return intensifier?.toTotal === true ? Math.max(1, n - Math.max(0, Math.round(activation) || 0)) : n
+}
+
+/**
  * The reps a rest-pause row asks for (#1252): its activation set and its bursts. A row planned
  * since 1.4.6 carries both in `r` (`act`); an older one was the bursts alone, behind a warm-up.
  */
 export function restPauseGoal(target: ExerciseCfg | null | undefined, row: MaybeRow): number {
-  const bursts = Math.max(1, Math.round(target?.intensifier?.totalReps!) || 1)
   const activation = Math.max(1, Math.round(target?.reps!) || 1)
+  const bursts = restPauseBursts(target?.intensifier, activation)
   if (isSideSet(row)) {
     const act = row.sides?.L?.act === true || row.act === true
     return (act ? activation : 0) + bursts

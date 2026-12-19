@@ -6100,7 +6100,7 @@ export default {
   "cable d-handle": "taljan D-kahva",
   "lat bar": "ylätaljatanko",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Kardio ja puolikohtaiset liikkeet alkavat ohjelman luvuista.",
+  "Cardio and per-side holds open from the routine.": "Kardio ja puolikohtaiset pidot alkavat ohjelman luvuista.",
   "Change what's planned": "Muuta suunniteltua",
   "Coming up": "Tulossa",
   "Note for this day": "Muistiinpano tälle päivälle",
@@ -6115,4 +6115,13 @@ export default {
   "Use the routine's numbers": "Käytä ohjelman lukuja",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Mitä olet kirjannut ja mitä on suunniteltu, päivämäärän mukaan tai joka viikko. Napauta päivää nähdäksesi tai muuttaaksesi sen.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Ensimmäinen kerta tässä ohjelmassa: sen sarjat ja toistot, viimeksi nostamallasi painolla {0} {1}.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Suunnitelma muuttui: uudet sarjat ja toistot, viimeksi nostamallasi painolla {0} {1}.",
+  "Reps added": "Lisätoistot",
+  "Reps in all": "Toistot yhteensä",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Viimeisestä sarjastasi tulee rest-pause-sarja: sen toistojen jälkeen lyhyitä osia, kunnes toistoja on yhteensä {0}, ja jokaista ennen {1} s tauko. Muut sarjat pysyvät tavallisina.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Yksi rest-pause-sarja: aluksi {0} toistoa, sitten lyhyitä osia, kunnes toistoja on yhteensä {1}, ja jokaista ennen {2} s tauko.",
+  "Session of": "Kuuluu ohjelmaan",
+  "Couldn’t file it under that routine.": "Ohjelmaan liittäminen epäonnistui.",
 }

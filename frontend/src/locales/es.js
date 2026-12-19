@@ -6193,7 +6193,7 @@ export default {
   "cable d-handle": "agarre en D",
   "lat bar": "barra de jalón",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "El cardio y los ejercicios por lado empiezan desde la rutina.",
+  "Cardio and per-side holds open from the routine.": "El cardio y los isométricos por lado empiezan desde la rutina.",
   "Change what's planned": "Cambiar lo planeado",
   "Coming up": "Próximamente",
   "Note for this day": "Nota para este día",
@@ -6208,4 +6208,13 @@ export default {
   "Use the routine's numbers": "Usar los números de la rutina",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Lo que registraste y lo que está planeado, por fecha o cada semana. Toca un día para verlo o cambiarlo.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Primera vez en esta rutina: sus series y reps, con los {0} {1} que levantaste la última vez.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "El plan cambió: sus nuevas series y reps, con los {0} {1} que levantaste la última vez.",
+  "Reps added": "Reps añadidas",
+  "Reps in all": "Reps en total",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Tu última serie se vuelve una serie rest-pause: tras sus reps, ráfagas cortas hasta {0} reps en total, con {1}s de descanso antes de cada una. Las demás series siguen normales.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Una sola serie rest-pause: {0} reps para empezar, y luego ráfagas cortas hasta {1} reps en total, con {2}s de descanso antes de cada una.",
+  "Session of": "Sesión de la rutina",
+  "Couldn’t file it under that routine.": "No se pudo asignar a esa rutina.",
 }

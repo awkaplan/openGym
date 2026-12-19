@@ -158,6 +158,8 @@ function cleanRow(r: SessionTargetRow): SessionTargetRow {
   const out: SessionTargetRow = {}
   if (r.w != null) out.w = r.w
   if (r.r != null) out.r = r.r
+  if (r.L != null) out.L = r.L
+  if (r.R != null) out.R = r.R
   if (r.sec != null) out.sec = r.sec
   if (r.rest != null) out.rest = r.rest
   if (r.warmup === true) out.warmup = true

@@ -6203,7 +6203,7 @@ export default {
   "cable d-handle": "maniglia a D",
   "lat bar": "barra per lat machine",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Il cardio e gli esercizi per lato partono dalla routine.",
+  "Cardio and per-side holds open from the routine.": "Il cardio e le tenute per lato partono dalla routine.",
   "Change what's planned": "Cambia quanto previsto",
   "Coming up": "In arrivo",
   "Note for this day": "Nota per questo giorno",
@@ -6218,4 +6218,13 @@ export default {
   "Use the routine's numbers": "Usa i numeri della routine",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Quello che hai registrato e quello che è in programma, per data o ogni settimana. Tocca un giorno per vederlo o cambiarlo.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Prima volta in questa routine: le sue serie e ripetizioni, con i {0} {1} che hai sollevato l’ultima volta.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Piano cambiato: le nuove serie e ripetizioni, con i {0} {1} che hai sollevato l’ultima volta.",
+  "Reps added": "Ripetizioni aggiunte",
+  "Reps in all": "Ripetizioni in tutto",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "La tua ultima serie diventa una serie rest-pause: dopo le sue ripetizioni, brevi blocchi fino a {0} ripetizioni in tutto, con {1} s di recupero prima di ciascuno. Le altre serie restano normali.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Una sola serie rest-pause: {0} ripetizioni iniziali, poi brevi blocchi fino a {1} ripetizioni in tutto, con {2} s di recupero prima di ciascuno.",
+  "Session of": "Sessione della routine",
+  "Couldn’t file it under that routine.": "Impossibile assegnarlo a quella routine.",
 }

@@ -23,6 +23,7 @@ import { canonicalExId, EXIDX } from './exercises.ts'
 import { mergedInto } from './exercise-merge.js'
 import { deviceZone } from './finish-workout.ts'
 import { exerciseMuscleSnapshot } from './muscles.ts'
+import { stampWorkout } from './sync-merge.ts'
 import type { Entry, ISODate, SetRow, Workout } from '../types/model.ts'
 
 /** One exercise's sets restated (update_workout's replace_sets): which one, by name or id, or by
@@ -47,11 +48,13 @@ export interface WorkoutChanges {
   exercises?: LoggedExerciseInput[]
   /** Only these exercises' sets; the rest of the workout as it is. */
   replaceSets?: ReplaceSetsInput[]
+  /** The routine it was a session of (linkWorkoutToRoutine); '' for none. */
+  routineId?: unknown
 }
 
 export interface WorkoutEditResult {
   workout: Workout
-  /** What changed, in the order it was applied: 'sets', 'name', 'note', 'duration', 'date'. */
+  /** What changed, in the order it was applied: 'routine', 'sets', 'name', 'note', 'duration', 'date'. */
   changed: string[]
   customEx: CustomExercise[]
   resolved: ResolvedExercise[]
@@ -163,6 +166,58 @@ function withNote(e: Entry, note: unknown): Entry {
 }
 
 /**
+ * Files a logged workout as a session of routine `rid` after the fact (S mutated), as if it had been
+ * started from it, or as no routine's with `rid` ''. History's "Session of" and update_workout's
+ * routine_id. Every exercise the routine holds takes its slot there, with the target and plan the
+ * routine would have opened it at that day, so the routine's progression reads it as its own; the
+ * others stay in it beside them, as a routine's session holds an exercise added to it. The sets,
+ * notes and everything else logged stay as they are. A workout logged without its routine counted
+ * for the exercise's whole history but not for the routine, so the routine took its first session
+ * for a first time: this is how to say which routine it was.
+ * → { workout } or { problems }.
+ */
+export function linkWorkoutToRoutine(S: LogProfile, ref: unknown, rid: unknown, { now = Date.now() }: { now?: number } = {}): { workout: Workout; problems?: undefined } | { problems: LogProblem[]; workout?: undefined } {
+  const current = findLoggedWorkout(S, ref)
+  if (!current) return { problems: [notFound(S)] }
+  const key = keyOf(current)
+  const entries = list(current.entries).filter((e): e is Entry => !!e)
+  let next: Workout
+  if (rid === '' || rid === null) {
+    if (!list(current.routineIds).length && !entries.some(e => e.rid)) return { problems: [{ field: 'routine_id', problem: 'the workout is not a session of any routine already' }] }
+    // Freestyle: no routine, and no slot of one on its exercises. Each keeps what it was built with.
+    next = { ...current, routineIds: [], entries: entries.map(e => { const { rid: _r, planned: _p, sg: _g, ...rest } = e; return rest as Entry }) }
+  } else {
+    const routine = list(S.routines).find(r => r?.id === rid)
+    if (!routine) return { problems: [{ field: 'routine_id', problem: 'no routine with this id', candidates: list(S.routines).filter(Boolean).map(r => ({ id: r.id, name: r.name || '' })) }] }
+    if (list(current.routineIds).length === 1 && current.routineIds![0] === rid && entries.every(e => !e.rid || e.rid === rid)) return { problems: [{ field: 'routine_id', problem: `it is already a session of ${routine.name || 'this routine'}` }] }
+    // The workout as a description of itself: its own exercises and sets, read the way it was logged.
+    const described: DescribedEntries = {
+      entries: entries.map(e => ({ id: e.id, sets: e.sets, target: { ...(isPerSide(e.target) ? { side: true } : {}) } as Entry['target'] })),
+      customEx: [],
+      resolved: entries.map(e => ({ input: e.id, id: e.id, name: nameOf(S, e.id), mode: modeOf({ ...(e.target || {}), id: e.id }), ...(isPerSide(e.target) ? { perSide: true as const } : {}) })),
+    }
+    // What a dumbbell weight meant in it stays what it means.
+    const meanings = Object.fromEntries(entries.map(e => [e.id, String((e.target as { dbLoad?: unknown } | null)?.dbLoad || 'as')]))
+    const made = routineSessionEntries(S, String(rid), described, { d: current.d, start: Number(current.start) || 0, replaceId: key, meanings })
+    if (made.problems) return { problems: made.problems.map(p => ({ ...p, field: p.field.replace(/^exercises\[(\d+)\]/, (_, j) => `entries[${j}] (${nameOf(S, entries[Number(j)]!.id)})`) })) }
+    next = {
+      ...current,
+      routineIds: [String(rid)],
+      // The slot's target, plan and routine on the entry; its sets and the rest as logged.
+      entries: entries.map((e, i) => {
+        const m = made.entries[i]!
+        const { rid: _r, planned: _p, sg: _g, noProg: _n, ...rest } = e
+        return { ...rest, target: m.target, ...(m.planned ? { planned: m.planned } : {}), rid: m.rid, ...(m.sg != null ? { sg: m.sg } : {}), ...(m.noProg === true || e.noProg === true ? { noProg: true } : {}) } as Entry
+      }),
+    }
+  }
+  const stamped = stampWorkout(next, now)
+  S.workouts = list(S.workouts).map(w => (sameWorkout(w, current) ? stamped : w))
+  S._ts = Math.max(now, (Number(S._ts) || 0) + 1)
+  return { workout: stamped }
+}
+
+/**
  * update_workout: the workout `ref` names, changed as `changes` say, in `S` (mutated only when it
  * all works). `unit` and `meanings` are log_workout's (buildLoggedWorkout): what a weight without
  * its own unit is in, and what each dumbbell weight means, fixed by the caller across attempts.
@@ -186,8 +241,8 @@ export function updateLoggedWorkout(S: LogProfile, ref: unknown, changes: Workou
   if (name === '') problems.push({ field: 'name', problem: 'a workout keeps a name' })
   const note = c.note == null ? null : String(c.note).trim().slice(0, NOTE_MAX)
   if (c.exercises != null && c.replaceSets != null) problems.push({ field: 'exercises', problem: 'pass the whole exercise list (exercises) or the sets of some (replace_sets), not both' })
-  const anything = c.date != null || c.start != null || minutes != null || name != null || note != null || c.exercises != null || c.replaceSets != null
-  if (!anything) problems.push({ field: 'workout', problem: 'nothing to change: pass date, start, duration, name, note, exercises or replace_sets' })
+  const anything = c.date != null || c.start != null || minutes != null || name != null || note != null || c.exercises != null || c.replaceSets != null || c.routineId != null
+  if (!anything) problems.push({ field: 'workout', problem: 'nothing to change: pass date, start, duration, name, note, routine_id, exercises or replace_sets' })
   if (problems.length) return { problems }
 
   const key = keyOf(current)
@@ -197,6 +252,12 @@ export function updateLoggedWorkout(S: LogProfile, ref: unknown, changes: Workou
   // The editor works on a copy of what it changes, so a problem found halfway leaves S as it was,
   // and a session running on another device (S.active) is not the editor's to close.
   const work: LogProfile = { ...S, active: null, workouts: [...list(S.workouts)], ...(S.exWeights ? { exWeights: { ...S.exWeights } } : {}) }
+  // The routine first, so exercises added below take the routine's slots as in its session.
+  if (c.routineId != null) {
+    const linked = linkWorkoutToRoutine(work, key, c.routineId, { now })
+    if (linked.problems) return { problems: linked.problems }
+    changed.push('routine')
+  }
   const edits = name != null || note != null || c.exercises != null || c.replaceSets != null
   if (edits) {
     const active = editCompletedSession(work, key) as Workout & { noProg?: boolean; customName?: boolean; entries: Entry[] }
@@ -259,7 +320,7 @@ export function updateLoggedWorkout(S: LogProfile, ref: unknown, changes: Workou
         // routine nobody had done yet, else added beside them with its rid (as the editor's Add
         // does); freestyle, as a freestyle session has them.
         const fresh = d.entries.map((_, i) => i).filter(i => !kept[i])
-        const rid = list(current.routineIds).find(id => list(S.routines).some(r => r?.id === id && list(r.ex).length))
+        const rid = list(work.workouts!.find(w => sameWorkout(w, current))?.routineIds).find(id => list(S.routines).some(r => r?.id === id && list(r.ex).length))
         let added: Entry[] = fresh.map(i => d.entries[i]!)
         if (fresh.length && rid) {
           const subset: DescribedEntries = { entries: added, customEx: d.customEx, resolved: fresh.map(i => d.resolved[i]!) }

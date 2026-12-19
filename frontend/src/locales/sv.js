@@ -6240,7 +6240,7 @@ export default {
   "cable d-handle": "D-handtag",
   "lat bar": "latsdragsstång",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Kondition och övningar per sida börjar från rutinen.",
+  "Cardio and per-side holds open from the routine.": "Kondition och hållningar per sida börjar från rutinen.",
   "Change what's planned": "Ändra det planerade",
   "Coming up": "Kommande",
   "Note for this day": "Anteckning för dagen",
@@ -6255,4 +6255,13 @@ export default {
   "Use the routine's numbers": "Använd rutinens siffror",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Det du har loggat och det som är planerat, per datum eller varje vecka. Tryck på en dag för att se eller ändra den.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Första gången i den här rutinen: dess set och reps, med de {0} {1} du lyfte senast.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Planen har ändrats: de nya seten och repsen, med de {0} {1} du lyfte senast.",
+  "Reps added": "Tillagda reps",
+  "Reps in all": "Reps totalt",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Ditt sista set blir ett rest-pause-set: efter dess reps korta burstar upp till {0} reps totalt med {1} s vila före varje. De andra seten är som vanligt.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Ett rest-pause-set: {0} reps först, sedan korta burstar upp till {1} reps totalt med {2} s vila före varje.",
+  "Session of": "Hör till rutinen",
+  "Couldn’t file it under that routine.": "Kunde inte koppla det till den rutinen.",
 }

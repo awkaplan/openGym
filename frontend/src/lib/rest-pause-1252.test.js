@@ -96,3 +96,33 @@ describe('rest-pause on the last set only', () => {
     expect(p).toMatchObject({ kind: 'up', weight: 62.5 })
   })
 })
+
+// "Set 3 rest-pause: add reps to 15 total": toTotal counts the set's reps in all, so the bursts are
+// what the set's own reps leave, wherever progression put them.
+describe('rest-pause to a total', () => {
+  const sum = row => row.clusters.map(c => c.r).reduce((a, b) => a + b, 0)
+  it('on the last set: the bursts make up the rest of the total', () => {
+    const c = cfg({ reps: 15, intensifier: { type: 'restpause', totalReps: 15, toTotal: true, restSec: 15, on: 'last' } })
+    const rows = applyIntensifierPlan([{ w: 35, r: 15, done: false }, { w: 35, r: 14, done: false }, { w: 35, r: 12, done: false }], c)
+    expect(rows.map(r => r.r)).toEqual([15, 14, 15])
+    expect(sum(rows[2])).toBe(3)
+    expect(setLabel(LIFT, rows[2], c)).toContain('35×12+')
+  })
+  it('one long set: the activation set, then bursts up to the total', () => {
+    const c = cfg({ intensifier: { type: 'restpause', totalReps: 15, toTotal: true, restSec: 15 } })
+    const [row] = built(c)
+    expect(row).toMatchObject({ r: 15, act: true })
+    expect(sum(row)).toBe(7)
+    expect(restPauseGoal(c, row)).toBe(15)
+  })
+  it('a set already at the total still gets one burst', () => {
+    const c = cfg({ reps: 15, intensifier: { type: 'restpause', totalReps: 12, toTotal: true, restSec: 15, on: 'last' } })
+    const rows = applyIntensifierPlan([{ w: 35, r: 15, done: false }], c)
+    expect(sum(rows[0])).toBe(1)
+  })
+  it('counted as reps added, as before', () => {
+    const c = cfg({ intensifier: { type: 'restpause', totalReps: 15, restSec: 15, on: 'last' } })
+    const rows = applyIntensifierPlan([{ w: 35, r: 12, done: false }], c)
+    expect(rows[0].r).toBe(27)
+  })
+})

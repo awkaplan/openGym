@@ -6193,7 +6193,7 @@ export default {
   "cable d-handle": "D 形握把",
   "lat bar": "下拉杆",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "有氧和单侧动作按计划本身的数值开始。",
+  "Cardio and per-side holds open from the routine.": "有氧和单侧静力动作按计划本身的数值开始。",
   "Change what's planned": "更改安排",
   "Coming up": "接下来",
   "Note for this day": "这一天的备注",
@@ -6208,4 +6208,13 @@ export default {
   "Use the routine's numbers": "使用计划的数值",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "你记录的和已安排的，不论是按日期还是每周。点按某一天即可查看或更改。",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "第一次练这个训练日：用它自己的组数和次数，重量是你上次举的 {0} {1}。",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "计划已更改：用新的组数和次数，重量是你上次举的 {0} {1}。",
+  "Reps added": "追加次数",
+  "Reps in all": "总次数",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "最后一组变成歇息暂停组：完成该组次数后，再做几个短爆发，直到总共 {0} 次，每次前休息 {1} 秒。其他组保持不变。",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "一个歇息暂停组：先做 {0} 次，再做几个短爆发，直到总共 {1} 次，每次前休息 {2} 秒。",
+  "Session of": "所属计划",
+  "Couldn’t file it under that routine.": "无法归入该计划。",
 }

@@ -12,7 +12,8 @@ import { z } from 'zod'
 import { isoDate, entryView, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
-import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, BODY_PARTS, LOG_LIMITS } from '../../frontend/src/lib/log-workout.ts'
+import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, routineMatches, BODY_PARTS, LOG_LIMITS } from '../../frontend/src/lib/log-workout.ts'
+import { effectiveRoutineIds } from '../../frontend/src/lib/history.ts'
 import { friendlyDuration } from './labels.js'
 import { toSpeed, speedUnitOf, KMH_PER_MPH } from '../../frontend/src/lib/speed.js'
 
@@ -21,6 +22,24 @@ const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(
 // Two writers racing the same profile resolve in a round or two; past that something keeps
 // writing, and the user is better told than retried at.
 const MAX_ATTEMPTS = 3
+
+// A workout logged without routine_id whose exercises look like a routine's session: counted for
+// each exercise's history, but the routine's own progression does not read it. The warning names
+// the routines it looks like, for the assistant to ask and pass routine_id (or file it afterwards
+// with update_workout).
+function routineWarning(S, w, routineId) {
+  if (routineId || !(S.routines || []).length) return {}
+  // The routines planned that day come first; a profile with no plan to read simply has none.
+  let planned = []
+  try { planned = effectiveRoutineIds({ ...S, week: S.week || {} }, w.d, w.d) } catch { planned = [] }
+  const matches = routineMatches(S, (w.entries || []).map(e => e.id), planned)
+  if (!matches.length) return {}
+  const [best] = matches
+  return {
+    warning: `No routine_id, but these exercises are ${best.matched} of ${best.of} in ${best.name}${best.plannedThatDay ? ', planned that day' : ''}. Logged without a routine, it counts for each exercise's history but not for the routine's own progression. If it was that routine's session, log it with routine_id ${best.routineId} (or, once logged, update_workout with routine_id).`,
+    matching_routines: matches.map(m => ({ routine_id: m.routineId, routine_name: m.name, exercises_in_common: m.matched, routine_exercises: m.of, ...(m.plannedThatDay ? { planned_that_day: true } : {}) })),
+  }
+}
 // Saves per hour, per profile (one process may serve several over HTTP). Logging a week someone
 // forgot is a handful; a client looping on the tool is not, and each save is a full profile write
 // on the server that every device pulls. The server counts a scoped token's writes too.
@@ -175,7 +194,7 @@ export const logWorkout = {
     'Call with dry_run: true first when you had to interpret anything, show the user the preview, and log it once they agree.',
     'Cardio is minutes per set plus speed or distance and an optional incline: "20 min treadmill walk at 3.5 mph, incline 7" is {exercise: "treadmill", sets: [{minutes: 20, speed: 3.5, incline: 7}]} with speed_unit "mph".',
     'A per-side exercise (lunge, one-arm row, side plank) takes left and right on each set: "lunges, 10 kg, 10 left and 9 right" is {weight: 10, left: {reps: 10}, right: {reps: 9}}.',
-    'routine_id (from list_routines) logs it as that routine\'s session, as if it had been started from the routine: it ticks off the planned day or the coach week\'s session, the routine\'s progression reads it as its own, and the name defaults to the routine\'s. Exercises the routine holds take their place in it; others are added beside them; ones not done are left out. Ask the user which routine when it is not clear, and dry_run first.',
+    'routine_id (from list_routines) logs it as that routine\'s session, as if it had been started from the routine: it ticks off the planned day or the coach week\'s session, the routine\'s progression reads it as its own, and the name defaults to the routine\'s. Exercises the routine holds take their place in it; others are added beside them; ones not done are left out. Ask the user which routine when it is not clear, and dry_run first. Without routine_id, a workout whose exercises look like a routine\'s session comes back with `warning` and `matching_routines`: ask the user and pass routine_id.',
     'Calling again with the same description does not log it twice. Supersets are not supported here, except as a routine\'s own (routine_id). To correct or delete a logged workout, use update_workout or delete_workout.',
   ].join(' '),
   schema: {
@@ -249,7 +268,7 @@ export const logWorkout = {
             appendLoggedWorkout(copy, built, { now, allowDuplicate: params.allow_duplicate === true }))
           if (tried.added) { shown = tried.workout; against = copy }
         }
-        return { logged: false, dry_run: true, would_log: viewOf(shown, against, built, su), ...(refused ? { duplicate_of: dup.workout.id } : {}) }
+        return { logged: false, dry_run: true, would_log: viewOf(shown, against, built, su), ...(refused ? { duplicate_of: dup.workout.id } : {}), ...routineWarning(S, built.workout, params.routine_id) }
       }
       const added = withCustomsIndexed({ customEx: [...(S.customEx || []), ...built.customEx] }, () =>
         appendLoggedWorkout(S, built, { now, allowDuplicate: params.allow_duplicate === true }))
@@ -264,7 +283,7 @@ export const logWorkout = {
         // day and at which revision. Never the token, and nothing the model sees.
         const sets = added.workout.entries.reduce((n, e) => n + e.sets.length, 0)
         console.error(`[opengym-mcp] log_workout saved ${added.workout.id} for ${added.workout.d} (${added.workout.entries.length} exercises, ${sets} sets), rev ${put.body?.rev ?? '?'}`)
-        return { logged: true, ...viewOf(added.workout, S, built, su), revision: put.body?.rev ?? null }
+        return { logged: true, ...viewOf(added.workout, S, built, su), revision: put.body?.rev ?? null, ...routineWarning(S, added.workout, params.routine_id) }
       }
       // Another device wrote in between: the server sent its current document back with the 409,
       // so the workout is built again on top of that one. A 409 without one (a proxy's page) is

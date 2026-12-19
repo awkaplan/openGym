@@ -6193,7 +6193,7 @@ export default {
   "cable d-handle": "केबल डी-हैंडल",
   "lat bar": "लैट बार",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "कार्डियो और हर तरफ़ वाले व्यायाम रूटीन से ही शुरू होते हैं।",
+  "Cardio and per-side holds open from the routine.": "कार्डियो और हर तरफ़ वाले होल्ड रूटीन से ही शुरू होते हैं।",
   "Change what's planned": "योजना बदलें",
   "Coming up": "आगे क्या है",
   "Note for this day": "इस दिन के लिए नोट",
@@ -6208,4 +6208,13 @@ export default {
   "Use the routine's numbers": "रूटीन के आंकड़े इस्तेमाल करें",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "आपने जो लॉग किया और जो योजना में है, तारीख़ के हिसाब से या हर हफ़्ते। किसी दिन पर टैप करके उसे देखें या बदलें।",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "इस रूटीन में पहली बार: इसके सेट और रेप्स, पिछली बार उठाए गए {0} {1} पर।",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "प्लान बदला: नए सेट और रेप्स, पिछली बार उठाए गए {0} {1} पर।",
+  "Reps added": "जोड़े गए रेप्स",
+  "Reps in all": "कुल रेप्स",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "आपका आख़िरी सेट रेस्ट-पॉज़ सेट बन जाता है: उसके रेप्स के बाद छोटे बर्स्ट, जब तक कुल {0} रेप्स न हो जाएं, हर एक से पहले {1} सेकंड आराम। बाकी सेट सामान्य रहते हैं।",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "एक रेस्ट-पॉज़ सेट: शुरुआत में {0} रेप्स, फिर छोटे बर्स्ट, जब तक कुल {1} रेप्स न हो जाएं, हर एक से पहले {2} सेकंड आराम।",
+  "Session of": "किस रूटीन का सेशन",
+  "Couldn’t file it under that routine.": "इसे उस रूटीन में नहीं रखा जा सका।",
 }

@@ -6125,7 +6125,7 @@ export default {
   "cable d-handle": "ケーブル用Dハンドル",
   "lat bar": "ラットプルダウンバー",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "有酸素運動と左右別の種目はルーティンの数値で始まります。",
+  "Cardio and per-side holds open from the routine.": "有酸素運動と左右別の保持種目はルーティンの数値で始まります。",
   "Change what's planned": "予定を変更",
   "Coming up": "今後の予定",
   "Note for this day": "この日のメモ",
@@ -6140,4 +6140,13 @@ export default {
   "Use the routine's numbers": "ルーティンの数値を使う",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "記録した内容と予定。日付ごとの予定も毎週の予定も表示します。日付をタップすると表示・変更できます。",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "このルーティンでは初めてです。ルーティンのセット数と回数で、前回挙げた{0} {1}から始めます。",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "プランが変更されました。新しいセット数と回数で、前回挙げた{0} {1}から始めます。",
+  "Reps added": "追加する回数",
+  "Reps in all": "合計回数",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "最後のセットがレストポーズになります。そのセットの回数のあと、合計{0}回になるまで短いバーストを行い、各バーストの前に{1}秒休憩します。ほかのセットは通常どおりです。",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "レストポーズを1セット行います。最初に{0}回行い、合計{1}回になるまで短いバーストを続けます。各バーストの前に{2}秒休憩します。",
+  "Session of": "所属ルーティン",
+  "Couldn’t file it under that routine.": "そのルーティンに登録できませんでした。",
 }

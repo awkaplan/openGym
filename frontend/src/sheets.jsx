@@ -134,9 +134,10 @@ import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { dayPicks, setDayPick } from './lib/day-pick.ts'
 import { leadEntries } from './lib/leftovers.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
-import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.ts'
+import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture, legacySyncKey } from './lib/workout-date.ts'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
 import { stampWorkout } from './lib/sync-merge.ts'
+import { linkWorkoutToRoutine } from './lib/workout-edit.ts'
 import { hrLabel } from './lib/heart-rate.js'
 import { weeklyWeights } from './lib/bodyweight.js'
 import { workoutText } from './lib/workout-text.js'
@@ -3465,8 +3466,23 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, on: v === 'last' ? 'last' : undefined } }))}
           options={[{ value: 'one', label: t('One long set') }, { value: 'last', label: t('Last set only') }]} />
       </>}
+      {/* How the reps are counted: the reps the bursts add, or the set's reps in all ("rest-pause to
+          15 total"), so the bursts make up whatever the set's own reps leave (toTotal). Switching
+          keeps the same session: 12 + 3 added is 15 in all. */}
+      {c.intensifier?.type === 'restpause' && <div style={{ marginTop: 8 }}>
+        <Segmented className="seg-rp-count" value={c.intensifier.toTotal ? 'total' : 'added'}
+          onChange={v => setC(x => {
+            const reps = Math.max(1, Math.round(x.reps) || 8)
+            const n = Math.max(1, Math.round(x.intensifier.totalReps) || 1)
+            if ((v === 'total') === !!x.intensifier.toTotal) return x
+            return { ...x, intensifier: v === 'total'
+              ? { ...x.intensifier, toTotal: true, totalReps: reps + n }
+              : (({ toTotal: _t, ...rest }) => ({ ...rest, totalReps: Math.max(1, n - reps) }))(x.intensifier) }
+          })}
+          options={[{ value: 'added', label: t('Reps added') }, { value: 'total', label: t('Reps in all') }]} />
+      </div>}
       {c.intensifier?.type === 'restpause' && <div className="row cfgrow" style={{ marginBottom: 8, marginTop: 8 }}>
-        <Stepper label={t('Rest-pause reps')} value={c.intensifier.totalReps} step={1} min={1} decimal={false}
+        <Stepper label={c.intensifier.toTotal ? t('Reps in all') : t('Rest-pause reps')} value={c.intensifier.totalReps} step={1} min={1} decimal={false}
           onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, totalReps: v } }))} />
         <Stepper label={t('Rest (s)')} value={c.intensifier.restSec} step={5} min={5} decimal={false}
           onChange={v => setC(x => ({ ...x, intensifier: { ...x.intensifier, restSec: v } }))} />
@@ -3484,6 +3500,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
             : t('Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.', c.intensifier.count, c.intensifier.pct)
           : c.intensifier.type === 'cluster'
             ? t('Every set becomes a cluster: {0} reps in mini-sets of {1}, {2}s to breathe between them, same weight throughout. Heavy work with fewer ugly last reps.', c.reps || 0, c.intensifier.size, c.intensifier.restSec)
+          : c.intensifier.toTotal
+            ? c.intensifier.on === 'last'
+              ? t('Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.', c.intensifier.totalReps, c.intensifier.restSec)
+              : t('One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.', c.reps || 0, c.intensifier.totalReps, c.intensifier.restSec)
           : c.intensifier.on === 'last'
             ? t('Your last set becomes a rest-pause set: after its reps, {0} more split into short bursts, {1}s rest before each. The other sets stay straight.', c.intensifier.totalReps, c.intensifier.restSec)
             : t('One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.', c.reps || 0, c.intensifier.totalReps, c.intensifier.restSec)}
@@ -4163,6 +4183,23 @@ function WorkoutDetail({ w, close, again }) {
   // Matched the way the edits above are, not by id: a workout from before ids has none, and
   // filtering on `x.id !== undefined` took every other one of them with it.
   const deleteWorkout = () => confirmSheet({ title: t('Delete workout?'), message: t('This removes it from your history for good.') + mediaGoesToo(S().workouts.find(x => sameWorkout(x, w))), confirmText: t('Delete'), danger: true, onConfirm: () => { update(s => { s.workouts = s.workouts.filter(x => !sameWorkout(x, w)) }); close(); toast(t('Workout deleted')) } })
+  // The routine the workout is a session of (lib/workout-edit.ts linkWorkoutToRoutine): picking
+  // one files every exercise it holds under its slot there, so its progression reads it as its own.
+  const sessionRid = () => (S().workouts.find(x => sameWorkout(x, w))?.routineIds || [])[0] || ''
+  const sessionOfName = () => (st.routines || []).find(r => r.id === sessionRid())?.name || t('None')
+  const pickSessionOf = () => openSelectSheet({
+    title: t('Session of'),
+    value: sessionRid(),
+    options: [{ value: '', label: t('None') }, ...(st.routines || []).map(r => ({ value: r.id, label: r.name }))],
+    onChange: rid => {
+      if (rid === sessionRid()) return
+      let problem = null
+      update(s => { const r = linkWorkoutToRoutine(s, w.id ?? legacySyncKey(w), rid); if (r.problems) problem = r.problems[0] })
+      if (problem) { toast(t('Couldn’t file it under that routine.')); return }
+      close()
+      toast(t('Saved'))
+    },
+  })
   // The once-in-a-while things, in one menu over this sheet: when it happened, keeping it as a
   // routine, getting it out of the app (on paper: the browser's print dialog or the phone's
   // print sheet; .fit for Garmin Connect), and Delete on its own at the end.
@@ -4174,6 +4211,9 @@ function WorkoutDetail({ w, close, again }) {
         { items: [
           { icon: 'calendar', label: t('Change date & time'), onClick: () => workoutDateSheet(w, close) },
           { icon: 'stopwatch', label: t('Change duration'), onClick: () => workoutDurationSheet(w, close) },
+          // Which routine it was a session of: a workout logged without one (from outside, or a
+          // freestyle session of the plan) counts for its routine's progression once filed there.
+          { icon: 'list', label: t('Session of'), sub: sessionOfName(), onClick: pickSessionOf },
           { icon: 'plus', label: t('Save as routine'), onClick: saveAsRoutine },
         ] },
         { title: t('Share'), items: [

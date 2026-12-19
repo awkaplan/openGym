@@ -6222,7 +6222,7 @@ export default {
   "cable d-handle": "maneta en D de politja",
   "lat bar": "barra de politja alta",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "El cardio i els exercicis per costat comencen des de la rutina.",
+  "Cardio and per-side holds open from the routine.": "El cardio i els exercicis isomètrics per costat comencen des de la rutina.",
   "Change what's planned": "Canvia el que hi ha previst",
   "Coming up": "Properament",
   "Note for this day": "Nota per a aquest dia",
@@ -6237,4 +6237,13 @@ export default {
   "Use the routine's numbers": "Fes servir els números de la rutina",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "El que has registrat i el que tens planificat, per data o cada setmana. Toca un dia per veure’l o canviar-lo.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "És la primera vegada en aquesta rutina: les seves sèries i repeticions, amb els {0} {1} que vas aixecar l'última vegada.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "El pla ha canviat: les noves sèries i repeticions, amb els {0} {1} que vas aixecar l'última vegada.",
+  "Reps added": "Repeticions afegides",
+  "Reps in all": "Repeticions en total",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "L'última sèrie es converteix en una sèrie amb micropauses: després de les seves repeticions, ràfegues curtes fins a {0} repeticions en total, amb {1} s de descans abans de cadascuna. La resta de sèries es mantenen normals.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Una sola sèrie amb micropauses: {0} repeticions per començar i després ràfegues curtes fins a {1} repeticions en total, amb {2} s de descans abans de cadascuna.",
+  "Session of": "Sessió de la rutina",
+  "Couldn’t file it under that routine.": "No s'ha pogut assignar a aquesta rutina.",
 }

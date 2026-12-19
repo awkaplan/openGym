@@ -6158,7 +6158,7 @@ export default {
   "cable d-handle": "pegangan D kabel",
   "lat bar": "batang lat pulldown",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Kardio dan latihan per sisi dimulai dari rutinitas.",
+  "Cardio and per-side holds open from the routine.": "Kardio dan gerakan tahan per sisi dimulai dari rutinitas.",
   "Change what's planned": "Ubah yang direncanakan",
   "Coming up": "Akan datang",
   "Note for this day": "Catatan untuk hari ini",
@@ -6173,4 +6173,13 @@ export default {
   "Use the routine's numbers": "Pakai angka rutinitas",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Yang sudah kamu catat dan yang direncanakan, per tanggal atau setiap minggu. Ketuk satu hari untuk melihat atau mengubahnya.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Pertama kali dalam rutinitas ini: set dan repetisinya, dengan {0} {1} yang kamu angkat terakhir kali.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Rencana diubah: set dan repetisi barunya, dengan {0} {1} yang kamu angkat terakhir kali.",
+  "Reps added": "Repetisi tambahan",
+  "Reps in all": "Total repetisi",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Set terakhirmu jadi set rest-pause: setelah repetisinya, rangkaian pendek sampai total {0} repetisi, istirahat {1} detik sebelum tiap rangkaian. Set lainnya tetap biasa.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Satu set rest-pause: {0} repetisi untuk memulai, lalu rangkaian pendek sampai total {1} repetisi, istirahat {2} detik sebelum tiap rangkaian.",
+  "Session of": "Sesi dari rutinitas",
+  "Couldn’t file it under that routine.": "Gagal memasukkannya ke rutinitas itu.",
 };

@@ -6100,7 +6100,7 @@ export default {
   "cable d-handle": "ידית D לכבל",
   "lat bar": "מוט פולי עליון",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "קרדיו ותרגילים לכל צד מתחילים מהשגרה.",
+  "Cardio and per-side holds open from the routine.": "קרדיו והחזקות לכל צד מתחילים מהשגרה.",
   "Change what's planned": "שינוי מה שמתוכנן",
   "Coming up": "בקרוב",
   "Note for this day": "הערה ליום הזה",
@@ -6115,4 +6115,13 @@ export default {
   "Use the routine's numbers": "שימוש במספרים של השגרה",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "מה שרשמת ומה שמתוכנן, לפי תאריך או בכל שבוע. הקש על יום כדי לראות או לשנות אותו.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "פעם ראשונה בשגרה הזו: הסטים והחזרות שלה, עם ה־{0} {1} שהרמת בפעם הקודמת.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "התוכנית השתנתה: הסטים והחזרות החדשים, עם ה־{0} {1} שהרמת בפעם הקודמת.",
+  "Reps added": "חזרות נוספות",
+  "Reps in all": "חזרות בסך הכול",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "הסט האחרון הופך לסט רסט-פאוז: אחרי החזרות שלו, פרצים קצרים עד {0} חזרות בסך הכול, {1} שנ׳ מנוחה לפני כל אחד. שאר הסטים נשארים רגילים.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "סט רסט-פאוז אחד: {0} חזרות בהתחלה, ואז פרצים קצרים עד {1} חזרות בסך הכול, {2} שנ׳ מנוחה לפני כל אחד.",
+  "Session of": "אימון של השגרה",
+  "Couldn’t file it under that routine.": "לא ניתן היה לשייך אותו לשגרה הזו.",
 }

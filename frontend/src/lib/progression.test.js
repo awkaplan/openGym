@@ -880,6 +880,39 @@ describe('an edited plan restarts progression (#275)', () => {
     expect(p.why[0]).toBe('First time in this routine, so starting from its own target.')
   })
 
+  // Workouts logged from outside without a routine_id (MCP log_workout): the entry's target is
+  // only its id. The routine has no session of its own, so the whole history is read, and the
+  // session is judged against the routine's plan: 12/12/12 at the top of 10 to 12 moves it up.
+  describe('a session logged without a routine', () => {
+    const ROW = '0027'   // barbell bent over row
+    const logged12 = reps => ({ d: '2026-12-14', routineIds: [], entries: [{ id: ROW, target: { id: ROW }, sets: reps.map(r => ({ w: 183, r, done: true })) }] })
+    const cfg = { id: ROW, sets: 3, reps: 12, repsMin: 10, weight: 188, inc: 5, prog: 'double' }
+
+    it('is judged against the routine\'s plan, and a clean top of the range moves the weight up', () => {
+      const p = nextPrescription({ unit: 'lb', workouts: [logged12([12, 12, 12])] }, cfg, { id: 'b', ex: [cfg] })
+      expect(p).toMatchObject({ kind: 'up', weight: 188, reps: 10 })
+      expect(p.why[0]).toBe('Top of the rep range in every set. {0} {1} more, back to {2} reps.')
+    })
+
+    it('holds at the weight lifted when short, and says so', () => {
+      const p = nextPrescription({ unit: 'lb', workouts: [logged12([12, 11, 10])] }, cfg, { id: 'b', ex: [cfg] })
+      expect(p).toMatchObject({ kind: 'hold', weight: 183, reps: 11 })
+      expect(p.why[0]).toBe('Same weight, aim for {0} reps this time.')
+    })
+
+    it('reads the same once the workout is linked to the routine', () => {
+      const linked = { ...logged12([12, 12, 12]), routineIds: ['b'] }
+      expect(nextPrescription({ unit: 'lb', workouts: [linked] }, cfg, { id: 'b', ex: [cfg] })).toMatchObject({ kind: 'up', weight: 188 })
+    })
+  })
+
+  it('says it is the weight lifted last time when another routine\'s session sets it', () => {
+    const B = { d: '2026-04-01', routineIds: ['b'], entries: [{ id: LIFT, rid: 'b', target: { sets: 2, reps: 15, weight: 40 }, sets: [{ w: 45, r: 15, done: true }, { w: 45, r: 15, done: true }] }] }
+    const p = nextPrescription({ unit: 'kg', workouts: [B] }, { id: LIFT, sets: 2, reps: 10, weight: 60, prog: 'linear' }, { id: 'a', ex: [] })
+    expect(p).toMatchObject({ kind: 'hold', weight: 45, reps: 10 })
+    expect(p.why).toEqual(['First time in this routine: its sets and reps, at the {0} {1} you lifted last time.', 45, 'kg'])
+  })
+
   // A heavy day and a light day of the same lift (#216): the heavy day's first session opens at
   // its own weight, not at the light day's.
   it('starts a routine at its own weight when the routine it borrows from planned another', () => {

@@ -6190,7 +6190,7 @@ export default {
   "cable d-handle": "D-подібна ручка",
   "lat bar": "гриф для верхнього блока",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Кардіо та вправи на кожен бік починаються за програмою.",
+  "Cardio and per-side holds open from the routine.": "Кардіо та утримання на кожен бік починаються за програмою.",
   "Change what's planned": "Змінити план на день",
   "Coming up": "Попереду",
   "Note for this day": "Нотатка на цей день",
@@ -6205,4 +6205,13 @@ export default {
   "Use the routine's numbers": "Узяти числа програми",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Що ви записали і що заплановано, за датою або щотижня. Торкніться дня, щоб переглянути або змінити його.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Уперше в цій програмі: її підходи й повторення, з вагою {0} {1}, як минулого разу.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "План змінено: нові підходи й повторення, з вагою {0} {1}, як минулого разу.",
+  "Reps added": "Додані повторення",
+  "Reps in all": "Усього повторень",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Твій останній підхід стає рест-паузою: після його повторень короткі серії, доки не набереться {0} повторень загалом, з {1} с відпочинку перед кожною. Інші підходи звичайні.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Один підхід рест-паузи: спочатку {0} повторень, потім короткі серії, доки не набереться {1} повторень загалом, з {2} с відпочинку перед кожною.",
+  "Session of": "Належить до програми",
+  "Couldn’t file it under that routine.": "Не вдалося прив’язати до цієї програми.",
 }

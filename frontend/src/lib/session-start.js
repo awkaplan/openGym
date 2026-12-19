@@ -373,4 +373,10 @@ export function buildSessionEntries(st, r, day = st?.active?.d || todayISO()) {
   // in place of the prescription's; the routine and its targets stay what they built.
   return withSessionTarget(st, r, entries, day, TARGET_HELPERS)
 }
-const TARGET_HELPERS = { modeOf, isPerSide }
+// The day's rows are shaped as the routine's own are (session-targets.js): its Set type on the
+// working rows, on the drop grid of this gym; a per-side row is built from its two sides.
+const TARGET_HELPERS = {
+  modeOf, isPerSide,
+  sideRow: syncSideAggregate,
+  intensify: (st, rows, cfg) => applyIntensifierPlan(rows, cfg, dropGrid(st, cfg)),
+}

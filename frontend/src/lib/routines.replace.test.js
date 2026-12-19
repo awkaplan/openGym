@@ -168,7 +168,8 @@ describe('history after a replace', () => {
     const [db] = buildCombinedEntries(st, ['A']).entries
     // Routine A's 3 × 8, at what the dumbbells were last lifted at — not the bench's 80.
     expect(work(db).map(s => [s.w, s.r])).toEqual([[32.5, 8], [32.5, 8], [32.5, 8]])
-    expect(db.plan.why[0]).toBe('First time in this routine, so starting from its own target.')
+    // The line says the weight is last time's, not the routine's own 30.
+    expect(db.plan.why).toEqual(['First time in this routine: its sets and reps, at the {0} {1} you lifted last time.', 32.5, 'kg'])
   })
 
   it('carries on from the replacement\'s own history when the rep schemes match', () => {

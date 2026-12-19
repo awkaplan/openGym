@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { deleteLoggedWorkout, updateLoggedWorkout, restatedRows, findLoggedWorkout } from './workout-edit.ts'
+import { deleteLoggedWorkout, updateLoggedWorkout, restatedRows, findLoggedWorkout, linkWorkoutToRoutine } from './workout-edit.ts'
+import { nextPrescription } from './progression.ts'
 import { buildLoggedWorkout, appendLoggedWorkout } from './log-workout.ts'
 import { workoutVolume, entryRoutineId } from './history.ts'
 import { startTimeOf } from './workout-date.ts'
@@ -161,5 +162,49 @@ describe('update_workout: the editor\'s Save', () => {
     expect(S.workouts[0].entries[1].sets).toEqual([{ w: 60, r: 12, done: true }])
     expect(S.workouts[0].entries[0].sets[0].w).toBe(100)
     expect(r.changed).toEqual(['sets'])
+  })
+})
+
+// A workout logged without its routine: the routine counted no session of its own, so its
+// progression read the exercise's whole history as another's. Linking it says which routine it was.
+describe('a workout filed under its routine after the fact', () => {
+  const routine = { id: 'B', name: 'Full Body B', ex: [{ id: '0025', sets: 2, reps: 12, repsMin: 10, weight: 105, inc: 5, prog: 'double' }] }
+  const loose = () => ({ ...bench('w1', '2026-10-14', 100), entries: [
+    { id: '0025', sets: [{ w: 100, r: 12, done: true }, { w: 100, r: 12, done: true }], target: { id: '0025' }, note: 'felt fine' },
+    { id: '0098', sets: [{ w: 20, r: 10, done: true }], target: { id: '0098' } },
+  ] })
+
+  it('gives each exercise the routine has its slot, keeps the rest beside it, and the sets as logged', () => {
+    const S = profile({ routines: [routine], workouts: [loose()] })
+    const r = linkWorkoutToRoutine(S, 'w1', 'B', { now: NOW })
+    expect(r.problems).toBeUndefined()
+    const w = S.workouts[0]
+    expect(w.routineIds).toEqual(['B'])
+    expect(w.entries.map(e => entryRoutineId(w, e))).toEqual(['B', 'B'])
+    expect(w.entries[0]).toMatchObject({ note: 'felt fine', planned: { sets: 2, reps: 12, repsMin: 10 } })
+    expect(w.entries[0].target.reps).toBeGreaterThan(0)
+    expect(w.entries[0].sets).toEqual(loose().entries[0].sets)
+    expect(w._ts).toBe(NOW)
+    // The routine now reads it as its own session.
+    const p = nextPrescription(S, routine.ex[0], routine)
+    expect(p).toMatchObject({ kind: 'up', weight: 105 })
+  })
+
+  it('through update_workout as routine_id, and back to no routine with ""', () => {
+    const S = profile({ routines: [routine], workouts: [loose()] })
+    const r = edit(S, 'w1', { routineId: 'B' })
+    expect(r.changed).toEqual(['routine'])
+    expect(S.workouts[0].routineIds).toEqual(['B'])
+    const back = edit(S, 'w1', { routineId: '' })
+    expect(back.changed).toEqual(['routine'])
+    expect(S.workouts[0].routineIds).toEqual([])
+    expect(S.workouts[0].entries.some(e => e.rid || e.planned)).toBe(false)
+  })
+
+  it('refuses a routine that does not exist, and one it is already a session of', () => {
+    const S = profile({ routines: [routine], workouts: [loose()] })
+    expect(linkWorkoutToRoutine(S, 'w1', 'nope').problems[0]).toMatchObject({ field: 'routine_id', candidates: [{ id: 'B', name: 'Full Body B' }] })
+    linkWorkoutToRoutine(S, 'w1', 'B', { now: NOW })
+    expect(linkWorkoutToRoutine(S, 'w1', 'B').problems[0].problem).toContain('already')
   })
 })

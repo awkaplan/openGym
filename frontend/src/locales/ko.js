@@ -6193,7 +6193,7 @@ export default {
   "cable d-handle": "케이블 D 핸들",
   "lat bar": "랫 풀다운 바",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "유산소와 한쪽씩 하는 운동은 루틴 값으로 시작해요.",
+  "Cardio and per-side holds open from the routine.": "유산소와 한쪽씩 하는 버티기 운동은 루틴 값으로 시작해요.",
   "Change what's planned": "계획 바꾸기",
   "Coming up": "다가오는 일정",
   "Note for this day": "이날의 메모",
@@ -6208,4 +6208,13 @@ export default {
   "Use the routine's numbers": "루틴 수치 사용",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "기록한 것과 계획된 것, 날짜별이든 매주든 모두 보여요. 날짜를 탭하면 보거나 바꿀 수 있어요.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "이 루틴은 처음이라 루틴의 세트와 반복 수로, 지난번에 든 {0} {1}부터 시작해요.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "계획이 바뀌어서 새 세트와 반복 수로, 지난번에 든 {0} {1}부터 시작해요.",
+  "Reps added": "추가 반복 수",
+  "Reps in all": "총 반복 수",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "마지막 세트가 레스트포즈 세트가 됩니다: 그 세트의 반복 후, 총 {0}회가 될 때까지 짧은 버스트를 하며 매번 전에 {1}초씩 쉽니다. 나머지 세트는 그대로예요.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "레스트포즈 한 세트: 처음 {0}회를 하고, 총 {1}회가 될 때까지 짧은 버스트를 하며 매번 전에 {2}초씩 쉽니다.",
+  "Session of": "소속 루틴",
+  "Couldn’t file it under that routine.": "그 루틴에 넣지 못했어요.",
 }

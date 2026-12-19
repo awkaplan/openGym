@@ -23,6 +23,8 @@ import { isWarmupRow } from '../lib/workout-model.ts'
 
 const BENCH = '0025'   // barbell bench press — loaded, 2.5 kg step
 const PLAN_CHANGED = 'Plan changed, so starting from your new target.'
+// Either line of a restart: at the plan's own target, or at the weight lifted last time.
+const PLAN_CHANGED_RE = /^Plan changed[,:]/
 const clone = value => JSON.parse(JSON.stringify(value))
 const work = e => e.sets.filter(s => !isWarmupRow(s))
 const rows = e => work(e).map(s => [s.w, s.r])
@@ -77,7 +79,7 @@ describe('a plan edited on this device', () => {
     const after = useStore.getState().S
     expect(after.routines[0]._ts).toBeGreaterThan(100)
     const [e] = start(after)
-    expect(e.plan.why[0]).toBe(PLAN_CHANGED)
+    expect(e.plan.why[0]).toMatch(PLAN_CHANGED_RE)
     expect(rows(e)).toEqual([[100, 10], [100, 10]])
     expect(e.planned).toMatchObject({ sets: 2, reps: 10 })
   })
@@ -111,7 +113,7 @@ describe('a conflict between the plan edit and a session logged at the old plan'
       expect(entry.planned).toMatchObject({ sets: 3, reps: 5, weight: 100 })
     }
     const [e] = start(useStore.getState().S)
-    expect(e.plan.why[0]).toBe(PLAN_CHANGED)
+    expect(e.plan.why[0]).toMatch(PLAN_CHANGED_RE)
     const lifted = work(logged.entries[0])[0].w
     expect(rows(e)).toEqual([[lifted, 10], [lifted, 10]])
   })
@@ -136,7 +138,7 @@ describe('a conflict between the plan edit and a session logged at the old plan'
     const entry = S.workouts.find(w => w.id === logged.id).entries[0]
     expect(entry).toMatchObject({ rid: 'A', planned: { sets: 3, reps: 5 } })
     const [e] = start(S)
-    expect(e.plan.why[0]).toBe(PLAN_CHANGED)
+    expect(e.plan.why[0]).toMatch(PLAN_CHANGED_RE)
     expect(work(e).map(s => s.r)).toEqual([10, 10])
   })
 })
@@ -153,11 +155,11 @@ describe('converting the numbers to lb', () => {
     expect(lb.workouts[0].entries[0].planned.weight).toBe(benchOf(lb).weight)
     expect(benchOf(lb).weight).toBe(convertWeight(100, 'kg', 'lb'))
     // Unedited, the plan is not read as changed by the conversion.
-    expect(start(lb)[0].plan.why[0]).not.toBe(PLAN_CHANGED)
+    expect(start(lb)[0].plan.why[0]).not.toMatch(PLAN_CHANGED_RE)
 
     useStore.getState().update(s => { benchOf(s).reps = 8 })
     const [e] = start(useStore.getState().S)
-    expect(e.plan.why[0]).toBe(PLAN_CHANGED)
+    expect(e.plan.why[0]).toMatch(PLAN_CHANGED_RE)
     // Had the stamp stayed at 100 (kg) against a routine at 220.5 (lb), the weight would have
     // looked edited too, and the session would open at the plan's 220.5 instead.
     const lifted = convertWeight(110, 'kg', 'lb')

@@ -4596,7 +4596,7 @@ export const PT_BR_OVERRIDES = {
   "cable d-handle": "puxador em D",
   "lat bar": "barra de puxada",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "O cardio e os exercícios por lado começam pela rotina.",
+  "Cardio and per-side holds open from the routine.": "O cardio e as isometrias por lado começam pela rotina.",
   "Change what's planned": "Mudar o que está planejado",
   "Coming up": "A seguir",
   "Note for this day": "Nota para este dia",
@@ -4611,6 +4611,15 @@ export const PT_BR_OVERRIDES = {
   "Use the routine's numbers": "Usar os números da rotina",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "O que você registrou e o que está planejado, por data ou toda semana. Toque em um dia para ver ou mudar.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Primeira vez nesta rotina: as séries e repetições dela, com os {0} {1} que você levantou da última vez.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "O plano mudou: as novas séries e repetições, com os {0} {1} que você levantou da última vez.",
+  "Reps added": "Repetições adicionadas",
+  "Reps in all": "Repetições no total",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Sua última série vira rest-pause: depois das repetições dela, mini-séries curtas até {0} repetições no total, com {1}s de descanso antes de cada uma. As outras séries continuam normais.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Uma única série rest-pause: {0} repetições para começar, depois mini-séries curtas até {1} repetições no total, com {2}s de descanso antes de cada uma.",
+  "Session of": "Sessão da rotina",
+  "Couldn’t file it under that routine.": "Não foi possível vincular o treino a essa rotina.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

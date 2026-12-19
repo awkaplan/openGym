@@ -6213,7 +6213,7 @@ export default {
   "cable d-handle": "D-Griff",
   "lat bar": "Latzugstange",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Cardio und Übungen pro Seite starten mit den Werten der Routine.",
+  "Cardio and per-side holds open from the routine.": "Cardio und Halteübungen pro Seite starten mit den Werten der Routine.",
   "Change what's planned": "Plan für den Tag ändern",
   "Coming up": "Demnächst",
   "Note for this day": "Notiz für diesen Tag",
@@ -6228,4 +6228,13 @@ export default {
   "Use the routine's numbers": "Werte der Routine verwenden",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Was du eingetragen hast und was geplant ist, nach Datum oder jede Woche. Tippe auf einen Tag, um ihn zu sehen oder zu ändern.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Zum ersten Mal in dieser Routine: ihre Sätze und Wiederholungen, mit den {0} {1}, die du zuletzt gehoben hast.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Plan geändert: die neuen Sätze und Wiederholungen, mit den {0} {1}, die du zuletzt gehoben hast.",
+  "Reps added": "Zusätzliche Wiederholungen",
+  "Reps in all": "Wiederholungen insgesamt",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Dein letzter Satz wird ein Rest-Pause-Satz: nach seinen Wiederholungen kurze Bursts bis {0} Wiederholungen insgesamt, mit {1}s Pause davor. Die anderen Sätze bleiben normal.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Ein Rest-Pause-Satz: {0} Wiederholungen zu Beginn, dann kurze Bursts bis {1} Wiederholungen insgesamt, mit {2}s Pause davor.",
+  "Session of": "Gehört zur Routine",
+  "Couldn’t file it under that routine.": "Konnte es dieser Routine nicht zuordnen.",
 }

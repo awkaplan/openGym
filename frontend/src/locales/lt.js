@@ -6189,7 +6189,7 @@ export default {
   "cable d-handle": "D formos troso rankena",
   "lat bar": "viršutinio troso štanga",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Kardio ir pratimai kiekvienai pusei pradedami pagal rutiną.",
+  "Cardio and per-side holds open from the routine.": "Kardio ir laikymo pratimai kiekvienai pusei pradedami pagal rutiną.",
   "Change what's planned": "Keisti, kas suplanuota",
   "Coming up": "Artimiausi",
   "Note for this day": "Pastaba šiai dienai",
@@ -6204,4 +6204,13 @@ export default {
   "Use the routine's numbers": "Naudoti rutinos skaičius",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Ką užregistravote ir kas suplanuota, pagal datą arba kas savaitę. Bakstelėkite dieną, kad ją peržiūrėtumėte ar pakeistumėte.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Tai pirmas kartas šioje programoje: jos serijos ir pakartojimai, su praėjusį kartą keltu svoriu {0} {1}.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Planas pakeistas: naujos serijos ir pakartojimai, su praėjusį kartą keltu svoriu {0} {1}.",
+  "Reps added": "Pridėti pakartojimai",
+  "Reps in all": "Iš viso pakartojimų",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Tavo paskutinė serija tampa „rest-pause“ serija: po jos pakartojimų trumpos serijos, kol iš viso bus {0} pakartojimų, prieš kiekvieną ilsintis {1} s. Kitos serijos lieka įprastos.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Viena „rest-pause“ serija: pradžioje {0} pakartojimų, tada trumpos serijos, kol iš viso bus {1} pakartojimų, prieš kiekvieną ilsintis {2} s.",
+  "Session of": "Priklauso rutinai",
+  "Couldn’t file it under that routine.": "Nepavyko priskirti tai rutinai.",
 }

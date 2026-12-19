@@ -6193,7 +6193,7 @@ export default {
   "cable d-handle": "D tutamak",
   "lat bar": "lat çekme barı",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Kardiyo ve tek taraflı egzersizler rutinden başlar.",
+  "Cardio and per-side holds open from the routine.": "Kardiyo ve tek taraflı tutuşlar rutinden başlar.",
   "Change what's planned": "Planlananı değiştir",
   "Coming up": "Yaklaşanlar",
   "Note for this day": "Bu gün için not",
@@ -6208,4 +6208,13 @@ export default {
   "Use the routine's numbers": "Rutinin sayılarını kullan",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Kaydettiklerin ve planlananlar, tarihe göre ya da her hafta. Görmek ya da değiştirmek için bir güne dokun.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Bu rutinde ilk kez: rutinin setleri ve tekrarları, geçen sefer kaldırdığın {0} {1} ile.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "Plan değişti: yeni setler ve tekrarlar, geçen sefer kaldırdığın {0} {1} ile.",
+  "Reps added": "Eklenen tekrar",
+  "Reps in all": "Toplam tekrar",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Son setin rest-pause seti olur: tekrarlarından sonra toplam {0} tekrara ulaşana kadar kısa patlamalar, her birinden önce {1} sn dinlenme. Diğer setler normal kalır.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Tek bir rest-pause seti: başlangıçta {0} tekrar, ardından toplam {1} tekrara ulaşana kadar kısa patlamalar, her birinden önce {2} sn dinlenme.",
+  "Session of": "Ait olduğu rutin",
+  "Couldn’t file it under that routine.": "O rutine eklenemedi.",
 }

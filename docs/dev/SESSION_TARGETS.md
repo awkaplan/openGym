@@ -44,7 +44,12 @@ Give every entry a fresh `_ts` (ms) when you write it, or the newer copy on a de
 - A row is `{ w, r }` for a rep exercise, `{ sec, w? }` for a timed one, plus an optional
   `rest` (seconds, 0 to 900; 0 is no timer) and `warmup: true`. Warm-ups go first. 1 to 20 rows,
   at least one working row.
-- Cardio and per-side exercises are refused rather than guessed at.
+- A per-side rep exercise takes `{ w, L, R }`, each side's reps, or `{ w, r }` with `r` the total
+  of both sides, split left first as the app splits a row.
+- Cardio and per-side holds are refused rather than guessed at.
+- The routine's Set type shapes the day's working rows as it shapes its own
+  (`applyIntensifierPlan`): rest-pause on the last set, a drop-set, a cluster and sets to failure
+  stay what they are. A one-long-set rest-pause starts from the day's first working row.
 - A target that does not fit is refused whole (the start of the workout says why) and the routine
   builds as usual. Exercises the target does not name build as usual.
 - Once a workout that used it is saved, the app sets `used` (the workout id) on the entry, so the
@@ -68,7 +73,8 @@ targets are read only when a session is built.
 - **The day's session** (`components/DaySession.jsx`, from Coming up or a day's sheet) shows each
   routine as it will open that day (`buildSessionEntries(S, routine, day)`), with the day's note.
   Tapping an exercise edits its rows for that day; the routine stays as it is. "Take away this
-  day's numbers" switches them off. Cardio and per-side exercises cannot be set.
+  day's numbers" switches them off. A per-side exercise takes each side's reps; cardio and
+  per-side holds cannot be set.
 - The app keeps one target per routine and date, id `day-<date>-<routine id>`. Writing it switches
   off any other unused target for that routine on that day (an outside planner's too), so exactly
   one applies. Removal is always `off: true` with a fresh `_ts`, never a delete.

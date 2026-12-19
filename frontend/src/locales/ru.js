@@ -6197,7 +6197,7 @@ export default {
   "cable d-handle": "D-образная рукоять",
   "lat bar": "гриф для верхнего блока",
   // --- Plan: coming up, and one day's own numbers (components/DaySession.jsx, lib/day-session.ts) ---
-  "Cardio and per-side exercises open from the routine.": "Кардио и упражнения на каждую сторону начинаются по программе.",
+  "Cardio and per-side holds open from the routine.": "Кардио и удержания на каждую сторону начинаются по программе.",
   "Change what's planned": "Изменить план на день",
   "Coming up": "Впереди",
   "Note for this day": "Заметка на этот день",
@@ -6212,4 +6212,13 @@ export default {
   "Use the routine's numbers": "Взять числа программы",
   // --- Plan: this week, date by date (views/Plan.jsx, lib/day-session.ts weekDays) ---
   "What you logged and what is planned, by date or every week. Tap a day to see it or change it.": "Что вы записали и что запланировано, по дате или каждую неделю. Нажмите на день, чтобы посмотреть или изменить его.",
+  // --- Engine reasons, rest-pause to a total, a workout's routine (lib/progression.ts, sheets.jsx) ---
+  "First time in this routine: its sets and reps, at the {0} {1} you lifted last time.": "Впервые в этой программе: её подходы и повторения, с весом {0} {1}, как в прошлый раз.",
+  "Plan changed: its new sets and reps, at the {0} {1} you lifted last time.": "План изменён: новые подходы и повторения, с весом {0} {1}, как в прошлый раз.",
+  "Reps added": "Добавленные повторения",
+  "Reps in all": "Всего повторений",
+  "Your last set becomes a rest-pause set: after its reps, short bursts until {0} reps in all, {1}s rest before each. The other sets stay straight.": "Твой последний подход становится рест-паузой: после его повторений короткие серии, пока не наберётся {0} повторений всего, с {1} с отдыха перед каждой. Остальные подходы обычные.",
+  "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Один подход рест-паузы: сначала {0} повторений, затем короткие серии, пока не наберётся {1} повторений всего, с {2} с отдыха перед каждой.",
+  "Session of": "Относится к программе",
+  "Couldn’t file it under that routine.": "Не удалось привязать к этой программе.",
 }

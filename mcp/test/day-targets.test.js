@@ -90,9 +90,21 @@ describe('plan_day targets', () => {
     expect(fields).toContain('targets[0].exercises[2].sets[0].weight')
     expect(fields).toContain('targets[1].routine_id')
     expect(s.puts).toHaveLength(0)
-    // the per-side exercise is refused by the same check the workout start makes
-    const perSide = await planDayTool.handler({ date: FRI, routine_ids: ['fb'], targets: [{ routine_id: 'fb', exercises: [{ exercise_id: '0192', sets: [{ weight: 22.5, reps: 15 }] }] }] }, { env, fetchImpl, today: TODAY })
-    expect(perSide.problems[0].problem).toContain('per side')
+  })
+
+  test('a per-side exercise takes each side\'s reps, and opens at them', async () => {
+    const { s, env, fetchImpl } = stubApi(profile())
+    const res = await planDayTool.handler({ date: FRI, routine_ids: ['fb'], targets: [{ routine_id: 'fb', exercises: [{ exercise_id: '0192', sets: [{ weight: 22.5, left_reps: 20, right_reps: 18 }] }] }], dry_run: true }, { env, fetchImpl, today: TODAY })
+    expect(res.problems).toBeUndefined()
+    expect(res.would_save.targets[0].exercises[0].sets[0]).toEqual({ weight: 22.5, left_reps: 20, right_reps: 18 })
+    const one = res.would_save.opens_at[0].exercises.find(e => e.exercise_id === '0192')
+    expect(one.set_for_this_day).toBe(true)
+    expect(one.opens_at.sets[0]).toMatchObject({ weight: 22.5, left_reps: 20, right_reps: 18 })
+    // one side alone, or sides on an exercise that is not per side, are refused
+    const half = await planDayTool.handler({ date: FRI, routine_ids: ['fb'], targets: [{ routine_id: 'fb', exercises: [{ exercise_id: '0192', sets: [{ weight: 22.5, left_reps: 20 }] }] }] }, { env, fetchImpl, today: TODAY })
+    expect(half.problems[0].field).toContain('right_reps')
+    const notSided = await planDayTool.handler({ date: FRI, routine_ids: ['fb'], targets: [{ routine_id: 'fb', exercises: [{ exercise_id: '0027', sets: [{ weight: 100, left_reps: 8, right_reps: 8 }] }] }] }, { env, fetchImpl, today: TODAY })
+    expect(notSided.problems[0].problem).toContain('not done per side')
     expect(s.puts).toHaveLength(0)
   })
 
@@ -133,7 +145,7 @@ describe('reading a date\'s numbers back', () => {
     expect(first).toMatchObject({ set_for_this_day: true, day_note: 'Plates per side: 45 + 25 + 5 + 2.5' })
     expect(first.opening_sets.filter(x => x.phase === 'work').map(x => x.w)).toEqual([188, 188, 188])
     expect(third.set_for_this_day).toBeUndefined()
-    expect(prev.overridden.find(o => o.opening_weight === 188).reason).toBe('set for this date (plan_day targets)')
+    expect(prev.overridden.find(o => o.opening_weight === 188).reason).toBe('the numbers set for this date (plan_day targets)')
     // another day opens from the routine
     expect(byName.preview_session({ routine_id: 'fb', date: '2026-12-21' }).exercises[0].set_for_this_day).toBeUndefined()
   })
