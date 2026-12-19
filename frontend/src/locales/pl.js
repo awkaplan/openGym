@@ -1171,6 +1171,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Zabrakło powtórzeń. Wróć do {0} {1} i buduj od nowa.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Ostatnio zabrakło powtórzeń. Ten sam ciężar jeszcze raz (zostało {0} z {1}).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Masa własna: ostatnio wszystkie powtórzenia, więc tym razem celuj w {0}.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Masa własna: plan dodaje {0} {1}, więc zacznij od tego na {2} powtórzeniach.',
   'Bodyweight: same target again until every set is clean.': 'Masa własna: ten sam cel, dopóki każda seria nie będzie czysta.',
 
   // --- effort per set (RIR / RPE) ---

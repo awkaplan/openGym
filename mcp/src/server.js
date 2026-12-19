@@ -5,7 +5,7 @@
    only be refused. */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { ignoredFields, withIgnored } from './ignored-fields.js'
+import { ignoredFields, withIgnored, splitIgnored, unknownFieldsError } from './ignored-fields.js'
 import { TOOLS } from './tools.js'
 import { WRITE_TOOLS } from './write-tools.js'
 import { ROUTINE_TOOLS } from './routine-tools.js'
@@ -111,6 +111,8 @@ export const INSTRUCTIONS = [
   'A plan kept by date (a calendar, an A/B rotation) is routines plus plan_day for each date; get_week_plan with from and days reads a block of dates back. Targets the app holds go in their fields (rest_sec, tempo, hold_sec, pyramid with pyramid_weight and pyramid_rest_sec for sets that differ, reps_min for a range); the exercise note is for cues and links.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything), with routine_id when it was a routine\'s session; a weigh-in, log_bodyweight. To correct or delete a logged workout, update_workout or delete_workout, dry_run first.',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',
+  'To change one or a few exercises of a routine, use update_routine patch_exercises (by position or exercise) rather than restating the whole list. To change some of a date\'s numbers, plan_day with merge: true; without it, targets replaces the date\'s numbers and dropped_targets names what went.',
+  'A field a tool does not take is refused (EUNKNOWNFIELD, naming it) and nothing is done: check the tool\'s parameters rather than guessing a name.',
   'A tool that is missing was not granted: the user picks what you may see and change when they connect openGym.',
 ].join(' ')
 
@@ -123,10 +125,13 @@ export function buildServer({ scopes = null, around = fn => fn() } = {}) {
     if (!toolAllowed(t.name, scopes)) continue
     const run = async params => {
       try {
-        // Every tool keeps the keys it does not know (loose objects) only to say them (#1613): a
-        // write that did not apply `rep_min`, or a read that did not filter by `form`, says so.
-        const ignored = ignoredFields(t.schema, params || {})
-        const result = withIgnored(await around(() => t.handler(params || {})), ignored)
+        // Every tool keeps the keys it does not know (loose objects) only to say them (#1613). One
+        // nothing knows refuses the call before it runs (a write applies nothing, a read filters by
+        // nothing it was not asked); one a read answers with (get_routine's `position`, handed back)
+        // is named under ignored_fields beside the answer.
+        const { readBack, unknown } = splitIgnored(ignoredFields(t.schema, params || {}))
+        if (unknown.length) throw unknownFieldsError(t.name, unknown)
+        const result = withIgnored(await around(() => t.handler(params || {})), readBack)
         const text = JSON.stringify(result, null, 2)
         if (text.length > CHARACTER_LIMIT) {
           return { isError: true, content: [{ type: 'text', text: `ETOOLARGE: the answer is ${text.length} characters, more than the ${CHARACTER_LIMIT} one answer carries. Ask for less: ${NARROW[t.name] || 'narrow the request'}.` }] }

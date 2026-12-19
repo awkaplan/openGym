@@ -1248,6 +1248,7 @@ export default {
   "Missed reps. Reset to {0} {1} and work back up.": "Missede reps. Nulstil til {0} {1}, og arbejd dig op igen.",
   "Missed reps last time. Same weight again ({0} of {1} to go).": "Missede reps sidst. Samme vægt igen ({0} af {1} tilbage).",
   "Bodyweight: every rep last time, so go for {0} this time.": "Kropsvægt: hver rep sidst, så gå efter {0} denne gang.",
+  "Bodyweight: the plan adds {0} {1}, so start there at {2} reps.": "Kropsvægt: planen lægger {0} {1} på, så start der med {2} reps.",
   "Bodyweight: same target again until every set is clean.": "Kropsvægt: samme mål igen, indtil hvert sæt er rent.",
   "{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.": "{0} sæt har en {1} med. Slå Indsats pr. sæt til i Indstillinger for at se den.",
   "{0} sets bring an {1} with them.": "{0} sæt har en {1} med.",

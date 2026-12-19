@@ -154,8 +154,11 @@ plan, so they need Plans at Change directly (`log_workout`'s own `create_custom`
 out. `estimate_1rm` follows the formula picked in Settings and returns `low` and `high` with every
 estimate.
 
-A field a write tool does not know is not applied, and the answer names it in `ignored_fields`
-(a typo, or a setting the tools do not take yet), so nothing is reported as saved that was not.
+A field a tool does not know (a typo, or a setting the tools do not take) refuses the call with
+`EUNKNOWNFIELD` and its path, and nothing is done, dry run included, so a client never takes a
+setting that does not exist for one that does. Fields the read tools answer with (`position`,
+`summary`, `opens_at`, handed back from `get_routine`) are not refused: they set nothing, and the
+answer names them in `ignored_fields`.
 
 ## Security notes
 

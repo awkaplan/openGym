@@ -986,6 +986,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Повторення не далися. Повернись до {0} {1} і нарощуй знову.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Минулого разу повторення не далися. Та сама вага ще раз (лишилося {0} з {1}).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Власна вага: минулого разу всі повторення, тож цього разу ціль {0}.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Власна вага: план додає {0} {1}, тож почніть із цього на {2} повтореннях.',
   'Bodyweight: same target again until every set is clean.': 'Власна вага: та сама ціль, поки всі підходи не будуть чистими.',
 
   // --- effort per set (RIR / RPE) ---

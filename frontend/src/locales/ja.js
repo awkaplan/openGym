@@ -917,6 +917,7 @@ export default {
   "Missed reps. Reset to {0} {1} and work back up.": "目標回数に届きませんでした。{0} {1}に戻し、再び増やしていきましょう。",
   "Missed reps last time. Same weight again ({0} of {1} to go).": "前回は目標回数に届きませんでした。今回も同じ重量です（ディロードまであと{0}回／{1}回）。",
   "Bodyweight: every rep last time, so go for {0} this time.": "自重：前回は全セットで目標回数を達成したので、今回は{0}回を目指しましょう。",
+  "Bodyweight: the plan adds {0} {1}, so start there at {2} reps.": "自重：プランでは{0} {1}を加えるので、その重さで{2}回から始めましょう。",
   "Bodyweight: same target again until every set is clean.": "自重：全セットで目標回数を達成するまでは、同じ目標を続けます。",
   "{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.": "{0}セットに{1}が含まれています。表示するには、設定で「セットごとのきつさ」をオンにしてください。",
   "{0} sets bring an {1} with them.": "{0}セットに{1}が含まれています。",

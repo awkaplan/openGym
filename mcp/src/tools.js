@@ -255,7 +255,7 @@ export const getRoutine = {
   name: 'get_routine',
   description: t('tool_get_routine'),
   schema: {
-    routine_id: z.string().min(1),
+    routine_id: z.string().min(1).describe('The routine, by its id from list_routines.'),
     date: isoDate().optional().describe(t('arg_routine_opens_on'))
   },
   handler: ({ routine_id, date }) => {
@@ -399,12 +399,30 @@ export function dayTargetsView(S, iso, ids) {
             ...(r.L != null && r.R != null ? { left_reps: r.L, right_reps: r.R } : r.r != null ? { reps: r.r } : {}),
             ...(r.sec != null ? { seconds: r.sec } : {}),
             ...(r.rest != null ? { rest_sec: r.rest } : {}),
+            // A set's own Set type, in plan_day's words, so the answer shows what was written.
+            ...(r.type != null ? { type: r.type } : {}),
+            ...(r.total != null ? { to_total: r.total } : {}),
+            ...(r.extra != null ? { extra_reps: r.extra } : {}),
+            ...(r.burstRest != null ? { burst_rest_sec: r.burstRest } : {}),
+            ...(r.drops != null ? { drops: r.drops } : {}),
+            ...(r.pct != null ? { percent: r.pct } : {}),
           })),
         }
       }),
     })
   }
   return out
+}
+
+/** plan_day's dropped_targets with each exercise's and routine's name. */
+export function droppedTargetsView(S, dropped) {
+  return (dropped || []).map(d => ({
+    routine_id: d.routine_id,
+    routine_name: (S.routines || []).find(r => r && r.id === d.routine_id)?.name ?? null,
+    exercise_id: d.exercise_id,
+    name: exerciseOf(d.exercise_id, S).n,
+    position: d.position,
+  }))
 }
 
 /** get_week_plan — what's scheduled each weekday + today, and the coach week when one is running. */
@@ -1223,9 +1241,9 @@ export const searchExercises = {
   ].join(' '),
   schema: {
     query: z.string().max(80).optional().describe('Words to look for. Omit to list by the filters alone.'),
-    body_part: z.enum(BODY_PARTS).optional(),
-    equipment: z.string().max(40).optional(),
-    category: z.enum(CATEGORIES).optional(),
+    body_part: z.enum(BODY_PARTS).optional().describe('Only exercises for this body part.'),
+    equipment: z.string().max(40).optional().describe('Only exercises done with this equipment ("barbell", "dumbbell", "cable", "body weight"...).'),
+    category: z.enum(CATEGORIES).optional().describe('Only exercises of this category.'),
     limit: z.number().int().min(1).max(50).optional().describe('How many to return, 15 by default.'),
   },
   handler: p => {

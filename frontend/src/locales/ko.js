@@ -1171,6 +1171,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': '목표 횟수 미달. {0} {1}(으)로 되돌리고 다시 올라가세요.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': '지난번 목표 횟수 미달. 같은 무게로 한 번 더({1}회 중 {0}회 남음).',
   'Bodyweight: every rep last time, so go for {0} this time.': '맨몸 운동: 지난번 모든 반복 성공, 이번엔 {0}회를 노려 보세요.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': '맨몸 운동: 계획에 {0} {1}이 더해지므로 그 무게로 {2}회부터 시작하세요.',
   'Bodyweight: same target again until every set is clean.': '맨몸 운동: 모든 세트가 깔끔해질 때까지 같은 목표로.',
 
   // --- effort per set (RIR / RPE) ---

@@ -611,12 +611,33 @@ describe('cleared through the server', () => {
   })
 })
 
+describe('updateRoutine patch_exercises: slots changed in place', () => {
+  test('by position or by exercise, only the fields given; order and the other slots stay', () => {
+    const S = base()
+    S.routines[0].ex.push({ id: '0294', sets: 3, reps: 10, weight: 12, mode: 'reps', note: 'curl' })
+    const before = structuredClone(S.routines[0].ex)
+    const r = updateRoutine(S, 'r1', { patch_exercises: [{ position: 2, reps: 15 }, { exercise: '0294', weight: 14 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex).toEqual([before[0], { ...before[1], reps: 15 }, { ...before[2], weight: 14 }])
+  })
+  test('an exercise held twice needs its position; one the routine lacks, the same slot twice, or a new exercise are refused', () => {
+    const fields = p => updateRoutine(base(), 'r1', p).problems?.map(x => x.field + ': ' + x.problem)
+    expect(fields({ patch_exercises: [{ exercise: '0025', sets: 5 }] })).toEqual(['patch_exercises[0]: the routine holds this exercise more than once: give position'])
+    expect(fields({ patch_exercises: [{ exercise: 'plank', sets: 5 }] })[0]).toMatch(/^patch_exercises\[0\]\.exercise: not in this routine/)
+    expect(fields({ patch_exercises: [{ position: 1, sets: 5 }, { position: 1, reps: 8 }] })).toEqual(['patch_exercises[1]: the same slot as patch_exercises[0]'])
+    expect(fields({ patch_exercises: [{ position: 2, exercise: 'plank' }] })[0]).toMatch(/patch_exercises\[0\]\.exercise: not the exercise at that position/)
+    expect(fields({ patch_exercises: [{ position: 1, create_custom: true }] })[0]).toMatch(/^patch_exercises\[0\]\.create_custom/)
+    expect(fields({ patch_exercises: [{ position: 2, sets: 99 }] })[0]).toMatch(/^patch_exercises\[0\]\.sets/)
+    expect(fields({ exercises: [{ exercise: '0025' }], patch_exercises: [{ position: 1 }] })).toEqual(['patch_exercises: exercises (the whole new list) or patch_exercises (some slots changed in place), not both'])
+  })
+})
+
 describe('planDay, a date\'s own plan', () => {
   const TODAY = '2026-11-09' // a Monday: base() plans r1 on Mondays (1) and r1 + x2 on Thursdays (4)
   const withTwo = () => { const S = base(); S.routines.push({ id: 'r2', name: 'Pull', ex: [{ id: '0043', sets: 3, reps: 5 }] }); return S }
   test('one routine, several, a rest day, and back to the weekly plan', () => {
     const S = withTwo()
-    expect(planDay(S, { date: '2026-11-12', routine_ids: ['r2'] }, TODAY)).toEqual({ date: '2026-11-12', before: null, after: { routine_ids: ['r2'] }, targets_set: [], targets_cleared: 0 })
+    expect(planDay(S, { date: '2026-11-12', routine_ids: ['r2'] }, TODAY)).toEqual({ date: '2026-11-12', before: null, after: { routine_ids: ['r2'] }, targets_set: [], targets_cleared: 0, dropped_targets: [] })
     expect(S.dayPlan['2026-11-12']).toBe('r2')
     expect(planDay(S, { date: '2026-11-13', routine_ids: ['r2', 'r1', 'r2'] }, TODAY).after).toEqual({ routine_ids: ['r2', 'r1'] })
     expect(S.dayPlanIds['2026-11-13']).toEqual(['r2', 'r1'])
@@ -645,6 +666,28 @@ describe('planDay, a date\'s own plan', () => {
     expect(planDay(S2, { date: '2026-11-12', routine_ids: ['r2'], targets: [{ routine_id: 'r2', exercises: [{ exercise_id: '0043', sets: [{ reps: 5 }] }] }] }, TODAY).problems.map(p => p.field)).toEqual(['targets[0].exercises[0].sets[0].weight'])
     expect(S2.sessionTargets).toBeUndefined()
     expect(S2.dayPlan?.['2026-11-12']).toBeUndefined()
+  })
+  test('dropped_targets names every exercise that loses its numbers; merge keeps what targets does not name', () => {
+    const TODAY2 = '2026-11-09'
+    const S = base()
+    S.routines.push({ id: 'r2', name: 'Pull', ex: [{ id: '0043', sets: 3, reps: 5 }, { id: '0027', sets: 3, reps: 10, weight: 60 }] })
+    const both = { routine_id: 'r2', note: 'Heavy', exercises: [{ exercise_id: '0043', sets: [{ weight: 100, reps: 5 }] }, { exercise_id: '0027', sets: [{ weight: 60, reps: 10 }] }] }
+    expect(planDay(S, { date: '2026-11-12', routine_ids: ['r2'], targets: [both] }, TODAY2).dropped_targets).toEqual([])
+    // Restating one of the two: the other's numbers go, and are named.
+    const one = { routine_id: 'r2', exercises: [{ exercise_id: '0043', sets: [{ weight: 105, reps: 5 }] }] }
+    const T = structuredClone(S)
+    expect(planDay(T, { date: '2026-11-12', targets: [one] }, TODAY2).dropped_targets).toEqual([{ routine_id: 'r2', exercise_id: '0027', position: 2 }])
+    // merge: the other keeps its numbers, and the day note stays.
+    const M = structuredClone(S)
+    expect(planDay(M, { date: '2026-11-12', merge: true, targets: [one] }, TODAY2).dropped_targets).toEqual([])
+    const t = Object.values(M.sessionTargets).find(x => !x.off)
+    expect(t).toMatchObject({ note: 'Heavy', ex: [{ id: '0043', slot: 0, rows: [{ w: 105, r: 5 }] }, { id: '0027', slot: 1, rows: [{ w: 60, r: 10 }] }] })
+    // A routine taken off the date takes its numbers with it, merge or not.
+    const R = structuredClone(S)
+    expect(planDay(R, { date: '2026-11-12', routine_ids: ['r1'] }, TODAY2).dropped_targets.map(d => d.exercise_id)).toEqual(['0043', '0027'])
+    // merge goes with targets, and is true or false.
+    expect(planDay(structuredClone(S), { date: '2026-11-12', routine_ids: ['r2'], merge: true }, TODAY2).problems.map(p => p.field)).toEqual(['merge'])
+    expect(planDay(structuredClone(S), { date: '2026-11-12', targets: [one], merge: 'yes' }, TODAY2).problems.map(p => p.field)).toEqual(['merge'])
   })
   test('a per-side set in log_workout\'s shape, and a set\'s own Set type, are written as the day\'s rows', () => {
     const S = base()

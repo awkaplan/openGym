@@ -1171,6 +1171,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Tekrarlar eksik. {0} {1} ağırlığa dön ve yeniden çık.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Geçen sefer tekrarlar eksikti. Yine aynı ağırlık ({1} denemeden {0} kaldı).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Vücut ağırlığı: geçen sefer bütün tekrarlar tamam, bu sefer {0} hedefle.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Vücut ağırlığı: plan {0} {1} ekliyor, o yüzden {2} tekrarla oradan başla.',
   'Bodyweight: same target again until every set is clean.': 'Vücut ağırlığı: her set temiz çıkana kadar aynı hedef.',
 
   // --- effort per set (RIR / RPE) ---

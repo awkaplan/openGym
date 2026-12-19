@@ -1,16 +1,16 @@
-/* The fields a write tool was given and does not know (#1613).
+/* The fields a tool was given and does not know (#1613).
 
-   The write tools' schemas used to be plain zod objects, which drop a key they do not know
-   without a word: `per_side: true` or a typo like `rep_min` came back as `saved: true` with
-   nothing applied, and the assistant told the user it was done. The objects are now loose
-   (they keep the key), and this names every such key by its path, so the answer can carry them
-   as `ignored_fields` next to whatever was saved.
+   The tools' schemas used to be plain zod objects, which drop a key they do not know without a
+   word: `per_side: true` or a typo like `rep_min` came back as `saved: true` with nothing applied,
+   and the assistant told the user it was done. The objects are now loose (they keep the key), and
+   this names every such key by its path.
 
-   Why not refuse the call instead (`.strict()`): a client that sends one key too many today gets
-   its call through, and a refusal would break it. The likeliest of those is a client that reads a
-   routine with get_routine and hands slots back to update_routine as they came (`position`,
-   `summary`, `mode`): those keys mean nothing to a write and never did. Saying them keeps every
-   working call working and still tells the assistant what did not land. */
+   A key nobody's tool knows is refused (server.js): the call does nothing, a dry run included, and
+   the error names each one, so a client cannot take a feature that does not exist for one that
+   does. The one exception is a key the read tools themselves answer with (READ_BACK): a client
+   that reads a routine with get_routine and hands slots back to update_routine as they came
+   (`position`, `summary`, `opens_at`) meant nothing by them, and that call kept working; those are
+   still named, as `ignored_fields` next to whatever was done. */
 
 // zod v4: the schema under optional(), nullable(), default() and friends.
 function unwrap(s) {
@@ -68,6 +68,36 @@ export function withIgnored(result, ignored) {
   return {
     ...result,
     ignored_fields: ignored,
-    ignored_note: 'openGym does not know these fields, so they were not applied (everything else was handled as the answer says). Tell the user, check the tool\'s parameters for the right name, and call again if it matters.',
+    ignored_note: 'These are fields a read answers with (get_routine, get_workout...), which set nothing here, so they were left as they are; everything else was handled as the answer says. A field openGym does not know at all is refused instead.',
   }
+}
+
+/* Keys the read tools answer with (get_routine, get_workout, get_week_plan, preview_session,
+   list_routines, list_workouts) that set nothing on a write: handed back, they are reported as
+   ignored_fields, not refused. Only names that cannot mean a number to set: `sec`, `min`, `w`, `r`
+   or `type` sent to a tool that does not take them is someone asking for something, so refused. */
+export const READ_BACK = new Set([
+  'id', 'name', 'position', 'mode', 'summary', 'label', 'body_part', 'emoji', 'routine_emoji', 'revision',
+  'opens_at', 'opens_on', 'opens_changed', 'opens_reason', 'overridden_by_policy', 'overridden_by_policy_count',
+  'set_for_this_day', 'set_for_this_day_count', 'policy_name', 'policy_override', 'superset_group', 'reps_per_side',
+  'increment_effective', 'increment_unit', 'increment_source', 'deload_factor',
+  'prescription', 'prescription_applied', 'planned', 'changed', 'differs_from_plan', 'reason', 'why',
+  'weight_source', 'weight_source_text', 'reps_source', 'reps_source_text', 'opening_sets', 'burst_reps', 'row_reps',
+  'routine_name', 'routine_names', 'routine_match', 'likely_routine_id', 'planned_by', 'set_by',
+  'sets_done', 'sets_planned', 'volume', 'prs', 'done', 'at', 'hr', 'duration', 'started_at', 'finished_at',
+])
+
+// The key a path ends in: 'targets[0].exercises[1].sets[2].type' → 'type'.
+const lastKey = path => path.replace(/\[\d+\]/g, '').split('.').pop()
+
+/** Paths from ignoredFields, split into those a read answers with (`readBack`) and the rest (`unknown`). */
+export function splitIgnored(paths) {
+  const readBack = [], unknown = []
+  for (const p of paths) (READ_BACK.has(lastKey(p)) ? readBack : unknown).push(p)
+  return { readBack, unknown }
+}
+
+/** The error for fields nothing knows: the call did nothing. */
+export function unknownFieldsError(name, unknown) {
+  return Object.assign(new Error(`${name} does not know ${unknown.length === 1 ? 'this field' : 'these fields'}: ${unknown.join(', ')}. Nothing was done (no dry run either). Check the tool's parameters for the right name, or leave ${unknown.length === 1 ? 'it' : 'them'} out: openGym has no such setting there.`), { code: 'EUNKNOWNFIELD', fields: unknown })
 }

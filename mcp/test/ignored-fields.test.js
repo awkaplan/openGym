@@ -27,7 +27,13 @@ describe('unknown fields on a write are named, not dropped (#1613)', () => {
     expect(withIgnored({ saved: true }, ['x'])).toMatchObject({ saved: true, ignored_fields: ['x'] })
   })
 
-  test('over MCP: the answer carries ignored_fields', async () => {
+  test('splitIgnored: keys a read answers with are only named, anything else is unknown', async () => {
+    const { splitIgnored } = await import('../src/ignored-fields.js')
+    expect(splitIgnored(['exercises[0].position', 'exercises[0].opens_at', 'targets[0].exercises[0].sets[0].kind', 'exercises[1].sec', 'colour']))
+      .toEqual({ readBack: ['exercises[0].position', 'exercises[0].opens_at'], unknown: ['targets[0].exercises[0].sets[0].kind', 'exercises[1].sec', 'colour'] })
+  })
+
+  test('over MCP: an unknown field refuses the call and names it; a key a read answers with is only named', async () => {
     const { buildServer } = await import('../src/server.js')
     const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
     const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js')
@@ -36,11 +42,15 @@ describe('unknown fields on a write are named, not dropped (#1613)', () => {
     const [a, b] = InMemoryTransport.createLinkedPair()
     await Promise.all([server.connect(b), client.connect(a)])
     try {
-      // "Nothing to change" answers before any api call: the only key it got is one it does not know.
-      const res = await client.callTool({ name: 'update_routine', arguments: { routine_id: 'r1', per_side: true } })
-      const body = JSON.parse(res.content[0].text)
+      // Refused before the tool runs, dry run or not: nothing is read or written.
+      const res = await client.callTool({ name: 'update_routine', arguments: { routine_id: 'r1', exercises: [{ exercise: 'squat', per_side: true }], dry_run: true } })
+      expect(res.isError).toBe(true)
+      expect(res.content[0].text).toMatch(/^EUNKNOWNFIELD: update_routine does not know this field: exercises\[0\]\.per_side\. Nothing was done/)
+      // "Nothing to change" answers before any api call: the only key it got is get_routine's own.
+      const back = await client.callTool({ name: 'update_routine', arguments: { routine_id: 'r1', summary: '3 × 5' } })
+      const body = JSON.parse(back.content[0].text)
       expect(body.saved).toBe(false)
-      expect(body.ignored_fields).toEqual(['per_side'])
+      expect(body.ignored_fields).toEqual(['summary'])
       // The published schema still lists the real parameters.
       const tool = (await client.listTools()).tools.find(t => t.name === 'create_routine')
       expect(tool.inputSchema.properties.exercises.items.properties.reps_min).toBeDefined()

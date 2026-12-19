@@ -1191,6 +1191,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Missade reps. Återställ till {0} {1} och arbeta dig upp igen.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Missade reps förra gången. Samma vikt igen ({0} av {1} kvar).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Kroppsvikt: varje rep förra gången, så sikta på {0} den här gången.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Kroppsvikt: planen lägger på {0} {1}, så börja där med {2} reps.',
   'Bodyweight: same target again until every set is clean.': 'Kroppsvikt: samma mål igen tills varje set är rent.',
 
   // --- effort per set (RIR / RPE) ---

@@ -1171,6 +1171,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'रेप्स चूके। {0} {1} पर लौटें और फिर से बढ़ाएँ।',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'पिछली बार रेप्स चूके। वही वज़न दोबारा ({1} में से {0} बाकी)।',
   'Bodyweight: every rep last time, so go for {0} this time.': 'बॉडीवेट: पिछली बार सारे रेप्स पूरे, तो इस बार {0} का लक्ष्य रखें।',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'बॉडीवेट: प्लान में {0} {1} जोड़ा गया है, तो वहीं से {2} रेप्स से शुरू करें।',
   'Bodyweight: same target again until every set is clean.': 'बॉडीवेट: जब तक हर सेट साफ़ न हो, वही लक्ष्य।',
 
   // --- effort per set (RIR / RPE) ---

@@ -55,10 +55,10 @@ describe('answers', () => {
     expect(res.structuredContent).toEqual(JSON.parse(res.content[0].text))
     expect(res.structuredContent.routines.length).toBeGreaterThan(0)
   })
-  test('a read names the arguments it does not know instead of quietly ignoring them', async () => {
+  test('a read refuses an argument it does not know instead of quietly answering without it', async () => {
     const res = await call('list_workouts', { limt: 3 })
-    expect(res.structuredContent.ignored_fields).toEqual(['limt'])
-    expect(res.structuredContent.returned_count).toBe(25)
+    expect(res.isError).toBe(true)
+    expect(res.content[0].text).toMatch(/EUNKNOWNFIELD: list_workouts does not know this field: limt/)
   })
   test('list_workouts pages with offset', async () => {
     const first = (await call('list_workouts', { limit: 2 })).structuredContent

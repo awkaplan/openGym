@@ -1190,6 +1190,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Wiederholungen verfehlt. Zurück auf {0} {1} und wieder hocharbeiten.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Letztes Mal Wiederholungen verfehlt. Gleiches Gewicht noch einmal (noch {0} von {1}).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Körpergewicht: letztes Mal jede Wiederholung, also diesmal {0} anpeilen.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Körpergewicht: Der Plan legt {0} {1} drauf, also dort mit {2} Wiederholungen beginnen.',
   'Bodyweight: same target again until every set is clean.': 'Körpergewicht: gleiche Vorgabe, bis jeder Satz sauber sitzt.',
 
   // --- effort per set (RIR / RPE) ---

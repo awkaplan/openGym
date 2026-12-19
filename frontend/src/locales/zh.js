@@ -1171,6 +1171,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': '次数没做够。回到 {0} {1}，重新往上练。',
   'Missed reps last time. Same weight again ({0} of {1} to go).': '上次次数没做够。再用同样的重量（还剩 {0}/{1} 次）。',
   'Bodyweight: every rep last time, so go for {0} this time.': '徒手动作：上次每次都完成了，这次冲 {0} 次。',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': '徒手动作：计划加上 {0} {1}，从这个重量的 {2} 次开始。',
   'Bodyweight: same target again until every set is clean.': '徒手动作：保持同样的目标，直到每组都做干净。',
 
   // --- effort per set (RIR / RPE) ---

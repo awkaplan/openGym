@@ -1175,6 +1175,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Ripetizioni mancate. Torna a {0} {1} e risali.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Ripetizioni mancate l’ultima volta. Stesso peso ancora ({0} di {1} rimasti).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Corpo libero: l’ultima volta tutte le ripetizioni, quindi stavolta punta a {0}.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Corpo libero: il piano aggiunge {0} {1}, quindi parti da lì con {2} ripetizioni.',
   'Bodyweight: same target again until every set is clean.': 'Corpo libero: stesso obiettivo finché ogni serie non è pulita.',
 
   // --- effort per set (RIR / RPE) ---

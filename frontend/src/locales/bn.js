@@ -1256,6 +1256,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'রেপ বাদ গেছে। {0} {1}-এ রিসেট করে আবার উঠুন।',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'গতবার রেপ বাদ গেছে। আবার একই ওজন ({1}-এর মধ্যে আর {0} বাকি)।',
   'Bodyweight: every rep last time, so go for {0} this time.': 'শরীরের ওজন: গতবার সব রেপ হয়েছে, তাই এবার {0} চেষ্টা করুন।',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'শরীরের ওজন: প্ল্যানে {0} {1} যোগ করা আছে, তাই সেখান থেকে {2} রেপে শুরু করুন।',
   'Bodyweight: same target again until every set is clean.': 'শরীরের ওজন: প্রতিটি সেট নিখুঁত না হওয়া পর্যন্ত একই লক্ষ্য।',
   // --- effort per set (RIR / RPE) ---
   '{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.': '{0} সেটের সাথে {1} আসে। দেখতে সেটিংসে “প্রতি সেটে পরিশ্রম” চালু করুন।',

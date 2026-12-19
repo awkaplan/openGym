@@ -184,7 +184,7 @@ export const exerciseSchema = z.looseObject({
   create_custom: z.boolean().optional().describe('Create this as the user\'s own exercise when the library has nothing matching. Only after the user confirms.'),
   body_part: z.enum(BODY_PARTS).optional().describe('Body part of a new custom exercise, when its name does not say.'),
   note: z.string().max(280).optional().describe('A note on this exercise today.'),
-  sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets),
+  sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets).describe('Every set done, in order, warm-ups included.'),
 })
 
 export const logWorkout = {
@@ -210,7 +210,7 @@ export const logWorkout = {
     unit: z.enum(['kg', 'lb']).optional().describe('The unit the user gave weights in; defaults to the profile\'s. Converted when it differs.'),
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speeds (and distances: km or mi) are given in; defaults to the profile\'s.'),
     routine_id: z.string().min(1).max(120).optional().describe('Log it as a session of this routine (an id from list_routines). An id that names no routine comes back as a problem with the ones to pick from.'),
-    exercises: z.array(exerciseSchema).min(1).max(LOG_LIMITS.maxExercises),
+    exercises: z.array(exerciseSchema).min(1).max(LOG_LIMITS.maxExercises).describe('The exercises done, in order, each with its sets.'),
     dry_run: z.boolean().optional().describe('Build and return the preview without saving anything.'),
     allow_duplicate: z.boolean().optional().describe('Log it even though the same sets are already logged that day (a genuine second session). Give it a different start or name too.'),
   },

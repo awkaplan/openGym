@@ -833,6 +833,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Has fallat repeticions. Reinicia a {0} {1} i torna a pujar.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Has fallat repeticions l\'última vegada. Mateix pes ({0} de {1}).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Pes corporal: has fet totes les repeticions l\'última vegada, així que aquesta vegada ves a per {0}.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Pes corporal: el pla hi afegeix {0} {1}, així que comença amb això a {2} repeticions.',
   'Bodyweight: same target again until every set is clean.': 'Pes corporal: es manté el mateix objectiu fins que completis totes les sèries.',
 
   // --- effort per set (RIR / RPE) ---

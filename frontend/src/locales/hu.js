@@ -1143,6 +1143,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Kimaradt ismétlések. Vissza {0} {1}, és építsd fel újra.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Legutóbb hiányoztak ismétlések. Ugyanaz a súly megint (még {0} van hátra {1}-ból).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Testsúly: legutóbb minden ismétlés meglett, most célozd meg ezt: {0}.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Testsúly: a terv {0} {1} pluszt ad, ezzel kezdd {2} ismétléssel.',
   'Bodyweight: same target again until every set is clean.': 'Testsúly: ugyanaz a cél, amíg minden sorozat tiszta nem lesz.',
 
   // --- effort per set (RIR / RPE) ---

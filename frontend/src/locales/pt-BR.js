@@ -1277,6 +1277,7 @@ export const PT_BR_OVERRIDES = {
   'Import from another app': 'Importar de outro aplicativo',
   'Stuck for {0} sessions. Deload to {1} {2}.': 'Travado há {0} sessões. Reduza a carga para {1} {2}.',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Peso corporal: todas as repetições da última vez, então tente {0} desta vez.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Peso corporal: o plano adiciona {0} {1}, então comece aí com {2} repetições.',
   'Bodyweight: same target again until every set is clean.': 'Peso corporal: mesma meta de novo até todas as séries saírem limpas.',
   'Top of the range': 'Topo da faixa',
   'Unpair': 'Desvincular',

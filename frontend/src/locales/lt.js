@@ -1214,6 +1214,7 @@ export default {
   "Missed reps. Reset to {0} {1} and work back up.": "Praleidote pakartojimus. Atstatykite {0} {1} ir bandykite didinti toliau.",
   "Missed reps last time. Same weight again ({0} of {1} to go).": "Paskutinį kartą praleidote pakartojimus. Tas pats svoris ir vėl ({0} iš {1} liko).",
   "Bodyweight: every rep last time, so go for {0} this time.": "Kūno svoris: paskutinį kartą atlikote visus pakartojimus, todėl šį kartą siekite {0}.",
+  "Bodyweight: the plan adds {0} {1}, so start there at {2} reps.": "Kūno svoris: plane pridedama {0} {1}, tad pradėkite nuo to su {2} pakartojimais.",
   "Bodyweight: same target again until every set is clean.": "Kūno svoris: tas pats tikslas ir vėl, kol kiekviena serija bus atlikta be klaidų.",
   "{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.": { one: "{0} serija atneša {1}. Įjunkite „Pastangos už seriją“ nustatymuose, kad pamatytumėte.", few: "{0} serijos atneša {1}. Įjunkite „Pastangos už seriją“ nustatymuose, kad pamatytumėte.", many: "{0} serijos atneša {1}. Įjunkite „Pastangos už seriją“ nustatymuose, kad pamatytumėte.", other: "{0} serijų atneša {1}. Įjunkite „Pastangos už seriją“ nustatymuose, kad pamatytumėte." },
   "{0} sets bring an {1} with them.": { one: "{0} serija atneša {1}.", few: "{0} serijos atneša {1}.", many: "{0} serijos atneša {1}.", other: "{0} serijų atneša {1}." },

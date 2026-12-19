@@ -339,6 +339,32 @@ describe('bodyweight exercises', () => {
     expect(p.sets).toBeUndefined()
   })
 
+  /* A pull-up planned at +10 (a vest) and logged at 0 climbed reps at bodyweight and dropped the vest. */
+  it('opens at load the plan adds on top of the body, at the bottom of the rep range', () => {
+    const p = nextPrescription(bw([[0, 10, 10, 10]]), { ...cfg, prog: 'double', reps: 10, repsMin: 6, weight: 10 })
+    expect(p).toMatchObject({ kind: 'up', weight: 10, reps: 6 })
+    expect(p.why[0]).toMatch(/the plan adds/)
+    // Without a range, the plan's own reps.
+    expect(nextPrescription(bw([[0, 10, 10, 10]]), { ...cfg, weight: 10 })).toMatchObject({ kind: 'up', weight: 10, reps: 10 })
+    // A session that missed its reps at 0 still puts the planned load on.
+    expect(nextPrescription(bw([[0, 10, 8, 7]]), { ...cfg, prog: 'double', reps: 10, repsMin: 6, weight: 10 })).toMatchObject({ weight: 10, reps: 6 })
+  })
+
+  it('keeps the rep climb when the plan adds nothing more than was logged', () => {
+    const p = nextPrescription(bw([[0, 10, 10, 10]]), { ...cfg, weight: 0 })
+    expect(p).toMatchObject({ kind: 'up', weight: 0, reps: 11 })
+  })
+
+  it('puts on a raised plan over a lighter belt, and leaves a lighter load the plan did not ask for to the rule', () => {
+    const belted = hist(LIFT, [[5, 10, 10, 10]], { sets: 3, reps: 10, weight: 5 })
+    const vest = { ...cfg, prog: 'double', reps: 10, repsMin: 6, weight: 10 }
+    // Raised from +5 to +10 since that session: the plan's load, at the bottom.
+    expect(nextPrescription(stamped(belted, { sets: 3, reps: 10, repsMin: 6, weight: 5 }), vest)).toMatchObject({ weight: 10, reps: 6 })
+    // The plan said +10 then too (a deload took it to +5): the rule goes on from what was lifted.
+    const p = nextPrescription(stamped(belted, { sets: 3, reps: 10, repsMin: 6, weight: 10 }), vest)
+    expect(p.why[0]).not.toMatch(/the plan adds/)
+  })
+
   it('steps a unilateral total by two, so it lands on 16, 18, 20 (issue #31)', () => {
     const at16 = hist(LIFT, [[0, 16, 16, 16]], { sets: 3, reps: 16 })
     expect(nextPrescription(at16, { ...cfg, reps: 16, side: true }).reps).toBe(18)

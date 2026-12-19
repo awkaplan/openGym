@@ -11,6 +11,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A planned day can give each working set its own type: normal, rest-pause or drop-set, with its own numbers. Left alone, a set keeps the routine's type.
 - Rest-pause "reps in all": a set whose own reps already reach the total is a plain set, no bursts.
 - A workout can be filed under a routine after the fact (History, "Session of"), so that routine's progression reads it.
+- A bodyweight exercise with weight added in the routine (a vest, a dip belt) opens at that weight, at the bottom of its reps, when the last session was done without it. It used to count reps up at bodyweight and leave the vest off.
 
 **MCP, for coaching tools that sync loads** (all new fields are optional; old calls work as before)
 - get_routine (and the writes that return a routine): per exercise `opens_at`, `overridden_by_policy`, `set_for_this_day`, `opens_changed`, `opens_reason`, `managed_by` ("app" or "external"), `increment_effective`, `increment_unit`, `increment_source` ("exercise", "profile_default", "equipment_default", "gym_weights"); per routine `opens_on`, `overridden_by_policy_count`; an optional `date`.
@@ -20,6 +21,12 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - plan_day sets: `left: {reps}` and `right: {reps}` (or `left_reps` / `right_reps`) on a per-side exercise; `type` ("straight", "restpause", "dropset") with `to_total`, `extra_reps`, `burst_rest_sec`, `drops`, `percent`. Cardio is refused with a clear message.
 - update_workout: `routine_id` (null or "" unlinks), and `routine_opens_at` in the answer when the link changes. log_workout: `warnings` (code `routine_id_missing`, `likely_routine_id`) when a session named like a routine, or holding its exercises, has no routine_id.
 - list_workouts / get_workout: `routine_match` ("linked", "name_only", "none"), `likely_routine_id`, `routine_ids`. `routine_id` is now read from where the app files a workout, so workouts filed under a routine no longer show null.
+- update_routine: `patch_exercises` changes some slots in place, each named by `position` (1-based) or `exercise`, with only the fields to change; the order and every other slot stay. Not with `exercises`.
+- plan_day: `merge: true` changes only the exercises `targets` names and keeps the date's other numbers. Every answer, dry runs included, has `dropped_targets` (routine_id, routine_name, exercise_id, name, position): each exercise that lost its numbers for the date.
+- plan_day and get_week_plan `targets` now echo a set's own `type` and its numbers (`to_total`, `extra_reps`, `burst_rest_sec`, `drops`, `percent`).
+- preview_session and get_routine: a bodyweight exercise with added load planned opens at that load and `reps_min` (see above), with `opens_changed` / `changed` only `reps`.
+- Changed: a field a tool does not take now refuses the call (`EUNKNOWNFIELD`, naming each field by path) and nothing is done, dry run included. Fields the reads answer with (`position`, `summary`, `opens_at` and the like, handed back from get_routine) are still accepted and listed in `ignored_fields`.
+- Every parameter in tools/list now has a description. Tool schemas are sent when a client connects: a client that cached them must reconnect to see new fields (the HTTP endpoint is stateless, so there is no live `tools/list_changed`).
 
 ## v1.4.7 (2026-12-13)
 

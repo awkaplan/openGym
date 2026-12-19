@@ -692,6 +692,24 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
   }
 
+  // Load the plan puts on top of the body (a vest, a dip belt) that the last session did not carry
+  // opens at that load, at the bottom of the reps, the way any raise starts: the reps managed were
+  // managed lighter. Logged at 0, the rep climb below never put it on ("Bodyweight: go for 11" on a
+  // pull-up planned at +10). Logged lighter, only a plan raised since that session counts, so a
+  // lighter load the rule chose itself (a deload) runs its course. Ahead of the plan-changed
+  // restart, which keeps a bodyweight climb at 0 when only the reps were edited.
+  const addedPlan = mode === 'reps' && !assisted && isBw(cfg) && cfg.weight! > 0 && last.weight < cfg.weight!
+    && (last.weight <= 0 || (last.planned?.weight ?? 0) !== cfg.weight)
+  if (addedPlan) {
+    const weight = cfg.weight!
+    const reps = triple ? range3!.repsMin
+      : policy === 'double' || steady ? normalizeRepRange(cfg.reps || last.goal || 10, cfg.repsMin, repStep(cfg)).repsMin
+        : cfg.reps || last.goal || 0
+    const why: Why = ['Bodyweight: the plan adds {0} {1}, so start there at {2} reps.', weight, unit, reps]
+    if (triple) return { policy, kind: 'up', weight, reps, sets: sets3!.setsMin, rowReps: startRows(reps), why }
+    return { policy, kind: 'up', weight, ...(reps > 0 ? { reps } : {}), why }
+  }
+
   // Start again from the plan (issue #275) when the last session was built from a different one:
   // the routine's sets or reps were edited since, or the session is borrowed from another routine
   // (this one has none of its own yet, see sessionsFor) whose plan was not this one's. Its

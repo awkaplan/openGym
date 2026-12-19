@@ -63,7 +63,7 @@ export const logBodyweight = {
     date: isoDate().optional().describe('YYYY-MM-DD of the weigh-in; defaults to today. Not in the future.'),
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM, 24 h').optional().describe('Local time of the weigh-in, HH:MM, if the user said it.'),
     confirmed: z.boolean().optional().describe('The user confirmed a weight far off their last weigh-in.'),
-    dry_run: z.boolean().optional(),
+    dry_run: z.boolean().optional().describe('Show the answer as it would be, without saving.'),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => {
     const now = Date.now()

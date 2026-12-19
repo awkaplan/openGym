@@ -1213,6 +1213,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Không đạt đủ reps. Đặt lại về mức {0} {1} và tăng dần lại.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Lần trước không đạt đủ reps. Tiếp tục mức tạ cũ (còn {0}/{1} lần thử).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Thể trọng: lần trước đã đạt đủ reps, lần này hãy hướng tới {0} reps.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Thể trọng: kế hoạch thêm {0} {1}, nên hãy bắt đầu từ đó với {2} reps.',
   'Bodyweight: same target again until every set is clean.': 'Thể trọng: tiếp tục giữ nguyên mục tiêu cho đến khi hoàn thành chuẩn mọi hiệp.',
   '{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.': 'Các hiệp {0} có đi kèm {1}. Bật Độ gắng sức mỗi hiệp trong Cài đặt để hiển thị.',
   '{0} sets bring an {1} with them.': 'Các hiệp {0} có đi kèm {1}.',

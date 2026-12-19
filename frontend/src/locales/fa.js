@@ -998,6 +998,7 @@ export default {
   "Missed reps. Reset to {0} {1} and work back up.": "به تکرار هدف نرسیدید. وزنه را به {0} {1} کاهش دهید و دوباره پیشرفت کنید.",
   "Missed reps last time. Same weight again ({0} of {1} to go).": "دفعه قبل تکرارهای از دست رفته. دوباره همان وزن ({0} از {1} باقی مانده است).",
   "Bodyweight: every rep last time, so go for {0} this time.": "وزن بدن: بار قبل همه تکرارها را انجام دادید؛ این بار {0} تکرار را هدف بگیرید.",
+  "Bodyweight: the plan adds {0} {1}, so start there at {2} reps.": "وزن بدن: برنامه {0} {1} اضافه می‌کند؛ با همان و {2} تکرار شروع کنید.",
   "Bodyweight: same target again until every set is clean.": "وزن بدن: تا وقتی همه ست‌ها کامل و درست انجام شوند، هدف همان است.",
   "{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.": "{0} ست دارای مقدار {1} است. برای دیدن آن، «شدت هر ست» را در تنظیمات فعال کنید.",
   "{0} sets bring an {1} with them.": "{0} ست دارای مقدار {1} است.",

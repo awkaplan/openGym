@@ -1017,6 +1017,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'تكرارات ناقصة. خفّض الوزن إلى {0} {1} ثم عاود التدرّج.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'تكرارات ناقصة في المرة السابقة. نفس الوزن مجددًا ({0} من {1} متبقٍ).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'وزن الجسم: كل التكرارات في المرة السابقة، لذا استهدف {0} هذه المرة.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'وزن الجسم: الخطة تضيف {0} {1}، فابدأ بها عند {2} تكرار.',
   'Bodyweight: same target again until every set is clean.': 'وزن الجسم: نفس الهدف مجددًا حتى تكتمل كل المجموعات بنظافة.',
   '{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.': '{0} مجموعات تحمل معها {1}. فعّل «الجهد لكل مجموعة» في الإعدادات لعرضها.',
   '{0} sets bring an {1} with them.': '{0} مجموعات تحمل معها {1}.',

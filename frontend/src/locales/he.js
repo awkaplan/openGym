@@ -1007,6 +1007,7 @@ export default {
   "Missed reps. Reset to {0} {1} and work back up.": "חזרות חסרות. איפוס ל-{0} {1} ועלייה מחדש.",
   "Missed reps last time. Same weight again ({0} of {1} to go).": "חזרות חסרות בפעם הקודמת. אותו משקל שוב ({0} מתוך {1}).",
   "Bodyweight: every rep last time, so go for {0} this time.": "משקל גוף: כל החזרות הושלמו בפעם הקודמת, אז הפעם הולכים על {0}.",
+  "Bodyweight: the plan adds {0} {1}, so start there at {2} reps.": "משקל גוף: התוכנית מוסיפה {0} {1}, אז מתחילים שם עם {2} חזרות.",
   "Bodyweight: same target again until every set is clean.": "משקל גוף: אותו יעד שוב עד שכל הסטים יושלמו נקי.",
   "{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.": "{0} סטים כוללים {1}. כדי לראות אותו, יש להפעיל ״מאמץ לכל סט״ בהגדרות.",
   "{0} sets bring an {1} with them.": "{0} סטים כוללים {1}.",

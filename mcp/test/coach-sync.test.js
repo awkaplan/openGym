@@ -275,3 +275,219 @@ describe('6. previews that say whose numbers they are', () => {
     expect(bench.prescription_applied).toBe(bench.prescription.kind !== 'off')
   })
 })
+
+/* ---- The follow-up round: numbered after the round above, each named for its item. ---- */
+
+// Full Body A's pull-up: a 10 lb vest planned on top of the body, the sessions logged at 0.
+const PULL = '0652'
+const routineA = () => ({ id: 'fa', name: 'Full Body A', prog: 'double', ex: [
+  { id: PULL, mode: 'reps', sets: 3, reps: 10, repsMin: 6, weight: 10, bodyweight: true, prog: 'double' },
+] })
+const pullSession = () => ({
+  id: 'wa', d: daysFromNow(-3), start: Date.now() - 3 * 86400000, end: Date.now() - 3 * 86400000 + 3600000, name: 'Full Body A', routineIds: ['fa'],
+  entries: [{ id: PULL, rid: 'fa', target: { sets: 3, reps: 10 }, sets: [10, 10, 10].map(r => ({ w: 0, r, done: true })) }],
+})
+
+describe('7. item 1: load planned on top of the body is not dropped', () => {
+  test('preview_session opens the pull-up at +10 lb for reps_min, and only the reps are the rule\'s change', () => {
+    _seedStateForTests(profile({ routines: [routineA()], workouts: [pullSession()] }))
+    const pull = byId(tool('preview_session').handler({ routine_id: 'fa' }).exercises, PULL)
+    expect(pull.prescription).toMatchObject({ kind: 'up', weight: 10, reps: 6 })
+    expect(pull.opens_at).toMatchObject({ weight: 10, reps: 6 })
+    expect(pull.opening_sets.every(x => x.w === 10 && x.r === 6)).toBe(true)
+    expect(pull).toMatchObject({ overridden_by_policy: true, changed: ['reps'] })
+    expect(pull.reason).toMatch(/the plan adds 10 lb, so start there at 6 reps/)
+    expect(byId(tool('get_routine').handler({ routine_id: 'fa' }).exercises, PULL)).toMatchObject({ opens_changed: ['reps'], opens_at: expect.objectContaining({ weight: 10, reps: 6 }) })
+  })
+
+  test('with nothing planned on top, the rep climb is as before', () => {
+    _seedStateForTests(profile({ routines: [{ ...routineA(), ex: [{ ...routineA().ex[0], weight: 0 }] }], workouts: [pullSession()] }))
+    const pull = byId(tool('preview_session').handler({ routine_id: 'fa' }).exercises, PULL)
+    expect(pull.opens_at).toMatchObject({ weight: 0, reps: 11 })
+  })
+})
+
+describe('8. item 2: no field is dropped without a word', () => {
+  async function connect() {
+    const { buildServer } = await import('../src/server.js')
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
+    const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js')
+    const server = buildServer()
+    const client = new Client({ name: 'coach-sync', version: '1' })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await Promise.all([server.connect(b), client.connect(a)])
+    return { client, close: async () => { await client.close(); await server.close() } }
+  }
+
+  test('a field no tool knows refuses the call, dry run included, and names it by path', async () => {
+    const { client, close } = await connect()
+    try {
+      const res = await client.callTool({ name: 'plan_day', arguments: { date: TOMORROW, routine_ids: ['fb'], dry_run: true, targets: [{ routine_id: 'fb', exercises: [{ exercise_id: BENCH, sets: [{ weight: 138, reps: 8, kind: 'restpause' }] }] }] } })
+      expect(res.isError).toBe(true)
+      expect(res.content[0].text).toMatch(/EUNKNOWNFIELD: plan_day does not know this field: targets\[0\]\.exercises\[0\]\.sets\[0\]\.kind\. Nothing was done/)
+      const log = await client.callTool({ name: 'log_workout', arguments: { date: TOMORROW, exercises: [{ exercise: BENCH, sets: [{ weight: 138, reps: 8, type: 'restpause' }] }], dry_run: true } })
+      expect(log.content[0].text).toMatch(/exercises\[0\]\.sets\[0\]\.type/)
+    } finally { await close() }
+  })
+
+  test('a set\'s own type comes back in the targets plan_day answers with, numbers included', async () => {
+    const { env, fetchImpl } = stubApi(profile())
+    const res = await planDayTool.handler({ date: TOMORROW, routine_ids: ['fb'], dry_run: true, targets: [{ routine_id: 'fb', exercises: [
+      { exercise_id: TRI, sets: [{ weight: 62.5, reps: 15 }, { weight: 62.5, reps: 12, type: 'restpause', to_total: 15, burst_rest_sec: 20 }] },
+      { exercise_id: BENCH, sets: [{ weight: 138, reps: 8, type: 'dropset', drops: 2, percent: 20 }] },
+    ] }] }, { env, fetchImpl })
+    const ex = res.would_save.targets[0].exercises
+    expect(byId(ex, TRI).sets[1]).toEqual({ weight: 62.5, reps: 12, type: 'restpause', to_total: 15, burst_rest_sec: 20 })
+    expect(byId(ex, BENCH).sets[0]).toEqual({ weight: 138, reps: 8, type: 'dropset', drops: 2, percent: 20 })
+  })
+})
+
+describe('9. item 3: tools/list has every field the tools take, each described', () => {
+  test('the new fields are published, and nothing is left without a description', async () => {
+    const { buildServer } = await import('../src/server.js')
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
+    const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js')
+    const server = buildServer()
+    const client = new Client({ name: 'coach-sync', version: '1' })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await Promise.all([server.connect(b), client.connect(a)])
+    try {
+      const { tools } = await client.listTools()
+      const schema = name => tools.find(t => t.name === name).inputSchema
+      const props = o => Object.keys(o.properties || {})
+      expect(props(schema('update_workout'))).toContain('routine_id')
+      const routineEx = schema('update_routine').properties.exercises.items
+      expect(props(routineEx)).toEqual(expect.arrayContaining(['managed_by', 'increment', 'intensifier']))
+      expect(props(routineEx.properties.intensifier.anyOf.find(o => o.type === 'object'))).toContain('to_total')
+      expect(props(schema('update_routine'))).toContain('patch_exercises')
+      expect(props(schema('plan_day'))).toContain('merge')
+      const set = schema('plan_day').properties.targets.items.properties.exercises.items.properties.sets.items
+      expect(props(set)).toEqual(expect.arrayContaining(['left', 'right', 'left_reps', 'right_reps', 'type', 'to_total', 'extra_reps', 'burst_rest_sec', 'drops', 'percent']))
+      const missing = []
+      const walk = (s, at) => {
+        if (!s || typeof s !== 'object') return
+        for (const [k, v] of Object.entries(s.properties || {})) {
+          if (!v.description) missing.push(`${at}.${k}`)
+          for (const x of [v, v.items, ...(v.anyOf || []), ...(v.anyOf || []).map(o => o.items)]) if (x) walk(x, `${at}.${k}`)
+        }
+      }
+      for (const t of tools) walk(t.inputSchema, t.name)
+      expect(missing).toEqual([])
+    } finally { await client.close(); await server.close() }
+  })
+})
+
+describe('10. item 4: managed_by external, set on one slot', () => {
+  test('0027 in Full Body B opens at the template 188 × 12 on a date with no numbers of its own, and its sessions still count', async () => {
+    const { s, env, fetchImpl } = stubApi(profile())
+    const res = await updateRoutineTool.handler({ routine_id: 'fb', patch_exercises: [{ exercise: ROW, managed_by: 'external' }] }, { env, fetchImpl })
+    expect(res.saved).toBe(true)
+    expect(s.doc.routines[0].ex[0]).toMatchObject({ keepPlan: true })
+    _seedStateForTests(s.doc)
+    const row = byId(tool('preview_session').handler({ routine_id: 'fb', date: TOMORROW }).exercises, ROW)
+    expect(row).toMatchObject({ managed_by: 'external', overridden_by_policy: false, prescription_applied: false })
+    expect(row.set_for_this_day).toBeFalsy()
+    expect(row.opens_at).toMatchObject({ weight: 188, reps: 12 })
+    // A session logged at 193 counts: e1RM and the history read it, the slot still opens at 188.
+    const logged = await logWorkout.handler({ date: daysFromNow(0), routine_id: 'fb', exercises: [{ exercise: ROW, sets: [193, 193, 193].map(w => ({ weight: w, reps: 12 })) }] }, { env, fetchImpl })
+    expect(logged.logged).toBe(true)
+    _seedStateForTests(s.doc)
+    expect(tool('estimate_1rm').handler({ exercise_id: ROW }).best).toMatchObject({ w: 193, r: 12 })
+    expect(byId(tool('get_routine').handler({ routine_id: 'fb', date: TOMORROW }).exercises, ROW).opens_at).toMatchObject({ weight: 188, reps: 12 })
+  })
+})
+
+describe('11. item 5: plan_day keeps or names the numbers a date had', () => {
+  const eight = () => ({ routine_id: 'fb', exercises: [
+    { exercise_id: ROW, sets: [{ weight: 183, reps: 12 }] },
+    { exercise_id: BENCH, sets: [{ weight: 138, reps: 10 }] },
+    { exercise_id: TRI, sets: [{ weight: 60, reps: 15 }] },
+  ] })
+  async function planned() {
+    const api = stubApi(profile())
+    const first = await planDayTool.handler({ date: TOMORROW, routine_ids: ['fb'], targets: [eight()] }, api)
+    expect(first.saved).toBe(true)
+    return api
+  }
+
+  test('without merge, targets for some exercises names every one that loses its numbers, dry run and save', async () => {
+    const api = await planned()
+    const dry = await planDayTool.handler({ date: TOMORROW, dry_run: true, targets: [{ routine_id: 'fb', exercises: [{ exercise_id: ROW, sets: [{ weight: 188, reps: 12 }] }] }] }, api)
+    expect(dry.would_save.dropped_targets).toEqual([
+      expect.objectContaining({ routine_id: 'fb', routine_name: 'Full Body B', exercise_id: BENCH, position: 2 }),
+      expect.objectContaining({ exercise_id: TRI, position: 3 }),
+    ])
+    expect(dry.would_save.dropped_targets[0].name).toEqual(expect.any(String))
+    const saved = await planDayTool.handler({ date: TOMORROW, targets: [{ routine_id: 'fb', exercises: [{ exercise_id: ROW, sets: [{ weight: 188, reps: 12 }] }] }] }, api)
+    expect(saved.dropped_targets.map(d => d.exercise_id)).toEqual([BENCH, TRI])
+    // Nothing lost, nothing listed.
+    const again = await planDayTool.handler({ date: TOMORROW, dry_run: true, targets: [{ routine_id: 'fb', exercises: [{ exercise_id: ROW, sets: [{ weight: 193, reps: 10 }] }] }] }, api)
+    expect(again.would_save.dropped_targets).toEqual([])
+  })
+
+  test('merge: true changes only the exercises named; the others keep the date\'s numbers, and the day note stays', async () => {
+    const api = await planned()
+    await planDayTool.handler({ date: TOMORROW, targets: [{ ...eight(), note: 'Session 55' }] }, api)
+    const res = await planDayTool.handler({ date: TOMORROW, merge: true, targets: [{ routine_id: 'fb', exercises: [{ exercise_id: ROW, sets: [{ weight: 188, reps: 12 }] }] }] }, api)
+    expect(res.saved).toBe(true)
+    expect(res.dropped_targets).toEqual([])
+    const t = res.targets[0]
+    expect(t.note).toBe('Session 55')
+    expect(t.exercises.map(e => [e.exercise_id, e.sets[0].weight])).toEqual([[ROW, 188], [BENCH, 138], [TRI, 60]])
+    // Weights kept from a date written in kg arrive in this call's unit.
+    const inKg = stubApi(profile())
+    await planDayTool.handler({ date: TOMORROW, routine_ids: ['fb'], unit: 'kg', targets: [{ routine_id: 'fb', exercises: [{ exercise_id: BENCH, sets: [{ weight: 60, reps: 10 }] }] }] }, inKg)
+    const merged = await planDayTool.handler({ date: TOMORROW, merge: true, unit: 'lb', targets: [{ routine_id: 'fb', exercises: [{ exercise_id: ROW, sets: [{ weight: 188, reps: 12 }] }] }] }, inKg)
+    expect(byId(merged.targets[0].exercises, BENCH).sets[0].weight).toBeCloseTo(132.277, 2)
+  })
+
+  test('merge goes with targets', async () => {
+    const api = await planned()
+    const res = await planDayTool.handler({ date: TOMORROW, routine_ids: ['fb'], merge: true, dry_run: true }, api)
+    expect(res.problems.map(p => p.field)).toEqual(['merge'])
+  })
+})
+
+describe('12. item 6: update_routine patch_exercises', () => {
+  test('changes the named slots only: order, the other slots and their settings stay', async () => {
+    const { s, env, fetchImpl } = stubApi(profile({ routines: [routineB({ [TRI]: { rest: 90, note: 'rope' } })] }))
+    const before = structuredClone(s.doc.routines[0].ex)
+    const res = await updateRoutineTool.handler({ routine_id: 'fb', patch_exercises: [{ position: 2, weight: 143 }, { exercise: ROW, reps_min: 8 }] }, { env, fetchImpl })
+    expect(res.saved).toBe(true)
+    const ex = s.doc.routines[0].ex
+    expect(ex.map(e => e.id)).toEqual(before.map(e => e.id))
+    expect(ex[1].weight).toBe(143)
+    expect(ex[0].repsMin).toBe(8)
+    expect(ex[2]).toMatchObject({ rest: 90, note: 'rope', weight: 62.5 })
+    expect(ex[3]).toEqual(before[3])
+    expect(ex[4]).toEqual(before[4])
+  })
+
+  test('a slot it cannot name, one named twice, or a patch beside exercises is refused with the slots to pick from', async () => {
+    const { env, fetchImpl } = stubApi(profile({ routines: [{ ...routineB(), ex: [...routineB().ex, { id: BENCH, mode: 'reps', sets: 2, reps: 15, weight: 100 }] }] }))
+    const said = async p => (await updateRoutineTool.handler({ routine_id: 'fb', dry_run: true, ...p }, { env, fetchImpl })).problems.map(x => x.field + ': ' + x.problem).join('\n')
+    expect(await said({ patch_exercises: [{ exercise: '0001', weight: 10 }] })).toMatch(/patch_exercises\[0\]\.exercise: not in this routine/)
+    expect(await said({ patch_exercises: [{ exercise: BENCH, weight: 10 }] })).toMatch(/patch_exercises\[0\]: the routine holds this exercise more than once: give position/)
+    expect(await said({ patch_exercises: [{ position: 6, exercise: BENCH, weight: 110 }, { position: 6, reps: 12 }] })).toMatch(/patch_exercises\[1\]: the same slot as patch_exercises\[0\]/)
+    expect(await said({ patch_exercises: [{ position: 1, sets: 99 }] })).toMatch(/patch_exercises\[0\]\.sets/)
+    expect(await said({ exercises: [{ exercise: ROW }], patch_exercises: [{ position: 1, weight: 190 }] })).toMatch(/patch_exercises: exercises .* or patch_exercises .*, not both/)
+  })
+})
+
+describe('13. item 7: log_workout names the routine a session looks like', () => {
+  test('by its exercises, when the name says nothing', async () => {
+    const { env, fetchImpl } = stubApi(profile({ workouts: [] }))
+    const res = await logWorkout.handler({ date: daysFromNow(0), name: 'Tuesday lift', exercises: [ROW, BENCH, TRI].map(id => ({ exercise: id, sets: [{ weight: 100, reps: 10 }] })) }, { env, fetchImpl })
+    expect(res.logged).toBe(true)
+    expect(res.warnings).toEqual([expect.objectContaining({ code: 'routine_id_missing', likely_routine_id: 'fb' })])
+    expect(res.warnings[0].message).toMatch(/has 3 of the 5 exercises in Full Body B/)
+    expect(res.matching_routines[0]).toMatchObject({ routine_id: 'fb', exercises_in_common: 3, routine_exercises: 5 })
+    expect(res.matching_routines[0].same_name).toBeUndefined()
+  })
+
+  test('and says nothing when routine_id is given', async () => {
+    const { env, fetchImpl } = stubApi(profile({ workouts: [] }))
+    const res = await logWorkout.handler({ date: daysFromNow(0), routine_id: 'fb', exercises: [{ exercise: ROW, sets: [{ weight: 188, reps: 12 }] }] }, { env, fetchImpl })
+    expect(res.warnings).toBeUndefined()
+  })
+})

@@ -1253,6 +1253,7 @@ export default {
   "Missed reps. Reset to {0} {1} and work back up.": "Repetisi belum tercapai. Atur ulang ke {0} {1} dan tingkatkan kembali.",
   "Missed reps last time. Same weight again ({0} of {1} to go).": "Repetisi yang terlewat terakhir kali. Beban yang sama lagi ({0} dari {1} tersisa).",
   "Bodyweight: every rep last time, so go for {0} this time.": "Bodyweight: semua repetisi tercapai terakhir kali, jadi targetkan {0} kali ini.",
+  "Bodyweight: the plan adds {0} {1}, so start there at {2} reps.": "Bodyweight: rencana menambah {0} {1}, jadi mulai dari situ dengan {2} repetisi.",
   "Bodyweight: same target again until every set is clean.": "Bodyweight: target yang sama lagi hingga setiap set bersih.",
   "{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.": "{0} set memiliki data {1}. Aktifkan Tingkat usaha per set di Pengaturan untuk melihatnya.",
   "{0} sets bring an {1} with them.": "{0} set memiliki data {1}.",

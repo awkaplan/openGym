@@ -1153,6 +1153,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Повторения не дались. Вернитесь к {0} {1} и наращивайте снова.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'В прошлый раз повторения не дались. Тот же вес ещё раз (осталось {0} из {1}).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Собственный вес: в прошлый раз все повторения, так что теперь цельтесь на {0}.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Собственный вес: план добавляет {0} {1}, так что начните с этого на {2} повторениях.',
   'Bodyweight: same target again until every set is clean.': 'Собственный вес: та же цель, пока все подходы не будут чистыми.',
 
   // --- effort per set (RIR / RPE) ---

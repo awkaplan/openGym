@@ -1241,6 +1241,7 @@ export default {
   "Missed reps. Reset to {0} {1} and work back up.": "Toistoja jäi vajaaksi. Palaa painoon {0} {1} ja etene siitä uudelleen.",
   "Missed reps last time. Same weight again ({0} of {1} to go).": "Viimeksi jäi toistoja vajaaksi. Sama paino uudelleen ({0}/{1} jäljellä).",
   "Bodyweight: every rep last time, so go for {0} this time.": "Kehonpaino: kaikki toistot täyteen viimeksi, joten tavoitteena tällä kertaa {0} toistoa.",
+  "Bodyweight: the plan adds {0} {1}, so start there at {2} reps.": "Kehonpaino: suunnitelma lisää {0} {1}, joten aloita siitä {2} toistolla.",
   "Bodyweight: same target again until every set is clean.": "Kehonpaino: sama tavoite uudelleen, kunnes joka sarja on puhdas.",
   "{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.": "{0} sarjassa on mukana {1}-arvo. Ota Asetuksista käyttöön Sarjan rasitus, niin näet sen.",
   "{0} sets bring an {1} with them.": "{0} sarjassa on mukana {1}-arvo.",

@@ -1143,6 +1143,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'พลาดจำนวนครั้ง รีเซ็ตกลับไปที่ {0} {1} แล้วค่อยไต่ขึ้นใหม่',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'ครั้งก่อนพลาดจำนวนครั้ง ใช้น้ำหนักเดิมอีกรอบ (เหลืออีก {0} จาก {1})',
   'Bodyweight: every rep last time, so go for {0} this time.': 'น้ำหนักตัว: ครั้งก่อนทำครบทุกครั้ง รอบนี้ลุยที่ {0}',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'น้ำหนักตัว: แผนเพิ่ม {0} {1} เริ่มที่น้ำหนักนั้นด้วย {2} ครั้ง',
   'Bodyweight: same target again until every set is clean.': 'น้ำหนักตัว: ใช้เป้าหมายเดิมจนกว่าจะทำได้ครบทุกเซ็ตแบบสวยๆ',
 
   // --- effort per set (RIR / RPE) ---

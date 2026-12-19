@@ -1213,6 +1213,7 @@ export default {
   'Missed reps. Reset to {0} {1} and work back up.': 'Nedotažená opakování. Zpět na {0} {1} a postupně znovu nahoru.',
   'Missed reps last time. Same weight again ({0} of {1} to go).': 'Minule nedotažená opakování. Znovu stejná váha (zbývá {0} z {1}).',
   'Bodyweight: every rep last time, so go for {0} this time.': 'Vlastní váha: minule všechna opakování, tak tentokrát zkus {0}.',
+  'Bodyweight: the plan adds {0} {1}, so start there at {2} reps.': 'Vlastní váha: plán přidává {0} {1}, tak začni s tím na {2} opakováních.',
   'Bodyweight: same target again until every set is clean.': 'Vlastní váha: znovu stejný cíl, dokud nebudou všechny série čisté.',
   '{0} sets bring an {1} with them. Switch on Effort per set in Settings to see it.': { one: '{0} série má hodnocení {1}. Uvidíš ho, když v Nastavení zapneš „Náročnost série“.', few: '{0} série mají hodnocení {1}. Uvidíš ho, když v Nastavení zapneš „Náročnost série“.', other: '{0} sérií má hodnocení {1}. Uvidíš ho, když v Nastavení zapneš „Náročnost série“.' },
   '{0} sets bring an {1} with them.': { one: '{0} série má hodnocení {1}.', few: '{0} série mají hodnocení {1}.', other: '{0} sérií má hodnocení {1}.' },

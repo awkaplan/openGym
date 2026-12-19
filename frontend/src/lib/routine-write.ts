@@ -26,12 +26,12 @@ import { isBackoff, backoffPctOf, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './bac
 import { failureFieldsOf } from './failure-selection.ts'
 import type { FailureSelection } from './failure-selection.ts'
 import { cleanRoutineNote, ROUTINE_NOTE_MAX } from './routine-note.ts'
-import { convertStep } from './units.js'
+import { convertStep, convertExact, EXACT_STORE } from './units.js'
 import { normalizeTempo } from './tempo.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, flatFromPyramid, PYRAMID_MAX, MAX_PYRAMID_SETS } from './pyramid.js'
 import { dayPick, setDayPick } from './day-pick.ts'
 import type { ISODate, State, WeightUnit, SessionTargetEx, SessionTargetRow } from '../types/model.ts'
-import { setDayTarget, clearDayTargets } from './day-session.ts'
+import { setDayTarget, clearDayTargets, targetFor, targetFits, slotOf as targetSlotOf } from './day-session.ts'
 import { TARGET_MAX_ROWS, REST_MAX, ROW_TYPE_LIMITS } from './session-targets.js'
 import { cleanRepHold, REP_HOLD_MAX } from './rep-hold.ts'
 import { effortTargetFields, rirToRpe } from './effort-target.ts'
@@ -161,6 +161,8 @@ export interface RoutineInput {
 
 export interface RoutinePatch extends RoutineInput {
   add_exercises?: RoutineExerciseInput[]
+  /** Slots to change in place, by `position` (1-based) or `exercise`; the rest stay as they are. */
+  patch_exercises?: (RoutineExerciseInput & { position?: unknown })[]
 }
 
 export interface RoutineProblem {
@@ -882,6 +884,45 @@ export function createRoutine(S: RoutineProfile, input: RoutineInput | null | un
 }
 
 /**
+ * update_routine's `patch_exercises` as the whole exercise list it means: every slot named by its
+ * own id, in its place (which keeps all it has, slotsOf), with each patch's fields on the slot it
+ * names, by `position` (1-based) or `exercise` (an id or a name, the first such slot; `position`
+ * picks one the routine holds twice). → { exercises, from: the patch index of each place } or null
+ * with problems. A patch changes a slot: it never adds, takes away or moves one.
+ */
+function patchedList(S: RoutineProfile, old: PlanSlot[], raw: unknown, problems: RoutineProblem[]): { exercises: RoutineExerciseInput[], from: (number | undefined)[] } | null {
+  if (!Array.isArray(raw) || !raw.length) { problems.push({ field: 'patch_exercises', problem: 'a list of the slots to change, each with exercise or position' }); return null }
+  const list: RoutineExerciseInput[] = old.map(s => ({ exercise: s.id }))
+  const from: (number | undefined)[] = []
+  const at = (k: number): string => `patch_exercises[${k}]`
+  const candidates = old.map((s, j) => ({ position: j + 1, id: s.id }))
+  const n = problems.length
+  ;(raw as (RoutineExerciseInput & { position?: unknown })[]).forEach((p, k) => {
+    const pos = p?.position
+    if (pos != null && !(Number.isInteger(pos) && (pos as number) >= 1 && (pos as number) <= old.length)) { problems.push({ field: `${at(k)}.position`, input: pos, problem: `the exercise's place in the routine, 1 to ${old.length}` }); return }
+    const ref = p?.exercise
+    if (pos == null && (typeof ref !== 'string' || !ref.trim())) { problems.push({ field: at(k), problem: 'exercise (an id or name in the routine) or position (1-based)' }); return }
+    let j = pos != null ? (pos as number) - 1 : -1
+    if (typeof ref === 'string' && ref.trim()) {
+      const id = old.some(s => s.id === ref) ? ref : resolveExercise(S, ref).id
+      const hits = old.map((s, i) => (s.id === id ? i : -1)).filter(i => i >= 0)
+      if (pos != null && old[j]!.id !== id) { problems.push({ field: `${at(k)}.exercise`, input: ref, problem: 'not the exercise at that position', candidates }); return }
+      if (pos == null) {
+        if (!hits.length) { problems.push({ field: `${at(k)}.exercise`, input: ref, problem: 'not in this routine: patch_exercises changes slots it has (add one with add_exercises, swap one with exercises)', candidates }); return }
+        if (hits.length > 1) { problems.push({ field: at(k), input: ref, problem: 'the routine holds this exercise more than once: give position', candidates }); return }
+        j = hits[0]!
+      }
+    }
+    if (from[j] != null) { problems.push({ field: at(k), input: pos ?? ref, problem: `the same slot as patch_exercises[${from[j]}]` }); return }
+    if (p?.create_custom != null) { problems.push({ field: `${at(k)}.create_custom`, problem: 'a patch changes a slot the routine has; make a new exercise with add_exercises or exercises' }); return }
+    const { position: _drop, ...fields } = p
+    list[j] = { ...fields, exercise: old[j]!.id }
+    from[j] = k
+  })
+  return problems.length > n ? null : { exercises: list, from }
+}
+
+/**
  * An existing routine changed in `S` (mutated). `patch`: { name?, exercises? (the whole new list),
  * add_exercises? (appended), policy?, folder? ('' takes it out of its folder), note? ('' clears
  * it), weekdays? (the days
@@ -908,7 +949,17 @@ export function updateRoutine(S: RoutineProfile, routineId: string, patch: Routi
   }
   const oldEx = Array.isArray(old.ex) ? old.ex : []
   const made: CustomExercise[] = []
-  if (patch?.exercises != null) next.ex = slotsOf(S, patch.exercises, oldEx, unit, speedUnit, 'exercises', problems, next, made)
+  if (patch?.exercises != null && patch?.patch_exercises != null) problems.push({ field: 'patch_exercises', problem: 'exercises (the whole new list) or patch_exercises (some slots changed in place), not both' })
+  else if (patch?.exercises != null) next.ex = slotsOf(S, patch.exercises, oldEx, unit, speedUnit, 'exercises', problems, next, made)
+  else if (patch?.patch_exercises != null) {
+    const list = patchedList(S, oldEx, patch.patch_exercises, problems)
+    if (list) {
+      const mine: RoutineProblem[] = []
+      next.ex = slotsOf(S, list.exercises, oldEx, unit, speedUnit, 'exercises', mine, next, made)
+      // Said against the call: the k-th patch, not the slot's place in the whole list.
+      problems.push(...mine.map(pr => ({ ...pr, field: pr.field.replace(/^exercises\[(\d+)\]/, (m, j) => (list.from[Number(j)] != null ? `patch_exercises[${list.from[Number(j)]}]` : `exercises[${j}]`)) })))
+    }
+  }
   if (patch?.add_exercises != null) next.ex = [...(next.ex || oldEx), ...slotsOf(S, patch.add_exercises, null, unit, speedUnit, 'add_exercises', problems, next, made)]
   if ((next.ex || []).length > ROUTINE_LIMITS.maxExercises) problems.push({ field: 'exercises', problem: `at most ${ROUTINE_LIMITS.maxExercises}` })
   const days: Weekdays = patch?.weekdays == null ? { days: null } : weekdaysOf(patch.weekdays)
@@ -976,6 +1027,26 @@ export interface PlanDayInput {
   targets?: unknown
   /** The unit `targets` weights are in; the profile's when omitted. */
   unit?: unknown
+  /** true: `targets` changes only the exercises (and notes) it names, the date's other numbers stay. */
+  merge?: unknown
+}
+
+/** An exercise whose numbers for the date a plan_day call took away (plan_day's dropped_targets). */
+export interface DroppedTarget { routine_id: string, exercise_id: string, position: number }
+
+// The exercises each routine has numbers for on `iso`, by routine and slot.
+function dayNumbers(S: State, iso: ISODate, rids: string[]): Map<string, DroppedTarget> {
+  const out = new Map<string, DroppedTarget>()
+  for (const rid of rids) {
+    const routine = (S.routines || []).find(r => r && r.id === rid)
+    const t = targetFor(S, rid, iso)
+    if (!routine || !t || !targetFits(t, routine)) continue
+    for (const e of t.ex || []) {
+      const slot = targetSlotOf(routine, e)
+      out.set(`${rid}|${slot}`, { routine_id: rid, exercise_id: e.id, position: slot + 1 })
+    }
+  }
+  return out
 }
 
 /** At most this many sets an exercise's day target holds (lib/session-targets.js). */
@@ -1008,7 +1079,7 @@ export function dayOverride(S: RoutineProfile, iso: ISODate): { rest: true } | {
  * routines in `routine_ids`, in that order, or a rest day (`rest: true`), or `routine_ids: []` for
  * the weekly plan again. → { date, before, after } or { problems }.
  */
-export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefined, today: ISODate, by?: string): { date: ISODate; before: ReturnType<typeof dayOverride>; after: ReturnType<typeof dayOverride>; targets_set: string[]; targets_cleared: number; problems?: undefined } | { problems: RoutineProblem[] } {
+export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefined, today: ISODate, by?: string): { date: ISODate; before: ReturnType<typeof dayOverride>; after: ReturnType<typeof dayOverride>; targets_set: string[]; targets_cleared: number; dropped_targets: DroppedTarget[]; problems?: undefined } | { problems: RoutineProblem[] } {
   const problems: RoutineProblem[] = []
   const date = typeof input?.date === 'string' ? input.date.trim() : ''
   if (!ISO_DATE.test(date) || !realDate(date)) problems.push({ field: 'date', input: input?.date ?? null, problem: 'a date as YYYY-MM-DD' })
@@ -1029,9 +1100,13 @@ export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefine
       }
     }
   }
+  if (input?.merge != null && typeof input.merge !== 'boolean') problems.push({ field: 'merge', input: input.merge, problem: 'true or false' })
+  if (input?.merge === true && input?.targets == null) problems.push({ field: 'merge', problem: 'merge goes with targets: it says to keep the date\'s numbers targets does not name' })
   if (problems.length) return { problems }
+  const merge = input?.merge === true
   const before = dayOverride(S, date)
   const beforeIds = effectiveRoutineIds(S as unknown as State, date, today)
+  const had = dayNumbers(S as unknown as State, date, beforeIds)
   // With targets the change is made on a copy first: their problems leave the date as it was.
   const W = input?.targets != null ? structuredClone(S) : S
   if (rest || given != null) {
@@ -1048,7 +1123,7 @@ export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefine
   for (const rid of beforeIds) if (!planned.includes(rid)) cleared += clearDayTargets(Wt, date, rid, now)
   const set: string[] = []
   if (input?.targets != null) {
-    const out = applyDayTargets(Wt, date, planned, input.targets, input.unit, by, now)
+    const out = applyDayTargets(Wt, date, planned, input.targets, input.unit, by, now, merge)
     if (out.problems) return { problems: out.problems }
     cleared += out.cleared
     set.push(...out.set)
@@ -1057,7 +1132,11 @@ export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefine
     const s = S as Record<string, unknown>, w = W as Record<string, unknown>
     for (const k of ['dayPlan', 'dayPlanIds', 'sessionTargets']) { if (k in w) s[k] = w[k]; else delete s[k] }
   }
-  return { date, before, after: dayOverride(S, date), targets_set: set, targets_cleared: cleared }
+  // Every exercise that had numbers for the date and has none now, whichever way it lost them: a
+  // routine taken off the date, or targets that did not name it (without merge).
+  const has = dayNumbers(S as unknown as State, date, effectiveRoutineIds(S as unknown as State, date, today))
+  const dropped = [...had].filter(([k]) => !has.has(k)).map(([, v]) => v)
+  return { date, before, after: dayOverride(S, date), targets_set: set, targets_cleared: cleared, dropped_targets: dropped }
 }
 
 interface DayTargetSetInput { weight?: unknown, reps?: unknown, left_reps?: unknown, right_reps?: unknown, left?: unknown, right?: unknown, seconds?: unknown, rest_sec?: unknown, warmup?: unknown, type?: unknown, to_total?: unknown, extra_reps?: unknown, burst_rest_sec?: unknown, drops?: unknown, percent?: unknown }
@@ -1100,15 +1179,17 @@ interface DayTargetInput { routine_id?: unknown, note?: unknown, exercises?: unk
  * plan_day's `targets`, in the MCP's words, onto the date (S mutated): each routine's numbers for
  * that day (lib/day-session.ts setDayTarget), checked whole before anything is written. They
  * replace the date's numbers: a routine the date holds and `targets` does not name has its taken
- * away, and [] takes them all away.
+ * away, and [] takes them all away. With `merge`, only what `targets` names changes: each named
+ * exercise's sets (and the routine's day note when given) over the numbers the date had, which are
+ * kept (in this call's unit), and a routine it does not name keeps its own.
  */
-function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknown, rawUnit: unknown, by: string | undefined, now: number): { problems: RoutineProblem[], set?: undefined, cleared?: undefined } | { problems?: undefined, set: string[], cleared: number } {
+function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknown, rawUnit: unknown, by: string | undefined, now: number, merge = false): { problems: RoutineProblem[], set?: undefined, cleared?: undefined } | { problems?: undefined, set: string[], cleared: number } {
   const problems: RoutineProblem[] = []
   if (!Array.isArray(raw)) return { problems: [{ field: 'targets', input: raw, problem: 'a list, one entry per routine ([] takes the date\'s numbers away)' }] }
   const unit: WeightUnit = rawUnit === 'kg' || rawUnit === 'lb' ? rawUnit : S.unit === 'lb' ? 'lb' : 'kg'
   if (rawUnit != null && rawUnit !== 'kg' && rawUnit !== 'lb') problems.push({ field: 'unit', input: rawUnit, problem: 'kg or lb' })
   const named = new Set<string>()
-  const built: { rid: string, ex: SessionTargetEx[], note: string }[] = []
+  const built: { rid: string, ex: SessionTargetEx[], note: string, keepNote?: true }[] = []
   ;(raw as DayTargetInput[]).forEach((t, i) => {
     const at = `targets[${i}]`
     const rid = typeof t?.routine_id === 'string' ? t.routine_id : ''
@@ -1177,9 +1258,23 @@ function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknow
       })
       ex.push({ id: cfg.id, slot, rows, ...(typeof e?.note === 'string' && e.note.trim() ? { note: e.note } : {}) })
     })
-    built.push({ rid, ex, note: typeof t?.note === 'string' ? t.note : '' })
+    built.push({ rid, ex, note: typeof t?.note === 'string' ? t.note : '', ...(merge && t?.note == null ? { keepNote: true } : {}) })
   })
   if (problems.length) return { problems }
+  // merge: the numbers the date had for each named routine, under the ones this call sets.
+  if (merge) {
+    for (const b of built) {
+      const routine = (S.routines || []).find(r => r && r.id === b.rid)!
+      const cur = targetFor(S, b.rid, date)
+      if (!cur || !targetFits(cur, routine)) continue
+      const conv = (w: number | undefined): number | undefined => (w == null || cur.unit === unit ? w : convertExact(w, cur.unit, unit, EXACT_STORE))
+      const mine = new Set(b.ex.map(e => e.slot))
+      const kept = (cur.ex || []).map(e => ({ ...e, slot: targetSlotOf(routine, e) })).filter(e => !mine.has(e.slot))
+        .map(e => ({ ...e, rows: e.rows.map(r => ({ ...r, w: conv(r.w) })) }))
+      b.ex = [...kept, ...b.ex].sort((x, y) => (x.slot ?? 0) - (y.slot ?? 0))
+      if (b.keepNote) b.note = cur.note || ''
+    }
+  }
   // Checked whole on a copy first: nothing is written unless every routine's numbers apply.
   const trial = structuredClone({ routines: S.routines, unit: S.unit, sessionTargets: S.sessionTargets }) as State
   for (const b of built) {
@@ -1188,7 +1283,7 @@ function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknow
   }
   if (problems.length) return { problems }
   let cleared = 0
-  for (const rid of planned) if (!named.has(rid)) cleared += clearDayTargets(S, date, rid, now)
+  if (!merge) for (const rid of planned) if (!named.has(rid)) cleared += clearDayTargets(S, date, rid, now)
   const set: string[] = []
   for (const b of built) {
     const r = setDayTarget(S, b.rid, date, { unit, ex: b.ex, note: b.note, ...(by ? { by } : {}) }, now)
