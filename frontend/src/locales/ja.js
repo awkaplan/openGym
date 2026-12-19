@@ -1,9 +1,9 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "フォローアロング",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "ラックモード",
   "Full screen, one set at a time": "全画面で1セットずつ",
-  "Leave Follow-along?": "フォローアロングを終了しますか？",
+  "Leave rack mode?": "ラックモードを終了しますか？",
   "The workout keeps going on the normal screen.": "トレーニングは通常の画面で続きます。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",

@@ -1,4 +1,4 @@
-// Follow-along: the running workout as one big, black screen for a phone stuck to the rack. The
+// Rack mode (Follow-along in the code): the running workout as one big, black screen for a phone stuck to the rack. The
 // exercise's name, its animation as large as the screen allows, one line for what this set is,
 // a counter that starts at the target, and Done. Then the rest, counting down, with what comes
 // next. Nothing else on screen to tap by mistake.
@@ -130,7 +130,7 @@ export default function FollowAlong({ actionsFor, onAdvanceUnit, onFinish, onClo
   }, [])
 
   const leave = () => { remember(null); onClose() }
-  const askLeave = () => confirmSheet({ title: t('Leave Follow-along?'), message: t('The workout keeps going on the normal screen.'), confirmText: t('Leave'), onConfirm: leave })
+  const askLeave = () => confirmSheet({ title: t('Leave rack mode?'), message: t('The workout keeps going on the normal screen.'), confirmText: t('Leave'), onConfirm: leave })
 
   useEffect(() => {
     setOverlayBack(() => { askLeave(); return true })
@@ -155,7 +155,7 @@ export default function FollowAlong({ actionsFor, onAdvanceUnit, onFinish, onClo
   const step = currentStep(A)
 
   if (!step) {
-    return createPortal(<div ref={box} className="fa-screen" role="dialog" aria-modal="true" aria-label={t('Follow-along')} tabIndex={-1}>
+    return createPortal(<div ref={box} className="fa-screen" role="dialog" aria-modal="true" aria-label={t('Rack mode')} tabIndex={-1}>
       <Bar value={1} />
       <div className="fa-done">
         <Icon name="checkCircle" />
@@ -242,7 +242,7 @@ export default function FollowAlong({ actionsFor, onAdvanceUnit, onFinish, onClo
     </>
   }
 
-  return createPortal(<div ref={box} className="fa-screen" role="dialog" aria-modal="true" aria-label={t('Follow-along')} tabIndex={-1}>
+  return createPortal(<div ref={box} className="fa-screen" role="dialog" aria-modal="true" aria-label={t('Rack mode')} tabIndex={-1}>
     {screen}
   </div>, document.body)
 }

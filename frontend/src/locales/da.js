@@ -1,10 +1,10 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "Følg med",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "Rack-tilstand",
   "Full screen, one set at a time": "Fuld skærm, ét sæt ad gangen",
-  "Leave Follow-along?": "Vil du forlade Følg med?",
+  "Leave rack mode?": "Vil du forlade rack-tilstand?",
   "The workout keeps going on the normal screen.": "Træningen fortsætter på den normale skærm.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lavet af en fra fællesskabet, ikke af en træner. Træn inden for dine grænser.",

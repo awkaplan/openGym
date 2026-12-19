@@ -1,9 +1,9 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "Takip modu",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "Rack modu",
   "Full screen, one set at a time": "Tam ekran, her seferinde bir set",
-  "Leave Follow-along?": "Takip modundan çıkılsın mı?",
+  "Leave rack mode?": "Rack modundan çıkılsın mı?",
   "The workout keeps going on the normal screen.": "Antrenman normal ekranda devam eder.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Bir koç değil, topluluktan biri hazırladı. Sınırlarını zorlamadan antrenman yap.",

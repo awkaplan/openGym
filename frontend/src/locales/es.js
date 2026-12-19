@@ -1,9 +1,9 @@
 // Spanish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "Modo guiado",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "Modo rack",
   "Full screen, one set at a time": "Pantalla completa, una serie cada vez",
-  "Leave Follow-along?": "¿Salir del modo guiado?",
+  "Leave rack mode?": "¿Salir del modo rack?",
   "The workout keeps going on the normal screen.": "El entrenamiento sigue en la pantalla normal.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lo ha hecho alguien de la comunidad, no un entrenador. Entrena dentro de tus límites.",

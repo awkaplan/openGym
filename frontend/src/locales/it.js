@@ -2,10 +2,10 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "Modalità guidata",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "Modalità rack",
   "Full screen, one set at a time": "Schermo intero, una serie alla volta",
-  "Leave Follow-along?": "Uscire dalla modalità guidata?",
+  "Leave rack mode?": "Uscire dalla modalità rack?",
   "The workout keeps going on the normal screen.": "L’allenamento continua nella schermata normale.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",

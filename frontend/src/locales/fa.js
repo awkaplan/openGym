@@ -1,9 +1,9 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "حالت همراهی",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "حالت رک",
   "Full screen, one set at a time": "تمام‌صفحه، هر بار یک ست",
-  "Leave Follow-along?": "از حالت همراهی خارج می‌شوید؟",
+  "Leave rack mode?": "از حالت رک خارج می‌شوید؟",
   "The workout keeps going on the normal screen.": "تمرین در صفحهٔ معمولی ادامه دارد.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",

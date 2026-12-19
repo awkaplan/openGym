@@ -1,9 +1,9 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "Vedimo režimas",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "Stovo režimas",
   "Full screen, one set at a time": "Visas ekranas, po vieną seriją",
-  "Leave Follow-along?": "Išeiti iš vedimo režimo?",
+  "Leave rack mode?": "Išeiti iš stovo režimo?",
   "The workout keeps going on the normal screen.": "Treniruotė tęsiasi įprastame ekrane.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",

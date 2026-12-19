@@ -1,9 +1,9 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "সাথে সাথে মোড",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "র‍্যাক মোড",
   "Full screen, one set at a time": "পূর্ণ স্ক্রিন, একবারে একটি সেট",
-  "Leave Follow-along?": "সাথে সাথে মোড ছেড়ে যাবেন?",
+  "Leave rack mode?": "র‍্যাক মোড ছেড়ে যাবেন?",
   "The workout keeps going on the normal screen.": "ওয়ার্কআউট সাধারণ স্ক্রিনে চলতে থাকবে।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",

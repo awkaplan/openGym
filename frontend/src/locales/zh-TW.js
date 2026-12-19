@@ -1,8 +1,8 @@
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "跟練模式",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "深蹲架模式",
   "Full screen, one set at a time": "全螢幕，一次一組",
-  "Leave Follow-along?": "要離開跟練模式嗎？",
+  "Leave rack mode?": "要離開深蹲架模式嗎？",
   "The workout keeps going on the normal screen.": "訓練會在一般畫面繼續。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",

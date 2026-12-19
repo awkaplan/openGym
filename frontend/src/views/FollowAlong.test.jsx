@@ -178,7 +178,7 @@ describe('FollowAlong', () => {
   it('asks before Back leaves', async () => {
     await mount([{ id: '0043', sets: [work()] }])
     expect(mocks.back()).toBe(true)
-    expect(mocks.confirmSheet).toHaveBeenCalledWith(expect.objectContaining({ title: 'Leave Follow-along?' }))
+    expect(mocks.confirmSheet).toHaveBeenCalledWith(expect.objectContaining({ title: 'Leave rack mode?' }))
     expect(props.onClose).not.toHaveBeenCalled()
     mocks.confirmSheet.mock.calls[0][0].onConfirm()
     expect(props.onClose).toHaveBeenCalled()

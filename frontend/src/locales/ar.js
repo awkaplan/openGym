@@ -1,9 +1,9 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "وضع المتابعة",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "وضع الحامل",
   "Full screen, one set at a time": "ملء الشاشة، مجموعة واحدة في كل مرة",
-  "Leave Follow-along?": "الخروج من وضع المتابعة؟",
+  "Leave rack mode?": "الخروج من وضع الحامل؟",
   "The workout keeps going on the normal screen.": "يستمر التمرين على الشاشة العادية.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",

@@ -1,9 +1,9 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "따라하기 모드",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "랙 모드",
   "Full screen, one set at a time": "전체 화면, 한 세트씩",
-  "Leave Follow-along?": "따라하기 모드를 나갈까요?",
+  "Leave rack mode?": "랙 모드를 나갈까요?",
   "The workout keeps going on the normal screen.": "운동은 일반 화면에서 계속됩니다.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",

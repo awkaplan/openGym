@@ -1399,6 +1399,10 @@ body.chips-dragging *{cursor:inherit}
    count, ⋯, and a labelled Finish pill. The name block takes what is left and truncates; the pill
    never shrinks. */
 .hdr.whdr-bar{align-items:center;gap:8px;margin:4px 0 12px}
+/* Rack mode's own button gives way where the workout's name would be squeezed to a few letters:
+   under 360 px, and under 420 px when the muscle map sits in the header too. The ⋯ menu keeps it. */
+@media (max-width:359px){.whdr-bar .whdr-rack{display:none}}
+@media (max-width:419px){.whdr-bar:has(.whdr-map) .whdr-rack{display:none}}
 .whdr-mid{flex:1;min-width:0;text-align:center}
 .whdr-name{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-callout)}
 .whdr-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

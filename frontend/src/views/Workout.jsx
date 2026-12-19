@@ -2141,7 +2141,7 @@ function ActiveWorkout() {
         { icon: 'plusCircle', label: t('Add exercise'), onClick: addExercise },
         { icon: 'note', label: A.note ? t('Edit session note') : t('Add session note'), onClick: sessionNoteSheet },
         { icon: 'layout', label: t('Layout'), sub: LAYOUT_LABEL[workoutView] || LAYOUT_LABEL.cards, onClick: openLayoutMenu },
-        followable && A.entries.length > 0 && { icon: 'phoneScreen', label: t('Follow-along'), sub: t('Full screen, one set at a time'), onClick: () => setFollowing(true) },
+        followable && A.entries.length > 0 && { icon: 'expand', label: t('Rack mode'), sub: t('Full screen, one set at a time'), onClick: () => setFollowing(true) },
       ] },
       { more: [{ items: [
         !editing && { icon: 'clipboard', label: t('Add routine'), sub: t('Bring another routine into this session'), onClick: addRoutineToSessionSheet },
@@ -2935,6 +2935,8 @@ function ActiveWorkout() {
         : <span className="whdr-gym"><Icon name="house" />{gymShown}</span>)}</div>
       {!chipRow && sessionMap}
       {showLinkSign(A, editing, tourSandbox) && <LinkSign />}
+      {/* Rack mode one tap away: in the ⋯ menu alone, under another name, it was hard to find. */}
+      {followable && A.entries.length > 0 && <button className="iconbtn whdr-rack" aria-label={t('Rack mode')} title={t('Rack mode')} onClick={() => setFollowing(true)}><Icon name="expand" /></button>}
       <button className="iconbtn" data-tour="workout-more" aria-label={t('Workout options')} title={t('Workout options')} onClick={openViewMenu}><Icon name="more" /></button>
       <button className="btn primary pill whdr-finish" data-tour="finish" aria-label={editing ? t('Save changes') : undefined}
         onClick={() => (editing ? finishWorkout() : finishWorkoutSheet({ onDiscard: discardWorkout }))}>{editing ? t('Save') : t('Finish')}</button>

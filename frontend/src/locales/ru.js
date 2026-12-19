@@ -1,9 +1,9 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
-  // --- Workout: Follow-along, the workout on one big screen (views/FollowAlong.jsx) ---
-  "Follow-along": "Пошаговый режим",
+  // --- Workout: Rack mode, the workout on one big screen (views/FollowAlong.jsx) ---
+  "Rack mode": "Режим у стойки",
   "Full screen, one set at a time": "Во весь экран, по одному подходу",
-  "Leave Follow-along?": "Выйти из пошагового режима?",
+  "Leave rack mode?": "Выйти из режима у стойки?",
   "The workout keeps going on the normal screen.": "Тренировка продолжится на обычном экране.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Это сделал кто-то из сообщества, а не тренер. Тренируйся в пределах своих возможностей.",
