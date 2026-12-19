@@ -798,7 +798,7 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
 }
 
 /** A routine a workout logged without one looks like a session of (routineMatches). */
-export interface RoutineMatch { routineId: string; name: string; matched: number; of: number; plannedThatDay: boolean }
+export interface RoutineMatch { routineId: string; name: string; matched: number; of: number; plannedThatDay: boolean; /** The session's name is the routine's. */ byName?: boolean }
 
 /**
  * The routines a workout's exercises look like a session of, best first: those holding at least
@@ -808,18 +808,43 @@ export interface RoutineMatch { routineId: string; name: string; matched: number
  * for each exercise's history but not for the routine's own progression, so log_workout names
  * these to ask whether it was one of them (routine_id, or update_workout afterwards).
  */
-export function routineMatches(S: LogProfile, exerciseIds: string[], plannedIds: string[] = []): RoutineMatch[] {
+export function routineMatches(S: LogProfile, exerciseIds: string[], plannedIds: string[] = [], sessionName: unknown = null): RoutineMatch[] {
   const norm = (id: unknown): string => mergedInto(S, canonicalExId(String(id))) as string
   const mine = [...new Set(exerciseIds.map(norm))]
-  if (!mine.length) return []
+  const named = sameRoutineName(sessionName)
+  if (!mine.length && !named) return []
   const out: RoutineMatch[] = []
   for (const r of S.routines || []) {
     if (!r || typeof r.id !== 'string') continue
     const theirs = new Set(((r.ex || []) as { id?: unknown }[]).map(x => norm(x?.id)))
-    if (!theirs.size) continue
     const matched = mine.filter(id => theirs.has(id)).length
-    const enough = matched >= Math.min(2, theirs.size) && matched * 2 >= mine.length && matched * 2 >= theirs.size
-    if (enough) out.push({ routineId: r.id, name: String(r.name || ''), matched, of: theirs.size, plannedThatDay: plannedIds.includes(r.id) })
+    // The session carries the routine's name ("Full Body B"): that says which one, even with
+    // exercises swapped or skipped; otherwise most exercises have to be the routine's.
+    const byName = !!named && named === sameRoutineName(r.name)
+    const enough = theirs.size > 0 && matched >= Math.min(2, theirs.size) && matched * 2 >= mine.length && matched * 2 >= theirs.size
+    if (enough || byName) out.push({ routineId: r.id, name: String(r.name || ''), matched, of: theirs.size, plannedThatDay: plannedIds.includes(r.id), ...(byName ? { byName: true } : {}) })
   }
-  return out.sort((a, b) => Number(b.plannedThatDay) - Number(a.plannedThatDay) || b.matched / b.of - a.matched / a.of || b.matched - a.matched).slice(0, 3)
+  return out.sort((a, b) => Number(!!b.byName) - Number(!!a.byName) || Number(b.plannedThatDay) - Number(a.plannedThatDay)
+    || (b.of ? b.matched / b.of : 0) - (a.of ? a.matched / a.of : 0) || b.matched - a.matched).slice(0, 3)
+}
+
+// A name as routines are told apart by it: case and spacing do not count ("Full Body B", "full body b").
+const sameRoutineName = (v: unknown): string => (typeof v === 'string' ? v.toLowerCase().replace(/\s+/g, ' ').trim() : '')
+
+/**
+ * Whether a logged workout is filed under a routine (list_workouts' routine_match): 'linked' when
+ * it is (its routineIds, the older routineId or an exercise's rid, which progression reads, see
+ * history/lookups.ts entryRoutineId), 'name_only' when it is not but carries a routine's name (a
+ * session logged without its routine_id; `likely` is that routine), else 'none'.
+ */
+export function routineLinkOf(S: LogProfile, w: Partial<Workout> | null | undefined): { match: 'linked' | 'name_only' | 'none', routineIds: string[], likely?: string } {
+  const ids = [...new Set([
+    ...(Array.isArray(w?.routineIds) ? w!.routineIds : []),
+    ...(typeof (w as { routineId?: unknown } | null)?.routineId === 'string' ? [(w as { routineId: string }).routineId] : []),
+    ...(w?.entries || []).map(e => e?.rid).filter((x): x is string => typeof x === 'string' && !!x),
+  ].filter(Boolean))]
+  if (ids.length) return { match: 'linked', routineIds: ids }
+  const name = sameRoutineName(w?.name)
+  const hit = name ? (S.routines || []).find(r => r && sameRoutineName(r.name) === name) : null
+  return hit ? { match: 'name_only', routineIds: [], likely: hit.id } : { match: 'none', routineIds: [] }
 }

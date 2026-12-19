@@ -323,7 +323,10 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
   // left to reach the total when the plan counts to one ("rest-pause to 15 in all", toTotal).
   const burstsAfter = (a: number): number => restPauseBursts(cfg!.intensifier, a)
   const burstReps = burstsAfter(activation)
-  const rowOf = (weight: number, a: number, b: number): SetRow => ({ w: weight, r: a + b, done: false, type: 'restpause', act: true, clusters: splitBurstReps(b).map(r => ({ r, restSec })) })
+  // No bursts left (a set counted to a total its own reps already reach) is a plain set.
+  const rowOf = (weight: number, a: number, b: number): SetRow => (b > 0
+    ? { w: weight, r: a + b, done: false, type: 'restpause', act: true, clusters: splitBurstReps(b).map(r => ({ r, restSec })) }
+    : { w: weight, r: a, done: false })
   // On the last set only: every set stays as built, and the last work row is its own activation
   // set (its reps and weight as planned, a pyramid's or a ramp's included) with the bursts after
   // it, the same row shape as the one-set form, so the workout, the label and volume read it alike.
@@ -333,8 +336,10 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
     if (lastWork < 0) return sets
     const last = sets[lastWork]!
     const asRestPause = (row: SetRow, bursts: number): SetRow => ({ ...rowOf(row.w || 0, Math.max(1, Math.round(row.r!) || activation), bursts), ...(row.failure ? { failure: true } : {}) })
-    // Counted to a total, the bursts are what the set's own reps leave to it (both sides together).
+    // Counted to a total, the bursts are what the set's own reps leave to it (both sides together);
+    // a set already at or past the total stays as it was built.
     const lastBursts = burstsAfter(Math.max(1, Math.round(last.r!) || activation))
+    if (lastBursts <= 0) return sets
     const shaped = isSideSet(last)
       ? syncSideAggregate({ ...last, type: 'restpause', act: true, sides: { L: asRestPause(last.sides.L!, Math.ceil(lastBursts / 2)), R: asRestPause(last.sides.R!, Math.floor(lastBursts / 2)) } })
       : asRestPause(last, lastBursts)
@@ -347,6 +352,7 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
     // Both numbers cover both limbs (issue #60), split the way makeSideSet splits a row's reps.
     const sideW = (key: Side) => source?.sides?.[key]?.w ?? w
     const row = rowOf(w, activation, burstReps)
+    if (burstReps <= 0) return [...warm, syncSideAggregate({ ...row, sides: { L: rowOf(sideW('L'), Math.ceil(activation / 2), 0), R: rowOf(sideW('R'), Math.floor(activation / 2), 0) } })]
     return [...warm, syncSideAggregate({ ...row, sides: {
       L: rowOf(sideW('L'), Math.ceil(activation / 2), Math.ceil(burstReps / 2)),
       R: rowOf(sideW('R'), Math.floor(activation / 2), Math.floor(burstReps / 2)),
@@ -358,11 +364,12 @@ function shapeRows(sets: SetRow[], cfg: ExerciseCfg | null | undefined, grid?: D
 /**
  * The reps a rest-pause plan's bursts add after an activation set of `activation` reps. `totalReps`
  * is those burst reps, or with `toTotal` the reps of the whole set, bursts included ("to 15 in all":
- * 12 then 3 in bursts), so a set whose reps progression moved still ends at the total. At least one.
+ * 12 then 3 in bursts), so a set whose reps progression moved still ends at the total. Counted to a
+ * total, a set already at or past it has none (0): it trains as a plain set. Otherwise at least one.
  */
 export function restPauseBursts(intensifier: ExerciseCfg['intensifier'] | null | undefined, activation: number): number {
   const n = Math.max(1, Math.round(Number(intensifier?.totalReps)) || 1)
-  return intensifier?.toTotal === true ? Math.max(1, n - Math.max(0, Math.round(activation) || 0)) : n
+  return intensifier?.toTotal === true ? Math.max(0, n - Math.max(0, Math.round(activation) || 0)) : n
 }
 
 /**

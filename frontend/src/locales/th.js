@@ -6228,4 +6228,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "เรสต์-พอสหนึ่งเซ็ต: เริ่มด้วย {0} ครั้ง จากนั้นทำเป็นชุดสั้น ๆ จนครบ {1} ครั้งทั้งหมด พัก {2} วินาทีก่อนแต่ละชุด",
   "Session of": "เป็นเซสชันของ",
   "Couldn’t file it under that routine.": "จัดเข้ารูทีนนั้นไม่สำเร็จ",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "ตามรูทีน",
+  "Keep the numbers set here": "คงตัวเลขที่ตั้งไว้ที่นี่",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "เริ่มด้วยน้ำหนักและจำนวนครั้งนี้เสมอ หรือตัวเลขที่ตั้งไว้สำหรับวันนั้น กฎแค่แนะนำเท่านั้น",
 }

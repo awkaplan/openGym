@@ -6149,4 +6149,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "レストポーズを1セット行います。最初に{0}回行い、合計{1}回になるまで短いバーストを続けます。各バーストの前に{2}秒休憩します。",
   "Session of": "所属ルーティン",
   "Couldn’t file it under that routine.": "そのルーティンに登録できませんでした。",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "ルーティンどおり",
+  "Keep the numbers set here": "ここで設定した数値を固定",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "常にこの重量と回数、またはその日用に設定した数値で始まります。ルールは提案するだけです。",
 }

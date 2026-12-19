@@ -163,6 +163,9 @@ function cleanRow(r: SessionTargetRow): SessionTargetRow {
   if (r.sec != null) out.sec = r.sec
   if (r.rest != null) out.rest = r.rest
   if (r.warmup === true) out.warmup = true
+  // A working row's own Set type and its numbers (session-targets.js typedRows).
+  if (r.type != null) out.type = r.type
+  for (const k of ['total', 'extra', 'burstRest', 'drops', 'pct'] as const) if (r[k] != null) out[k] = r[k]
   return out
 }
 

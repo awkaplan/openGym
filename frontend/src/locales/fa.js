@@ -6183,4 +6183,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "یک ست رست‌پاز: ابتدا {0} تکرار، سپس بخش‌های کوتاه تا مجموع {1} تکرار، با {2} ثانیه استراحت پیش از هر بخش.",
   "Session of": "جلسهٔ روتین",
   "Couldn’t file it under that routine.": "نشد آن را زیر آن روتین ثبت کرد.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "مثل روتین",
+  "Keep the numbers set here": "حفظ اعداد تعیین‌شده در اینجا",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "همیشه با همین وزن و همین تکرارها شروع می‌شود، یا با اعداد تعیین‌شده برای آن روز. قانون فقط پیشنهاد می‌دهد.",
 }

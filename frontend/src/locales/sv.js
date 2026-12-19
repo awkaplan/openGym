@@ -6264,4 +6264,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Ett rest-pause-set: {0} reps först, sedan korta burstar upp till {1} reps totalt med {2} s vila före varje.",
   "Session of": "Hör till rutinen",
   "Couldn’t file it under that routine.": "Kunde inte koppla det till den rutinen.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Som i rutinen",
+  "Keep the numbers set here": "Behåll siffrorna som satts här",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Börjar alltid med den här vikten och de här repsen, eller med siffrorna satta för den dagen. Regeln föreslår bara.",
 }

@@ -365,6 +365,8 @@ export const setProfileSteps = (map: Partial<Record<string, unknown>> | null | u
   for (const u of ['kg', 'lb'] as const) { const v = Number(map?.[u]); if (v > 0 && v <= 50) out[u] = v }
   profileSteps = out
 }
+/** The profile's own step for `unit` (Settings → Weight step), or null for each lift's default. */
+export const profileStepFor = (unit?: string): number | null => profileSteps[unit === 'lb' ? 'lb' : 'kg'] || null
 export function defaultIncrement(exId: string | undefined, unit?: string): number {
   const own = profileSteps[unit === 'lb' ? 'lb' : 'kg']
   if (own) return own

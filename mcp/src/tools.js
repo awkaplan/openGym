@@ -26,7 +26,9 @@ import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
 import { convertStep } from '../../frontend/src/lib/units.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
-import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
+import { buildSessionEntries, startsFromLast, incrementInfo } from '../../frontend/src/lib/session-start.js'
+import { applyProfileSteps } from '../../frontend/src/lib/weight-step.js'
+import { routineLinkOf } from '../../frontend/src/lib/log-workout.ts'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
@@ -72,7 +74,10 @@ const exerciseOf = (id, S) => customOf(id, S) || exOr(id)
 // profile's read, can run in between.
 export function withCustomsIndexed(S, build) {
   registerCustom(Array.isArray(S.customEx) ? S.customEx : [])
-  try { return build() } finally { registerCustom([]) }
+  // The profile's weight step (Settings → Weight step), as App.jsx pushes it: without it the
+  // progression here would step by each lift's default where the app steps by the profile's.
+  applyProfileSteps(S)
+  try { return build() } finally { registerCustom([]); applyProfileSteps(null) }
 }
 
 export function entryView(e, S, speedUnit = speedUnitOf(S)) {
@@ -332,6 +337,15 @@ export const getRoutine = {
           warmups: warmupsOf(S, cfg, mode),
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
+          // 'external': the app opens it at the numbers set here or for the day, never the rule's.
+          managed_by: open.managed_by,
+          // The step progression moves the load by (in increment_unit) and where it comes from:
+          // exercise (its own increment), profile_default (Settings → Weight step),
+          // equipment_default (the app's default for the lift) or gym_weights (the next dumbbell
+          // or stack plate the gym lists).
+          increment_effective: open.increment_effective,
+          increment_unit: open.increment_unit,
+          increment_source: open.increment_source,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
           summary: exLine(cfg, S.unit || 'kg'),
@@ -525,8 +539,7 @@ export const listWorkouts = {
         // one cannot be asked about at all.
         id: w.id || null,
         date: w.d,
-        routine_id: w.routineId || null,
-        routine_name: w.name || null,
+        ...routineLinkView(S, w),
         exercise_count: (w.entries || []).length,
         sets_done: setsDone(w),
         sets_planned: setUnitsTotal(w.entries),
@@ -540,6 +553,21 @@ export const listWorkouts = {
         gym: gymOf(w)
       }))
     }))
+  }
+}
+
+// Which routine a workout is a session of: routine_id the first it is filed under (routine_ids
+// all, a combined A+B day has two), routine_name the session's own name as before, and
+// routine_match: linked, name_only (not filed, but named as a routine is; likely_routine_id says
+// which, for update_workout routine_id) or none.
+function routineLinkView(S, w) {
+  const link = routineLinkOf(S, w)
+  return {
+    routine_id: link.routineIds[0] ?? null,
+    ...(link.routineIds.length > 1 ? { routine_ids: link.routineIds } : {}),
+    routine_name: w.name || null,
+    routine_match: link.match,
+    ...(link.likely ? { likely_routine_id: link.likely } : {}),
   }
 }
 
@@ -599,8 +627,7 @@ export const getWorkout = {
         // The profile's revision, for update_workout / delete_workout's expected_revision.
         revision: typeof S._rev === 'number' ? S._rev : null,
         date: w.d,
-        routine_id: w.routineId || null,
-        routine_name: w.name || null,
+        ...routineLinkView(S, w),
         unit: S.unit || 'kg',
         bodyweight_at_workout: w.bw || null,
         gym: gymOf(w),
@@ -879,7 +906,7 @@ function sourceOf(S, cfg, plan, field, routine, dayTarget = false) {
     if (field === 'reps') return 'routine_plan'
   }
   if (plan.kind === 'off') {
-    const fromLast = startsFromLast(S) && routine?.excludeFromProgression !== true
+    const fromLast = startsFromLast(S) && routine?.excludeFromProgression !== true && plan.keep !== true
     return fromLast && lastEntryFor(S, cfg.id, routine && routine.id) ? 'last_session' : 'routine_plan'
   }
   // A first session decides nothing, unless it carries per-set rows (steady, triple, ladder):
@@ -964,7 +991,11 @@ export function sessionOpening(S, r, iso) {
           ...(mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec ? ['sec'] : []),
           ...(mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min ? ['min'] : []),
         ]
-      const why = plan.why ? fmt(plan.why[0], plan.why.slice(1)) : null
+      // A slot whose loads a coach keeps (keepPlan) opens at its own numbers; what the rule would
+      // have done is still shown, as the prescription not applied.
+      const rule = plan.keep && plan.suggested ? plan.suggested : plan
+      const why = rule.why ? fmt(rule.why[0], rule.why.slice(1)) : null
+      const incr = mode === 'reps' || mode === 'time' ? incrementInfo(S, { ...cfg, id: cfg.id }) : null
       const label = s => setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }, speedUnit)
       const line = list => groupRows(list, label).map(g => (g.count > 1 ? g.count + ' × ' + g.label : g.label)).join(', ')
       const warm = rows.filter(isWarmupRow)
@@ -984,17 +1015,26 @@ export function sessionOpening(S, r, iso) {
           summary: exLine(cfg, unit, speedUnit)
         },
         prescription: {
-          kind: plan.kind,
-          weight: plan.weight != null ? plan.weight : undefined,
-          reps: plan.reps != null ? plan.reps : undefined,
-          sets: plan.sets != null ? plan.sets : undefined,
+          kind: rule.kind,
+          weight: rule.weight != null ? rule.weight : undefined,
+          reps: rule.reps != null ? rule.reps : undefined,
+          sets: rule.sets != null ? rule.sets : undefined,
           // Triple progression aims each set on its own ("12, 12, 12, 9"); `reps` is the first set's.
-          row_reps: Array.isArray(plan.rowReps) ? plan.rowReps : undefined,
-          sec: plan.sec != null ? plan.sec : undefined,
+          row_reps: Array.isArray(rule.rowReps) ? rule.rowReps : undefined,
+          sec: rule.sec != null ? rule.sec : undefined,
           why,
           // This week's target of a running programme, when it speaks to this exercise.
-          programme: plan.prog ? { week: plan.prog.week, weeks: plan.prog.weeks, pct_1rm: plan.prog.pct, target_rpe: plan.prog.rpe, deload: plan.prog.deload === true } : undefined
+          programme: rule.prog ? { week: rule.prog.week, weeks: rule.prog.weeks, pct_1rm: rule.prog.pct, target_rpe: rule.prog.rpe, deload: rule.prog.deload === true } : undefined
         },
+        // Whether the opening sets are the prescription's: false when the date sets its own
+        // (plan_day targets), the slot keeps its numbers (managed_by external) or no rule runs.
+        prescription_applied: !day && !plan.keep && plan.kind !== 'off',
+        // Who sets the loads: 'external' opens at the routine's numbers or the day's, never the rule's.
+        managed_by: incr ? (cfg.keepPlan === true ? 'external' : 'app') : undefined,
+        // The step progression moves the load by, and where it comes from (session-start.js incrementInfo).
+        increment_effective: incr ? incr.inc : undefined,
+        increment_unit: incr ? incr.unit : undefined,
+        increment_source: incr ? incr.source : undefined,
         opening_sets: rows.map(s => ({
           phase: isWarmupRow(s) ? 'warmup' : 'work',
           type: s.type || 'straight',
@@ -1072,7 +1112,10 @@ export const previewSession = {
     const unit = S.unit || 'kg'
     const exercises = sessionOpening(S, r, iso)
 
-    const differing = exercises.filter(e => e.differs_from_plan)
+    // Overridden: what the app decided (progression, history, a programme). A date's own numbers
+    // (plan_day targets) are listed apart, under set_for_this_day.
+    const differing = exercises.filter(e => e.overridden_by_policy)
+    const dayOwn = exercises.filter(e => e.set_for_this_day)
     const day = dayTargetsView(S, iso, [r.id])[0]
     return {
       date: iso,
@@ -1102,9 +1145,17 @@ export const previewSession = {
         opening_min: e.opening_sets.filter(s => s.phase === 'work')[0]?.min ?? null,
         changed: e.changed,
         overridden_by_policy: e.overridden_by_policy,
-        ...(e.set_for_this_day ? { set_for_this_day: true } : {}),
         reason: e.reason
-      }))
+      })),
+      // The exercises the date sets itself, and how that differs from the routine.
+      set_for_this_day_count: dayOwn.length,
+      set_for_this_day: dayOwn.map(e => ({
+        name: e.name,
+        opens_at: e.opens_at.summary,
+        planned: e.planned.summary,
+        changed: e.changed,
+        ...(e.day_note ? { day_note: e.day_note } : {}),
+      })),
     }
   }
 }

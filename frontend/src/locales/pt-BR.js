@@ -4620,6 +4620,10 @@ export const PT_BR_OVERRIDES = {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Uma única série rest-pause: {0} repetições para começar, depois mini-séries curtas até {1} repetições no total, com {2}s de descanso antes de cada uma.",
   "Session of": "Sessão da rotina",
   "Couldn’t file it under that routine.": "Não foi possível vincular o treino a essa rotina.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Como na rotina",
+  "Keep the numbers set here": "Manter os números definidos aqui",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Sempre começa com este peso e estas repetições, ou com os números definidos para esse dia. A regra só sugere.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

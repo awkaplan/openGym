@@ -6217,4 +6217,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Una sola serie rest-pause: {0} reps para empezar, y luego ráfagas cortas hasta {1} reps en total, con {2}s de descanso antes de cada una.",
   "Session of": "Sesión de la rutina",
   "Couldn’t file it under that routine.": "No se pudo asignar a esa rutina.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Como en la rutina",
+  "Keep the numbers set here": "Mantener los números fijados aquí",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Siempre empieza con este peso y estas repeticiones, o con los números fijados para ese día. La regla solo sugiere.",
 }

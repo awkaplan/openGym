@@ -131,7 +131,7 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
 
   // The routine fixes the numbers: no prescription moved them, and the rows opened at the plan.
   const prog = obj(e.plan)
-  const fixed = prog?.kind === 'off' && (!ctx.fromLast || routine.excludeFromProgression === true)
+  const fixed = prog?.kind === 'off' && (!ctx.fromLast || routine.excludeFromProgression === true || prog.keep === true)
 
   const from = repsPlanOf(plan as Record<string, unknown>, mode)
   let to: RepsPlan | null = null

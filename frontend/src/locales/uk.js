@@ -6214,4 +6214,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Один підхід рест-паузи: спочатку {0} повторень, потім короткі серії, доки не набереться {1} повторень загалом, з {2} с відпочинку перед кожною.",
   "Session of": "Належить до програми",
   "Couldn’t file it under that routine.": "Не вдалося прив’язати до цієї програми.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Як у програмі",
+  "Keep the numbers set here": "Зберігати задані тут числа",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Завжди починається з цієї ваги й цих повторень або з чисел, заданих на той день. Правило лише підказує.",
 }

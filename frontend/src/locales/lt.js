@@ -6213,4 +6213,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Viena „rest-pause“ serija: pradžioje {0} pakartojimų, tada trumpos serijos, kol iš viso bus {1} pakartojimų, prieš kiekvieną ilsintis {2} s.",
   "Session of": "Priklauso rutinai",
   "Couldn’t file it under that routine.": "Nepavyko priskirti tai rutinai.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Kaip rutinoje",
+  "Keep the numbers set here": "Išlaikyti čia nustatytus skaičius",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Visada pradedama šiuo svoriu ir šiais kartojimais arba tai dienai nustatytais skaičiais. Taisyklė tik siūlo.",
 }

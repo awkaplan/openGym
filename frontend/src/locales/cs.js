@@ -6183,4 +6183,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Jedna série rest-pause: nejdřív {0} opak., pak krátké minisérie až do {1} opak. celkem, před každou pauza {2} s.",
   "Session of": "Patří k rutině",
   "Couldn’t file it under that routine.": "Nepodařilo se ho zařadit pod tuto rutinu.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Podle rutiny",
+  "Keep the numbers set here": "Ponechat zde nastavená čísla",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Vždy začíná s touto váhou a těmito opakováními, nebo s čísly nastavenými pro daný den. Pravidlo jen navrhuje.",
 }

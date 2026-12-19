@@ -111,10 +111,11 @@ describe('the writes answer with what will open', () => {
     expect(s.doc.routines[0].ex[1].intensifier).toMatchObject({ type: 'restpause', totalReps: 15, toTotal: true, on: 'last' })
     const lat = res.routine.exercises[1]
     expect(lat.intensifier).toMatchObject({ type: 'restpause', on: 'last', to_total: 15 })
-    // No history yet: 15, 15, 15, and the last set already at the total still gets one burst.
+    // No history yet: 15, 15, 15, and the last set already at the total: no bursts, a plain set.
     const last = lat.opens_at.sets.at(-1)
-    expect(last.type).toBe('restpause')
-    expect(last).toMatchObject({ reps: 15, burst_reps: [1] })
+    expect(last.type).toBeUndefined()
+    expect(last).toMatchObject({ reps: 15 })
+    expect(last.burst_reps).toBeUndefined()
   })
 
   test('exclude_from_progression is written, and the routine opens at its stored numbers', async () => {

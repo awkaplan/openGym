@@ -50,6 +50,17 @@ Give every entry a fresh `_ts` (ms) when you write it, or the newer copy on a de
 - The routine's Set type shapes the day's working rows as it shapes its own
   (`applyIntensifierPlan`): rest-pause on the last set, a drop-set, a cluster and sets to failure
   stay what they are. A one-long-set rest-pause starts from the day's first working row.
+- A working row may name its own Set type instead (`typedRows`): `type: 'straight'` keeps it a
+  plain set, `'restpause'` makes it one with `total` (the set's reps in all) or `extra` (the reps
+  the bursts add) and `burstRest` (5 to 120 s), `'dropset'` with `drops` (1 to 5) and `pct` (5 to
+  50). Numbers left out are the routine's own for that type, else a rest-pause to three past the
+  set's reps with 15 s bursts and one drop of 20 %. Rows without a type keep the routine's Set
+  type; when the routine trains rest-pause as one long set and the day types its rows, the
+  untyped ones are plain. Sets to failure stay where the routine puts them. Warm-ups, holds and
+  cardio take no type. The app's day editor offers the same choice per set ("As in the routine").
+- An exercise set to keep its numbers (`keepPlan`, the MCP's `managed_by: "external"`) still
+  opens at the day's rows when the day names it: the coach's numbers for that date win over the
+  routine's, and both over the rule's.
 - A target that does not fit is refused whole (the start of the workout says why) and the routine
   builds as usual. Exercises the target does not name build as usual.
 - Once a workout that used it is saved, the app sets `used` (the workout id) on the entry, so the

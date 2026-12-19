@@ -576,6 +576,23 @@ describe('a target per set (pyramid) on an exercise', () => {
   })
 })
 
+describe('managed_by: loads a coach keeps', () => {
+  test('external writes keepPlan; app writes it false (not deleted, so the server keeps the change); cardio is refused', () => {
+    const S = base()
+    const on = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', managed_by: 'external' }, { exercise: '0025' }] })
+    expect(on.routine.ex[0]).toMatchObject({ keepPlan: true, prog: 'double' })
+    expect(on.routine.ex[1].keepPlan).toBeUndefined()
+    const before = structuredClone(S)
+    const next = structuredClone(S)
+    updateRoutine(next, 'r1', { exercises: [{ exercise: '0025', managed_by: 'app' }, { exercise: '0025' }] })
+    expect(next.routines[0].ex[0].keepPlan).toBe(false)
+    expect(keepUnknown(before, structuredClone(next)).routines[0].ex[0].keepPlan).toBe(false)
+    const fields = ex => createRoutine(base(), { name: 'X', exercises: [ex] }).problems?.map(p => p.field + ': ' + p.problem)
+    expect(fields({ exercise: '0025', managed_by: 'coach' })[0]).toMatch(/^exercises\[0\]\.managed_by: "external"/)
+    expect(fields({ exercise: 'treadmill', minutes: 10, speed: 8, managed_by: 'external' })[0]).toMatch(/managed_by: for an exercise done in reps or a hold, not cardio/)
+  })
+})
+
 describe('cleared through the server', () => {
   // An MCP write reaches the server unstamped, and keepUnknown puts back any key the stored copy
   // has that the sent one lacks, unless a v1.3.9 app would drop it. Clearing by empty value is
@@ -628,6 +645,44 @@ describe('planDay, a date\'s own plan', () => {
     expect(planDay(S2, { date: '2026-11-12', routine_ids: ['r2'], targets: [{ routine_id: 'r2', exercises: [{ exercise_id: '0043', sets: [{ reps: 5 }] }] }] }, TODAY).problems.map(p => p.field)).toEqual(['targets[0].exercises[0].sets[0].weight'])
     expect(S2.sessionTargets).toBeUndefined()
     expect(S2.dayPlan?.['2026-11-12']).toBeUndefined()
+  })
+  test('a per-side set in log_workout\'s shape, and a set\'s own Set type, are written as the day\'s rows', () => {
+    const S = base()
+    S.routines.push({ id: 'r3', name: 'Shoulders', ex: [
+      { id: '0192', sets: 1, reps: 40, repsMin: 24, weight: 22.5, side: true, prog: 'double' },
+      { id: '0194', sets: 3, reps: 12, weight: 62.5, prog: 'double' },
+    ] })
+    const out = planDay(S, { date: '2026-11-12', routine_ids: ['r3'], targets: [{ routine_id: 'r3', exercises: [
+      { exercise_id: '0192', sets: [{ weight: 22.5, left: { reps: 20 }, right: { reps: 19, weight: 22.5 } }] },
+      { exercise_id: '0194', sets: [{ weight: 62.5, reps: 12 }, { weight: 62.5, reps: 12, type: 'restpause', to_total: 15, burst_rest_sec: 20 }, { weight: 62.5, reps: 12, type: 'dropset', drops: 2, percent: 25 }, { weight: 62.5, reps: 12, type: 'straight' }] },
+    ] }] }, TODAY)
+    expect(out.problems).toBeUndefined()
+    const [lat, tri] = Object.values(S.sessionTargets)[0].ex
+    expect(lat.rows).toEqual([{ w: 22.5, L: 20, R: 19 }])
+    expect(tri.rows).toEqual([{ w: 62.5, r: 12 }, { w: 62.5, r: 12, type: 'restpause', total: 15, burstRest: 20 }, { w: 62.5, r: 12, type: 'dropset', drops: 2, pct: 25 }, { w: 62.5, r: 12, type: 'straight' }])
+    // The routine's own rule is left as it was.
+    expect(S.routines.find(r => r.id === 'r3').ex[0].prog).toBe('double')
+  })
+  test('a side weight unlike the set\'s, a type\'s numbers without the type, and cardio are problems', () => {
+    const S = base()
+    S.routines.push({ id: 'r3', name: 'Mixed', ex: [
+      { id: '0192', sets: 1, reps: 40, weight: 22.5, side: true },
+      { id: '0194', sets: 3, reps: 12, weight: 62.5 },
+      { id: '10729', sets: 1, min: 20, speed: 18 },
+    ] })
+    const problems = planDay(S, { date: '2026-11-12', routine_ids: ['r3'], targets: [{ routine_id: 'r3', exercises: [
+      { exercise_id: '0192', sets: [{ weight: 22.5, left: { reps: 20, weight: 25 }, right: { reps: 20 } }] },
+      { exercise_id: '0194', sets: [{ weight: 62.5, reps: 12, to_total: 15 }, { weight: 62.5, reps: 12, type: 'dropset', to_total: 15 }] },
+      { exercise_id: '10729', sets: [{ weight: 0, reps: 1 }] },
+    ] }] }, TODAY).problems
+    expect(problems.map(p => p.field)).toEqual([
+      'targets[0].exercises[0].sets[0].left.weight',
+      'targets[0].exercises[1].sets[0].to_total',
+      'targets[0].exercises[1].sets[1].to_total',
+      'targets[0].exercises[2]',
+    ])
+    expect(problems[3].problem).toMatch(/^cardio is not supported in plan_day targets/)
+    expect(S.sessionTargets).toBeUndefined()
   })
   test('today is fine; the past, a non-date, too far ahead and an unknown routine are problems, and nothing changes', () => {
     const S = withTwo()

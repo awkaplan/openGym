@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate, routineMatches } from './log-workout.ts'
+import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate, routineMatches, routineLinkOf } from './log-workout.ts'
 import { setLabel, workoutVolume, setsDone } from './history.ts'
 import { best1RM } from './onerm.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
@@ -646,5 +646,25 @@ describe('routineMatches: a workout that looks like a routine\'s session', () =>
   it('a single shared exercise is not a match, unless the routine is that one exercise', () => {
     expect(routineMatches(S, ['0313', '0025']).map(x => x.routineId)).toEqual(['D'])
     expect(routineMatches(S, ['0999'])).toEqual([])
+  })
+  it('the session\'s name names the routine, whatever its exercises, and comes first', () => {
+    const m = routineMatches(S, ['0999'], [], '  full body  b ')
+    expect(m).toEqual([expect.objectContaining({ routineId: 'B', byName: true, matched: 0 })])
+    expect(routineMatches(S, ['0025', '0027', '0085', '0150'], ['A'], 'Full Body B')[0]).toMatchObject({ routineId: 'B', byName: true })
+    expect(routineMatches(S, [], [], 'Leg day')).toEqual([])
+  })
+})
+
+describe('routineLinkOf: whether a logged workout is filed under a routine', () => {
+  const S = { routines: [{ id: 'fb', name: 'Full Body B', ex: [] }] }
+  it('linked by its routineIds, the older routineId, or an exercise\'s rid', () => {
+    expect(routineLinkOf(S, { name: 'x', routineIds: ['fb'], entries: [] })).toEqual({ match: 'linked', routineIds: ['fb'] })
+    expect(routineLinkOf(S, { name: 'x', routineId: 'old', entries: [] })).toEqual({ match: 'linked', routineIds: ['old'] })
+    expect(routineLinkOf(S, { name: 'x', routineIds: [], entries: [{ id: '0025', rid: 'fb', sets: [] }] })).toEqual({ match: 'linked', routineIds: ['fb'] })
+  })
+  it('name_only when not filed but named as a routine is, with that routine as the likely one; else none', () => {
+    expect(routineLinkOf(S, { name: 'full body b', routineIds: [], entries: [] })).toEqual({ match: 'name_only', routineIds: [], likely: 'fb' })
+    expect(routineLinkOf(S, { name: 'Evening run', routineIds: [], entries: [] })).toEqual({ match: 'none', routineIds: [] })
+    expect(routineLinkOf(S, null)).toEqual({ match: 'none', routineIds: [] })
   })
 })

@@ -145,7 +145,11 @@ describe('reading a date\'s numbers back', () => {
     expect(first).toMatchObject({ set_for_this_day: true, day_note: 'Plates per side: 45 + 25 + 5 + 2.5' })
     expect(first.opening_sets.filter(x => x.phase === 'work').map(x => x.w)).toEqual([188, 188, 188])
     expect(third.set_for_this_day).toBeUndefined()
-    expect(prev.overridden.find(o => o.opening_weight === 188).reason).toBe('the numbers set for this date (plan_day targets)')
+    // The date's own numbers are listed apart from what the app overrode.
+    expect(prev.overridden.some(o => o.name === first.name)).toBe(false)
+    expect(prev.set_for_this_day.find(o => o.name === first.name)).toMatchObject({ opens_at: 'warm-up 135×5 · 3 × 188×12' })
+    expect(prev.set_for_this_day_count).toBe(prev.exercises.filter(e => e.set_for_this_day).length)
+    expect(first.prescription_applied).toBe(false)
     // another day opens from the routine
     expect(byName.preview_session({ routine_id: 'fb', date: '2026-12-21' }).exercises[0].set_for_this_day).toBeUndefined()
   })

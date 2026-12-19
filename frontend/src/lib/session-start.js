@@ -5,11 +5,11 @@
 // either imports this file, so there is no cycle.
 import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
-import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.ts'
+import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor, DEFAULT_SEC_INCREMENT } from './progression.ts'
 import { dropGrid } from './plates.ts'
 import { backoffStepOf, applyBackoff, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
 import { dbLoadFor, dbLoadOf, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
-import { isAssisted } from './exercises.ts'
+import { isAssisted, profileStepFor } from './exercises.ts'
 import { sessionHistory } from './backfill.js'
 import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
@@ -29,7 +29,7 @@ import { isTmPolicy } from './training-max.ts'
  * An exercise whose progression is off has no prescription, so its rows open at the routine's own
  * weight and reps. 'last' sends those to last time's weight and reps too (the weight as well as
  * the reps, since no policy is there to decide it). A deload or rehab routine (`noProg`) keeps the
- * routine's numbers.
+ * routine's numbers, and so does an exercise set to keep its numbers (`keepPlan`).
  */
 export const startsFromLast = st => st?.startFrom === 'last'
 
@@ -91,6 +91,35 @@ function carriedWarmups(st, cfg, routine, noProg) {
 }
 
 /**
+ * The step progression moves this exercise's load by, and where it comes from, for a coach to
+ * read (the MCP's get_routine and preview_session): `inc` in `unit` (the exercise's own unit when
+ * it has one, 's' for a hold's seconds) and `source`:
+ *   'exercise'           its own Step (cfg.inc)
+ *   'profile_default'    Settings → Weight step, one step for every lift
+ *   'equipment_default'  the app's default for the lift: in lb 10 for the legs and back on a bar
+ *                        or machine, 5 otherwise (dumbbells and kettlebells always 5); in kg 5 / 2.5;
+ *                        a hold's 5 s
+ *   'gym_weights'        the dumbbells or the stack the gym lists: the next one up, `inc` the gap
+ *                        from the routine's weight to it
+ */
+export function incrementInfo(stored, cfg) {
+  const id = cfg?.id
+  const conv = exConverted(stored, id)
+  const st = conv ? exView(stored, id) : stored
+  const c = conv ? viewTarget(stored, id, cfg) : cfg
+  const unit = st?.unit === 'lb' ? 'lb' : 'kg'
+  if (modeOf(c) === 'time') return Number(c.inc) > 0 ? { inc: Number(c.inc), unit: 's', source: 'exercise' } : { inc: DEFAULT_SEC_INCREMENT, unit: 's', source: 'equipment_default' }
+  const owned = modeOf(c) === 'reps' ? ownedWeightsFor(st, c) : null
+  const w = Number(c.weight) || 0
+  const up = owned ? owned.filter(x => x > w + 1e-9).sort((a, b) => a - b)[0] : undefined
+  if (owned && up != null) return { inc: Math.round((up - w) * 1000) / 1000, unit, source: 'gym_weights' }
+  if (Number(c.inc) > 0) return { inc: Number(c.inc), unit, source: 'exercise' }
+  const profile = profileStepFor(unit)
+  if (profile) return { inc: profile, unit, source: 'profile_default' }
+  return { inc: defaultIncrement(id, unit), unit, source: 'equipment_default' }
+}
+
+/**
  * One planned exercise, built the way a session builds it: the prescription, the rows it opens
  * with and the target it is judged against. The session start, a mid-session edit of the
  * exercise, and an exercise added to or swapped into a planned session all build through here,
@@ -110,6 +139,12 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const st = historyAs(stored, cfg.id, meaning)
   // `plan` is kept on the entry purely so the workout can explain the number it chose.
   let plan = noProg ? { policy: 'off', kind: 'off' } : nextPrescription(st, cfg, routine)
+  // "Keep the numbers set here" (`keepPlan`, a coach's loads): the routine's own weight and reps,
+  // or the day's (session targets), never the rule's, and no programme or deload week moves them.
+  // The rule's prescription rides along as `suggested`, for a preview to show; the session is
+  // logged and read back by the rule like any other.
+  const keep = !noProg && cfg.keepPlan === true
+  if (keep) plan = { policy: plan.policy, kind: 'off', keep: true, suggested: plan }
   // The warm-up ramp and the prescription snap to the exercise's own increment (1.25 kg
   // plates exist), not the unit default; a timed exercise's `inc` is seconds, so it keeps the
   // default for its optional load.
@@ -120,12 +155,12 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // A training-max rule (lib/training-max.ts) runs its own percentages: a programme's %1RM and a
   // deload week of your own leave it alone, as its fourth week is the deload already.
   const tmRule = isTmPolicy(plan.policy) && plan.tm > 0
-  const slot = noProg || tmRule ? null : programmeSlot(stored, routine?.id, cfg.id, stored?.active?.d || todayISO())
+  const slot = noProg || keep || tmRule ? null : programmeSlot(stored, routine?.id, cfg.id, stored?.active?.d || todayISO())
   // A deload week of your own (lib/deload-cycle.js), with no programme running: fewer work sets,
   // the weight and reps where they were, and the session kept out of progression (the caller
   // reads `deload`). Only a lifting exercise of a routine; a timed hold or cardio trains as usual.
   const iso = stored?.active?.d || todayISO()
-  const cycle = !noProg && !slot && !tmRule && !!routine && modeOf(cfg) === 'reps' && !(Array.isArray(cfg.pyramid) && cfg.pyramid.length)
+  const cycle = !noProg && !keep && !slot && !tmRule && !!routine && modeOf(cfg) === 'reps' && !(Array.isArray(cfg.pyramid) && cfg.pyramid.length)
     && isDeloadDay(stored, iso, !!programmeStatus(stored, iso)?.current)
   if (cycle) {
     const lastW = sessionsFor(st, cfg.id, cfg, routine?.id).filter(x => x.mode === 'reps').at(-1)?.weight
@@ -144,7 +179,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const policyKind = plan.kind
   if (slot) plan = programmePlan(st, cfg, plan, slot, step)
   const planReps = !startsFromLast(st) || plan.kind === 'programme'
-  const fromLast = !noProg && policyKind === 'off' && !slot && startsFromLast(st)
+  const fromLast = !noProg && !keep && policyKind === 'off' && !slot && startsFromLast(st)
   // Warm-ups ramp over the dumbbells you own when the profile lists them (issue #376): a rung
   // lands on the heaviest bell under it, never on a weight in between that no rack holds.
   const ramp = (modeOf(cfg) === 'reps' && ownedWeightsFor(st, cfg)) || step
@@ -157,7 +192,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const backoffReps = backoffPct && !Array.isArray(plan.rowReps) ? backoffRepsOf(cfg) : 0
   // Warm-ups carried from the last session ("Your last session") are final: they go in front
   // AFTER the prescription, back-off and intensifier steps, none of which may rewrite them.
-  const warmCarry = carriedWarmups(st, cfg, routine, noProg)
+  const warmCarry = carriedWarmups(st, cfg, routine, noProg || keep)
   // A generated or saved warm-up block (lib/warmup-ramp.js) is built last too, from the weight the
   // first work set really opens at, on the active gym's plates and dumbbells.
   const block = !warmCarry && ['auto', 'own'].includes(warmupSource(st, cfg).kind)

@@ -6124,4 +6124,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Yksi rest-pause-sarja: aluksi {0} toistoa, sitten lyhyitä osia, kunnes toistoja on yhteensä {1}, ja jokaista ennen {2} s tauko.",
   "Session of": "Kuuluu ohjelmaan",
   "Couldn’t file it under that routine.": "Ohjelmaan liittäminen epäonnistui.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Kuten ohjelmassa",
+  "Keep the numbers set here": "Pidä tässä asetetut luvut",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Alkaa aina tällä painolla ja näillä toistoilla tai sille päivälle asetetuilla luvuilla. Sääntö vain ehdottaa.",
 }

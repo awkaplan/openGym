@@ -53,6 +53,8 @@ export type ProgPolicy = 'off' | 'linear' | 'greyskull' | 'double' | 'steady' | 
  */
 export interface ExerciseCfg {
   id?: string
+  /** "Keep the numbers set here": opens at its own (or the day's) numbers, never the rule's (session-start.js). */
+  keepPlan?: boolean
   sets?: number
   reps?: number
   repsMin?: number

@@ -171,6 +171,8 @@ function cleanEx(e, unit) {
   // Progression settings travel with the plan — a shared Greyskull routine that arrives
   // without its rule is just a list of weights.
   if (e.prog) o.prog = e.prog
+  // "Keep the numbers set here" (session-start.js keepPlan) is how the slot is meant to open.
+  if (e.keepPlan === true && (mode === 'reps' || mode === 'time')) o.keepPlan = true
   if (e.inc > 0) o.inc = e.inc
   // Back-off sets step down by that same step; written only when on (lib/backoff.js).
   if (isBackoff(e)) o.backoff = true

@@ -4,6 +4,23 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+**Numbers a coach sets, opened as written**
+- Exercise settings has "Keep the numbers set here": the workout opens at the weight and reps in the routine (or the ones set for that day), never the progression rule's. The session still counts for history, records and progression.
+- A planned day can give each working set its own type: normal, rest-pause or drop-set, with its own numbers. Left alone, a set keeps the routine's type.
+- Rest-pause "reps in all": a set whose own reps already reach the total is a plain set, no bursts.
+- A workout can be filed under a routine after the fact (History, "Session of"), so that routine's progression reads it.
+
+**MCP, for coaching tools that sync loads** (all new fields are optional; old calls work as before)
+- get_routine (and the writes that return a routine): per exercise `opens_at`, `overridden_by_policy`, `set_for_this_day`, `opens_changed`, `opens_reason`, `managed_by` ("app" or "external"), `increment_effective`, `increment_unit`, `increment_source` ("exercise", "profile_default", "equipment_default", "gym_weights"); per routine `opens_on`, `overridden_by_policy_count`; an optional `date`.
+- preview_session: per exercise `prescription_applied`, `managed_by`, `increment_effective`, `increment_unit`, `increment_source`. `overridden` now lists only what progression moved; a date's own numbers are in the new `set_for_this_day` list (with `set_for_this_day_count`).
+- get_week_plan: `opens_at` per routine for each day from today. plan_day and update_routine answers, dry runs included: `opens_at`.
+- create_routine / update_routine: `managed_by` on an exercise; `exclude_from_progression` on the routine; rest-pause `to_total` (reps in all) beside `extra_reps`.
+- plan_day sets: `left: {reps}` and `right: {reps}` (or `left_reps` / `right_reps`) on a per-side exercise; `type` ("straight", "restpause", "dropset") with `to_total`, `extra_reps`, `burst_rest_sec`, `drops`, `percent`. Cardio is refused with a clear message.
+- update_workout: `routine_id` (null or "" unlinks), and `routine_opens_at` in the answer when the link changes. log_workout: `warnings` (code `routine_id_missing`, `likely_routine_id`) when a session named like a routine, or holding its exercises, has no routine_id.
+- list_workouts / get_workout: `routine_match` ("linked", "name_only", "none"), `likely_routine_id`, `routine_ids`. `routine_id` is now read from where the app files a workout, so workouts filed under a routine no longer show null.
+
 ## v1.4.7 (2026-12-13)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)

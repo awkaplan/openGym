@@ -143,7 +143,15 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 /** One prescribed row of a session target: reps or seconds, a weight, its rest, a warm-up. */
 /** One row a date sets. A per-side rep exercise gives each side's reps (L, R) or the total of both (r). */
-export interface SessionTargetRow { w?: number; r?: number; L?: number; R?: number; sec?: number; rest?: number; warmup?: boolean }
+export interface SessionTargetRow {
+  w?: number; r?: number; L?: number; R?: number; sec?: number; rest?: number; warmup?: boolean
+  /** A working row's own Set type (session-targets.js typedRows); none keeps the routine's. */
+  type?: 'straight' | 'restpause' | 'dropset'
+  /** Rest-pause: the set's reps in all, or the reps the bursts add; the rest before each burst. */
+  total?: number; extra?: number; burstRest?: number
+  /** Drop-set: how many drops, each this much lighter (%). */
+  drops?: number; pct?: number
+}
 /** One exercise of a session target: the routine's exercise (`slot` for one held twice), its rows. */
 export interface SessionTargetEx { id: string; slot?: number; rows: SessionTargetRow[]; note?: string }
 /** A session target (lib/session-targets.js): routine `rid` on day `d`, weights in `unit`. */

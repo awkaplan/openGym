@@ -12,6 +12,11 @@
 //                     + { rest?: seconds, warmup?: true }] }],
 //                                                     // per side: { w, L, R }, each side's reps
 //                                                     //   (r, their sum, may be given instead)
+//                                                     // type?: a working row's own Set type,
+//                                                     //   'straight', 'restpause' (total: reps in
+//                                                     //   all, or extra: reps the bursts add;
+//                                                     //   burstRest: seconds) or 'dropset' (drops,
+//                                                     //   pct); none: the routine's Set type
 //       note?: 'Session 55, heavy day',               // the day's note, shown on the workout
 //       ...                                           // ex[].note: one exercise's note that day
 //       used?: 'workout id',                          // set when a workout with it is finished
@@ -39,7 +44,10 @@
 // both split as the app splits it. The routine's Set type (a drop-set, rest-pause on the last set,
 // sets to failure) shapes the day's working rows as it shapes the routine's own: "set 3 rest-pause"
 // stays a rest-pause set when the day sets the numbers. A one-long-set rest-pause starts from the
-// day's first working row.
+// day's first working row. A working row may say its own type instead (`type`): 'straight' keeps
+// it a plain set, 'restpause' and 'dropset' make that one row one, with the numbers it gives or
+// else the routine's own for that type. Rows without one keep the routine's Set type; when the
+// routine trains rest-pause as one long set and the day types its rows, the untyped ones are plain.
 import { convertExact, EXACT_STORE } from './units.js'
 import { cleanRoutineNote, ROUTINE_NOTE_MAX } from './routine-note.ts'
 
@@ -65,6 +73,25 @@ export function targetsFor(S, rid, d) {
 }
 
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi
+/** The Set types a day's working row may name, and the limits of their numbers (as a routine's). */
+export const ROW_TYPES = ['straight', 'restpause', 'dropset']
+export const ROW_TYPE_LIMITS = { total: [2, 200], extra: [1, 200], burstRest: [5, 120], drops: [1, 5], pct: [5, 50] }
+const typeProblem = (r, mode) => {
+  if (r.type == null) {
+    const stray = ['total', 'extra', 'burstRest', 'drops', 'pct'].find(k => r[k] != null)
+    return stray ? `gives ${stray} without a type` : ''
+  }
+  if (!ROW_TYPES.includes(r.type)) return `has a type that is not ${ROW_TYPES.join(', ')}`
+  if (r.warmup === true) return 'is a warm-up, which has no Set type'
+  if (mode !== 'reps') return 'has a Set type, which only a rep exercise has'
+  const L = ROW_TYPE_LIMITS
+  const own = r.type === 'restpause' ? ['total', 'extra', 'burstRest'] : r.type === 'dropset' ? ['drops', 'pct'] : []
+  const stray = ['total', 'extra', 'burstRest', 'drops', 'pct'].find(k => r[k] != null && !own.includes(k))
+  if (stray) return `gives ${stray}, which a ${r.type} set does not take`
+  if (r.total != null && r.extra != null) return 'gives total (reps in all) and extra (reps the bursts add): one or the other'
+  for (const k of own) if (r[k] != null && !intIn(r[k], L[k][0], L[k][1])) return `has ${k} that is not a whole number from ${L[k][0]} to ${L[k][1]}`
+  return ''
+}
 const numIn = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
 
 /**
@@ -113,6 +140,7 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
       else if (mode !== 'time' && r.w == null) bad = `row ${i + 1} needs a weight (w, 0 for none)`
       else if (r.rest != null && !intIn(r.rest, 0, REST_MAX)) bad = `row ${i + 1} has a rest that is not 0 to ${REST_MAX} seconds`
       else if (r.warmup != null && typeof r.warmup !== 'boolean') bad = `row ${i + 1} has a warmup that is not true or false`
+      else { const tp = typeProblem(r, mode); if (tp) bad = `row ${i + 1} ${tp}` }
     })
     if (bad) { errors.push(`${t.id}: ${bad}`); return }
     if (!rows.some(r => r.warmup !== true)) { errors.push(`${t.id} has warm-ups but no working rows`); return }
@@ -155,7 +183,7 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
     // The routine's Set type on the day's rows (a drop-set, rest-pause, a cluster, sets to failure),
     // as the routine's own rows get it. A one-long-set rest-pause starts from the first working row.
     const cfg = routine.ex[i]
-    const shaped = helpers.intensify && cfg ? helpers.intensify(S, [...warm, ...work], { ...cfg, ...(work[0]?.r > 0 ? { reps: work[0].r } : {}) }) : [...warm, ...work]
+    const shaped = helpers.intensify && cfg ? typedRows(S, cfg, warm, work, slot.rows.filter(r => r.warmup !== true), helpers.intensify) : [...warm, ...work]
     return { ...rest, sets: shaped, sessionTarget: {
       id: target.id,
       ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}),
@@ -163,6 +191,40 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
       // target while the workout runs (lib/day-session.ts sessionDayNotes), not copied per entry.
       ...(slot.note ? { exNote: slot.note } : {}),
     } }
+  })
+}
+
+/**
+ * The day's rows shaped: by the routine's Set type, and a working row that names its own type
+ * (`type`) by that one instead, built alone as a set of that type with the row's numbers, or the
+ * routine's own for the type, or the defaults a routine starts from (rest-pause adds the set's
+ * reps again in bursts, 15 s apart; a drop-set drops once by 20 %). Sets to failure stay where
+ * the routine puts them.
+ */
+function typedRows(S, cfg, warm, work, raw, intensify) {
+  const all = [...warm, ...work]
+  const first = work[0]?.r > 0 ? { reps: work[0].r } : {}
+  if (!raw.some(r => r.type)) return intensify(S, all, { ...cfg, ...first })
+  const own = cfg.intensifier || {}
+  const oneLong = own.type === 'restpause' && own.on !== 'last'
+  const base = intensify(S, all, { ...cfg, ...first, ...(oneLong ? { intensifier: null } : {}) })
+  const bare = { ...cfg, lastToFailure: undefined, failureSets: undefined }
+  return base.map((row, k) => {
+    const r = k < warm.length ? null : raw[k - warm.length]
+    if (!r?.type) return row
+    const plain = all[k]
+    const fail = row.failure ? { failure: true } : {}
+    if (r.type === 'straight') return { ...plain, ...fail }
+    const same = own.type === r.type ? own : {}
+    const int = r.type === 'restpause'
+      ? (() => {
+        const toTotal = r.total != null || (r.extra == null && same.toTotal === true)
+        const totalReps = r.total ?? r.extra ?? same.totalReps ?? Math.max(1, Number(plain.r) || 8)
+        return { type: 'restpause', on: 'last', totalReps, ...(toTotal ? { toTotal: true } : {}), restSec: r.burstRest ?? same.restSec ?? 15 }
+      })()
+      : { type: 'dropset', on: 'last', count: r.drops ?? same.count ?? 1, pct: r.pct ?? same.pct ?? 20 }
+    const [one] = intensify(S, [plain], { ...bare, reps: Number(plain.r) || cfg.reps, intensifier: int })
+    return { ...one, ...fail }
   })
 }
 

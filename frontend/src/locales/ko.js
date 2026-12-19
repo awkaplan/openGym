@@ -6217,4 +6217,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "레스트포즈 한 세트: 처음 {0}회를 하고, 총 {1}회가 될 때까지 짧은 버스트를 하며 매번 전에 {2}초씩 쉽니다.",
   "Session of": "소속 루틴",
   "Couldn’t file it under that routine.": "그 루틴에 넣지 못했어요.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "루틴대로",
+  "Keep the numbers set here": "여기 설정한 수치 유지",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "항상 이 무게와 횟수, 또는 그날용으로 설정한 수치로 시작해요. 규칙은 제안만 해요.",
 }

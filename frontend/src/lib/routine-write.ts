@@ -32,7 +32,7 @@ import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeig
 import { dayPick, setDayPick } from './day-pick.ts'
 import type { ISODate, State, WeightUnit, SessionTargetEx, SessionTargetRow } from '../types/model.ts'
 import { setDayTarget, clearDayTargets } from './day-session.ts'
-import { TARGET_MAX_ROWS, REST_MAX } from './session-targets.js'
+import { TARGET_MAX_ROWS, REST_MAX, ROW_TYPE_LIMITS } from './session-targets.js'
 import { cleanRepHold, REP_HOLD_MAX } from './rep-hold.ts'
 import { effortTargetFields, rirToRpe } from './effort-target.ts'
 import { carriedMax } from './carried-load.ts'
@@ -110,6 +110,7 @@ export interface RoutineExerciseInput {
   seconds?: unknown
   reps_min?: unknown
   policy?: string | null
+  managed_by?: unknown
   superset?: unknown
   bands?: unknown
   weight?: unknown
@@ -290,6 +291,14 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   }
   // The slot's own rule (#1258), what get_routine reads back as policy_override.
   const mode = modeOf(slot)
+  // Who sets its loads: 'external' (a coach) opens it at its own numbers or the day's, never the
+  // rule's (session-start.js keepPlan); 'app' gives them back to the rule. Written as false, not
+  // deleted, so a sync from a device that has not seen it yet cannot put it back.
+  if (ex?.managed_by != null) {
+    if (ex.managed_by !== 'external' && ex.managed_by !== 'app') problems.push({ field: `${at}.managed_by`, problem: '"external" (the loads set here or for the day, never the rule\'s) or "app" (the rule decides)' })
+    else if (mode !== 'reps' && mode !== 'time') problems.push({ field: `${at}.managed_by`, problem: 'for an exercise done in reps or a hold, not cardio' })
+    else slot.keepPlan = ex.managed_by === 'external'
+  }
   if (ex?.policy != null) {
     const allowed: string[] = (POLICIES_FOR as Record<string, string[] | undefined>)[mode] || ['off']
     if (ex.policy === 'default') slot.prog = ''
@@ -482,7 +491,8 @@ function applyIntensifier(ex: RoutineExerciseInput | null | undefined, slot: Pla
       : whole('extra_reps', 1, ROUTINE_LIMITS.maxReps, (before?.toTotal ? null : before?.totalReps) || slot.reps || 8)
     const restSec = whole('rest_sec', rlo, rhi, before?.restSec || 15)
     if (totalReps == null || restSec == null) return
-    if (toTotal && last === false && slot.reps && totalReps <= slot.reps) { problems.push({ field: `${field}.to_total`, problem: `more than the set's own ${slot.reps} reps, or the bursts add nothing` }); return }
+    // A set whose own reps already reach the total has no bursts and trains as a plain set
+    // (build-sets.ts restPauseBursts): legal, as progression can climb the reps past it anyway.
     slot.intensifier = { type: 'restpause', totalReps, restSec, ...(last ? { on: 'last' } : {}), ...(toTotal ? { toTotal: true } : {}) }
   } else {
     const size = whole('mini_set_reps', 1, 50, before?.size || Math.min(3, Math.max(1, Math.round((slot.reps || 9) / 3))))
@@ -1050,7 +1060,39 @@ export function planDay(S: RoutineProfile, input: PlanDayInput | null | undefine
   return { date, before, after: dayOverride(S, date), targets_set: set, targets_cleared: cleared }
 }
 
-interface DayTargetSetInput { weight?: unknown, reps?: unknown, left_reps?: unknown, right_reps?: unknown, seconds?: unknown, rest_sec?: unknown, warmup?: unknown }
+interface DayTargetSetInput { weight?: unknown, reps?: unknown, left_reps?: unknown, right_reps?: unknown, left?: unknown, right?: unknown, seconds?: unknown, rest_sec?: unknown, warmup?: unknown, type?: unknown, to_total?: unknown, extra_reps?: unknown, burst_rest_sec?: unknown, drops?: unknown, percent?: unknown }
+/**
+ * A day's set of its own Set type (session-targets.js typedRows), in the MCP's words: type
+ * 'straight', 'restpause' (to_total, the set's reps in all, or extra_reps, the reps the bursts
+ * add; burst_rest_sec) or 'dropset' (drops, percent). Numbers left out are the routine's own for
+ * that type, else a rest-pause to three past the set's reps and one drop of 20 %. No type keeps
+ * the routine's Set type for the set.
+ */
+function dayRowType(x: DayTargetSetInput, row: SessionTargetRow, mode: string, sat: string, problems: RoutineProblem[]): void {
+  const own: Record<string, string[]> = { restpause: ['to_total', 'extra_reps', 'burst_rest_sec'], dropset: ['drops', 'percent'], straight: [] }
+  const all = ['to_total', 'extra_reps', 'burst_rest_sec', 'drops', 'percent'] as const
+  const type = x?.type
+  if (type == null) {
+    for (const k of all) if (x?.[k] != null) problems.push({ field: `${sat}.${k}`, input: x[k], problem: 'give type ("restpause" or "dropset") with it' })
+    return
+  }
+  if (typeof type !== 'string' || !own[type]) { problems.push({ field: `${sat}.type`, input: type, problem: '"straight", "restpause" or "dropset"' }); return }
+  if (row.warmup) { problems.push({ field: `${sat}.type`, input: type, problem: 'a warm-up set has no Set type' }); return }
+  if (mode !== 'reps') { problems.push({ field: `${sat}.type`, input: type, problem: 'only a rep exercise has a Set type' }); return }
+  for (const k of all) if (x[k] != null && !own[type]!.includes(k)) problems.push({ field: `${sat}.${k}`, input: x[k], problem: `not for a ${type} set` })
+  if (x.to_total != null && x.extra_reps != null) problems.push({ field: `${sat}.to_total`, input: x.to_total, problem: 'to_total (the set\'s reps in all) or extra_reps (the reps the bursts add), not both' })
+  const L = ROW_TYPE_LIMITS
+  const num = (k: typeof all[number], lim: readonly number[], key: keyof SessionTargetRow): void => {
+    const v = x[k]
+    if (v == null || !own[type]!.includes(k)) return
+    if (!Number.isInteger(v) || (v as number) < lim[0]! || (v as number) > lim[1]!) problems.push({ field: `${sat}.${k}`, input: v, problem: `a whole number, ${lim[0]} to ${lim[1]}` })
+    else (row as Record<string, unknown>)[key] = v
+  }
+  row.type = type as SessionTargetRow['type']
+  num('to_total', L.total, 'total'); num('extra_reps', L.extra, 'extra'); num('burst_rest_sec', L.burstRest, 'burstRest')
+  num('drops', L.drops, 'drops'); num('percent', L.pct, 'pct')
+}
+
 interface DayTargetExInput { exercise_id?: unknown, position?: unknown, note?: unknown, sets?: unknown }
 interface DayTargetInput { routine_id?: unknown, note?: unknown, exercises?: unknown }
 
@@ -1091,6 +1133,8 @@ function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknow
         return
       }
       const mode = modeOf(cfg)
+      if (mode === 'cardio' || mode === 'distance') { problems.push({ field: eat, input: cfg.id, problem: 'cardio is not supported in plan_day targets: leave it out and it opens from the routine, or change its minutes, speed and incline on the routine with update_routine' }); return }
+      if (mode === 'time' && isPerSide(cfg)) { problems.push({ field: eat, input: cfg.id, problem: 'a hold done once per side is not supported in plan_day targets: leave it out and it opens from the routine' }); return }
       if (e?.note != null && typeof e.note !== 'string') problems.push({ field: `${eat}.note`, input: e.note, problem: 'text' })
       const sets = Array.isArray(e?.sets) ? e.sets as DayTargetSetInput[] : []
       if (!sets.length || sets.length > DAY_TARGET_MAX_SETS) { problems.push({ field: `${eat}.sets`, input: e?.sets ?? null, problem: `1 to ${DAY_TARGET_MAX_SETS} sets` }); return }
@@ -1103,15 +1147,24 @@ function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknow
         if (mode === 'time') {
           if (!Number.isInteger(sec) || (sec as number) < 1 || (sec as number) > 3600) problems.push({ field: `${sat}.seconds`, input: sec ?? null, problem: 'seconds, 1 to 3600: this exercise is timed' })
           else row.sec = sec as number
-        } else if (isPerSide(cfg) && (x?.left_reps != null || x?.right_reps != null)) {
-          // A per-side exercise: each side's own reps ("8 left, 7 right").
+        } else if (isPerSide(cfg) && (x?.left_reps != null || x?.right_reps != null || x?.left != null || x?.right != null)) {
+          // A per-side exercise: each side's own reps ("8 left, 7 right"), as left_reps and
+          // right_reps or in log_workout's shape, left: {reps}, right: {reps}, at the set's weight.
+          const sideIn = (k: 'left' | 'right'): unknown => {
+            const flat = x?.[`${k}_reps`], obj = x?.[k] as { reps?: unknown, weight?: unknown } | null | undefined
+            if (obj == null) return flat
+            if (flat != null) { problems.push({ field: `${sat}.${k}`, input: obj, problem: `${k} or ${k}_reps, not both` }); return flat }
+            if (typeof obj !== 'object') { problems.push({ field: `${sat}.${k}`, input: obj, problem: '{reps}' }); return undefined }
+            if (obj.weight != null && obj.weight !== w) problems.push({ field: `${sat}.${k}.weight`, input: obj.weight, problem: 'a day\'s per-side set has one weight: give it as the set\'s weight' })
+            return obj.reps
+          }
           const side = (v: unknown, k: string): number | null => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 100 ? v as number : (problems.push({ field: `${sat}.${k}`, input: v ?? null, problem: 'reps on this side, 1 to 100' }), null))
-          const L = side(x.left_reps, 'left_reps'), R = side(x.right_reps, 'right_reps')
+          const L = side(sideIn('left'), x?.left != null ? 'left.reps' : 'left_reps'), R = side(sideIn('right'), x?.right != null ? 'right.reps' : 'right_reps')
           if (r != null) problems.push({ field: `${sat}.reps`, input: r, problem: 'left_reps and right_reps, or reps (both sides together), not both' })
           if (L != null && R != null) { row.L = L; row.R = R }
           if (w == null) problems.push({ field: `${sat}.weight`, problem: `the weight in ${unit}, 0 for none (on a bodyweight exercise, the load added)` })
         } else {
-          if (x?.left_reps != null || x?.right_reps != null) problems.push({ field: `${sat}.left_reps`, problem: 'this exercise is not done per side in the routine: give reps' })
+          if (x?.left_reps != null || x?.right_reps != null || x?.left != null || x?.right != null) problems.push({ field: `${sat}.left_reps`, problem: 'this exercise is not done per side in the routine: give reps' })
           const most = isPerSide(cfg) ? 200 : 100
           if (!Number.isInteger(r) || (r as number) < 1 || (r as number) > most) problems.push({ field: `${sat}.reps`, input: r ?? null, problem: isPerSide(cfg) ? 'reps of both sides together, 2 to 200, or left_reps and right_reps' : 'reps, 1 to 100' })
           else row.r = r as number
@@ -1119,6 +1172,7 @@ function applyDayTargets(S: State, date: ISODate, planned: string[], raw: unknow
         }
         if (rest != null) { if (!Number.isInteger(rest) || (rest as number) < 0 || (rest as number) > REST_MAX) problems.push({ field: `${sat}.rest_sec`, input: rest, problem: `0 to ${REST_MAX} seconds` }); else row.rest = rest as number }
         if (x?.warmup === true) row.warmup = true
+        dayRowType(x, row, mode, sat, problems)
         rows.push(row)
       })
       ex.push({ id: cfg.id, slot, rows, ...(typeof e?.note === 'string' && e.note.trim() ? { note: e.note } : {}) })

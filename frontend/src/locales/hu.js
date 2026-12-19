@@ -6220,4 +6220,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Egyetlen rest-pause sorozat: kezdésként {0} ismétlés, majd rövid burstök, amíg összesen {1} ismétlés nem lesz, mindegyik előtt {2} mp pihenővel.",
   "Session of": "Rutinhoz tartozik",
   "Couldn’t file it under that routine.": "Nem sikerült ehhez a rutinhoz rendelni.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Ahogy a rutinban",
+  "Keep the numbers set here": "Az itt beállított számok megtartása",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Mindig ezzel a súllyal és ezekkel az ismétlésekkel indul, vagy az arra a napra beállított számokkal. A szabály csak javasol.",
 }

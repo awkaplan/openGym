@@ -2573,6 +2573,14 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
         <div className="small dim" style={{ marginBottom: active === 'off' ? 18 : 10 }}>
           {freestyle && !c.prog ? t('Freestyle keeps the numbers you set. A rule picked here applies to this workout only.') : t(POLICY_DESC[active])}
         </div>
+        {/* A coach (or you) sets the loads: the session opens at the routine's numbers, or the day's
+            own (session targets), never the rule's. Logged and read back as always (keepPlan). */}
+        {routine && !freestyle && (mode === 'reps' || mode === 'time') && <div className="sect-b" style={{ marginBottom: 10 }}>
+          <Row icon="lock" iconTint="var(--indigo)" title={t('Keep the numbers set here')}
+            subtitle={t('Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.')}>
+            <Switch checked={c.keepPlan === true} aria-label={t('Keep the numbers set here')} onChange={v => setC(x => ({ ...x, keepPlan: v || undefined }))} />
+          </Row>
+        </div>}
       </>}
     {/* Double progression on a weighted exercise fills this row with four steppers; `cfgrow-4`
         lets it wrap into two pairs on phones, where four abreast left the inputs a few px wide. */}
@@ -2905,6 +2913,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // stays readable and "follow the routine" keeps meaning exactly that.
     const prog = {}
     if (c.prog) prog.prog = c.prog
+    if (c.keepPlan === true) prog.keepPlan = true
     if (c.inc > 0) prog.inc = c.inc
     // Epley deloading is configurable per occurrence, but the default stays omitted so older
     // plans retain their compact shape and keep the existing 90% behaviour.

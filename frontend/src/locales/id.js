@@ -6182,4 +6182,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Satu set rest-pause: {0} repetisi untuk memulai, lalu rangkaian pendek sampai total {1} repetisi, istirahat {2} detik sebelum tiap rangkaian.",
   "Session of": "Sesi dari rutinitas",
   "Couldn’t file it under that routine.": "Gagal memasukkannya ke rutinitas itu.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Sesuai rutinitas",
+  "Keep the numbers set here": "Pertahankan angka yang ditetapkan di sini",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Selalu dimulai dengan beban dan rep ini, atau angka yang ditetapkan untuk hari itu. Aturan hanya memberi saran.",
 };

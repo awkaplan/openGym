@@ -6217,4 +6217,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "一个歇息暂停组：先做 {0} 次，再做几个短爆发，直到总共 {1} 次，每次前休息 {2} 秒。",
   "Session of": "所属计划",
   "Couldn’t file it under that routine.": "无法归入该计划。",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "按计划",
+  "Keep the numbers set here": "保持这里设定的数值",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "始终以这个重量和次数开始，或以为那一天设定的数值开始。规则只提供建议。",
 }

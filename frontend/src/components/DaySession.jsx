@@ -12,7 +12,7 @@ import { targetFor, targetFits, groupRows, setDayExercise, setDayNote, clearDayT
 import { TARGET_MAX_ROWS } from '../lib/session-targets.js'
 import { closeThenNav } from '../lib/nav.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
-import { Button, NumberField, TextArea } from './ui.jsx'
+import { Button, MenuButton, NumberField, TextArea } from './ui.jsx'
 import Icon from './Icon.jsx'
 
 /* A planned day before it comes (Plan's "Coming up", a day's sheet): each routine's session as it
@@ -21,7 +21,7 @@ import Icon from './Icon.jsx'
    lib/day-session.ts). Tapping an exercise sets its numbers for that day only; the routine and its
    progression stay as they are. A per-side exercise takes each side's reps; cardio and per-side
    holds always open from the routine. The routine's Set type (drop-set, rest-pause) shapes the
-   day's rows as it shapes its own. */
+   day's rows as it shapes its own, unless a working set is given its own type for the day. */
 
 const ui = () => useUI.getState()
 const update = (...a) => useStore.getState().update(...a)
@@ -121,12 +121,20 @@ function dayExerciseEditor({ iso, routine, slot, entry }) {
   ui().openSheet(close => <DayExercise iso={iso} routine={routine} slot={slot} entry={entry} close={close} />)
 }
 
+// A working set's own type for the day (session-targets.js typedRows) and the numbers it keeps.
+const TYPE_KEYS = ['total', 'extra', 'burstRest', 'drops', 'pct']
+const typeOf = raw => (raw?.type ? { type: raw.type, ...Object.fromEntries(TYPE_KEYS.filter(k => raw[k] != null).map(k => [k, raw[k]])) } : { type: '' })
+
 function DayExercise({ iso, routine, slot, entry, close }) {
   const S = useStore(s => s.S)
   const cfg = routine.ex[slot]
   const timed = modeOf(cfg) === 'time'
   const sided = !timed && isPerSide(cfg)
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
+  // The types the day's saved rows name, matched to the built working rows by their order.
+  const cur = entry.sessionTarget ? targetFor(S, routine.id, iso) : null
+  const savedWork = (cur?.ex || []).find(x => (x.slot != null ? x.slot === slot : x.id === cfg.id))?.rows?.filter(r => !r.warmup) || []
+  let nWork = -1
   const [rows, setRows] = useState(() => entry.sets.map(s => ({
     w: Number(s.w) || 0,
     v: timed ? Number(s.sec) || 0 : ownReps(s),
@@ -134,13 +142,27 @@ function DayExercise({ iso, routine, slot, entry, close }) {
     ...(sided ? { l: s.sides ? ownReps(s.sides.L) : Math.ceil(ownReps(s) / 2), rr: s.sides ? ownReps(s.sides.R) : Math.floor(ownReps(s) / 2) } : {}),
     warmup: isWarmupRow(s),
     ...(s.restSec != null ? { rest: s.restSec } : {}),
+    ...(timed || isWarmupRow(s) ? { type: '' } : typeOf(savedWork[++nWork])),
   })))
   const [note, setNote] = useState(entry.sessionTarget?.exNote || '')
   const set = !!entry.sessionTarget
   const change = (i, k, v) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
+  // A type picked for a set starts from the routine's own numbers for it, else the usual ones:
+  // rest-pause to three reps past the set's own, a drop-set once by 20 %.
+  const setType = (i, type) => setRows(rs => rs.map((r, j) => {
+    if (j !== i) return r
+    const own = cfg.intensifier?.type === type ? cfg.intensifier : null
+    const kept = Object.fromEntries(Object.entries(r).filter(([k]) => !TYPE_KEYS.includes(k)))
+    if (type === 'restpause') return { ...kept, type, ...(own && !own.toTotal ? { extra: own.totalReps } : { total: own?.totalReps || (sided ? r.l + r.rr : r.v) + 3 }), ...(own?.restSec ? { burstRest: own.restSec } : {}) }
+    if (type === 'dropset') return { ...kept, type, drops: own?.count || 1, pct: own?.pct || 20 }
+    return { ...kept, type }
+  }))
   const save = rowsOrNull => {
     const change = {
-      rows: rowsOrNull && rowsOrNull.map(r => ({ w: r.w, ...(timed ? { sec: r.v } : sided ? { L: r.l, R: r.rr } : { r: r.v }), ...(r.rest != null ? { rest: r.rest } : {}), ...(r.warmup ? { warmup: true } : {}) })),
+      rows: rowsOrNull && rowsOrNull.map(r => ({
+        w: r.w, ...(timed ? { sec: r.v } : sided ? { L: r.l, R: r.rr } : { r: r.v }), ...(r.rest != null ? { rest: r.rest } : {}), ...(r.warmup ? { warmup: true } : {}),
+        ...(!r.warmup && r.type ? { type: r.type, ...Object.fromEntries(TYPE_KEYS.filter(k => r[k] != null && (r.type === 'restpause' ? k !== 'drops' && k !== 'pct' : r.type === 'dropset' ? k === 'drops' || k === 'pct' : false)).map(k => [k, r[k]])) } : {}),
+      })),
       note: rowsOrNull ? note : '',
     }
     if (tryThenSave(s => setDayExercise(s, routine.id, iso, slot, change))) close()
@@ -149,7 +171,7 @@ function DayExercise({ iso, routine, slot, entry, close }) {
   return <>
     <h3>{t('{0} on {1}', exerciseNameText(exOr(cfg.id)), dayLabel(iso))}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('These numbers are for this day only. The routine and its progression stay as they are.')}</div>
-    <div className="day-rows">{rows.map((r, i) => <div key={i} className="row cfgrow day-row" style={{ gap: 8, alignItems: 'center', marginBottom: 8 }}>
+    <div className="day-rows">{rows.map((r, i) => <div key={i} className="row cfgrow day-row" style={{ gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
       <span className="small dim" style={{ minWidth: 64 }}>{r.warmup ? t('Warm-up') : '#' + (rows.slice(0, i + 1).filter(x => !x.warmup).length)}</span>
       <label className="grow"><span className="small dim">{t('Weight ({0})', unit)}</span>
         <NumberField value={r.w} onChange={v => change(i, 'w', Math.max(0, Number(v) || 0))} aria-label={t('Weight ({0})', unit)} /></label>
@@ -161,6 +183,25 @@ function DayExercise({ iso, routine, slot, entry, close }) {
       </> : <label className="grow"><span className="small dim">{timed ? t('Seconds') : t('Reps')}</span>
         <NumberField value={r.v} decimal={false} onChange={v => change(i, 'v', Math.max(0, Math.round(Number(v) || 0)))} aria-label={timed ? t('Seconds') : t('Reps')} /></label>}
       <button type="button" className="iconbtn" aria-label={t('Delete set')} title={t('Delete set')} onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}><Icon name="minus" /></button>
+      {!timed && !r.warmup && <div className="row day-row-type" style={{ gap: 8, alignItems: 'flex-end', flexBasis: '100%', paddingInlineStart: 72 }}>
+        <MenuButton title={t('Set type')} value={r.type || ''} onChange={v => setType(i, v)} options={[
+          { value: '', label: t('As in the routine') },
+          { value: 'straight', label: t('Normal') },
+          { value: 'restpause', label: t('Rest-pause') },
+          { value: 'dropset', label: t('Drop-set') },
+        ]} />
+        {r.type === 'restpause' && (r.extra != null
+          ? <label className="grow"><span className="small dim">{t('Reps added')}</span>
+            <NumberField value={r.extra} decimal={false} onChange={v => change(i, 'extra', Math.max(1, Math.round(Number(v) || 0)))} aria-label={t('Reps added')} /></label>
+          : <label className="grow"><span className="small dim">{t('Reps in all')}</span>
+            <NumberField value={r.total} decimal={false} onChange={v => change(i, 'total', Math.max(2, Math.round(Number(v) || 0)))} aria-label={t('Reps in all')} /></label>)}
+        {r.type === 'dropset' && <>
+          <label className="grow"><span className="small dim">{t('Drops')}</span>
+            <NumberField value={r.drops ?? 1} decimal={false} onChange={v => change(i, 'drops', Math.min(5, Math.max(1, Math.round(Number(v) || 0))))} aria-label={t('Drops')} /></label>
+          <label className="grow"><span className="small dim">{t('Weight drop (%)')}</span>
+            <NumberField value={r.pct ?? 20} decimal={false} onChange={v => change(i, 'pct', Math.min(50, Math.max(5, Math.round(Number(v) || 0))))} aria-label={t('Weight drop (%)')} /></label>
+        </>}
+      </div>}
     </div>)}</div>
     {rows.length < TARGET_MAX_ROWS && <Button variant="plain" icon="plus" onClick={() => setRows(rs => [...rs, { ...(rs.filter(x => !x.warmup).at(-1) || { w: 0, v: timed ? 30 : 8, ...(sided ? { l: 8, rr: 8 } : {}) }), warmup: false }])}>{t('Add set')}</Button>}
     <div style={{ height: 8 }} />

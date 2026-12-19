@@ -1,7 +1,7 @@
 // #1252: rest-pause's activation set is the start of the work set, not a warm-up, and a planned
 // rest-pause progresses like any lift. Rebuilt from @jclainezr's #1253.
 import { describe, expect, it } from 'vitest'
-import { applyIntensifierPlan, setLabel, workoutVolume, restPauseGoal } from './history.ts'
+import { applyIntensifierPlan, setLabel, workoutVolume, restPauseGoal, restPauseBursts } from './history.ts'
 import { readSession, nextPrescription } from './progression.ts'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'
 import { EXDB, isAssisted } from './exercises.ts'
@@ -115,10 +115,30 @@ describe('rest-pause to a total', () => {
     expect(sum(row)).toBe(7)
     expect(restPauseGoal(c, row)).toBe(15)
   })
-  it('a set already at the total still gets one burst', () => {
+  it('12 to a total of 15: the set opens at 12, then bursts of 2 and 1', () => {
+    const c = cfg({ reps: 12, intensifier: { type: 'restpause', totalReps: 15, toTotal: true, restSec: 15, on: 'last' } })
+    const rows = applyIntensifierPlan([{ w: 62.5, r: 12, done: false }, { w: 62.5, r: 12, done: false }, { w: 62.5, r: 12, done: false }], c)
+    expect(rows[2]).toMatchObject({ type: 'restpause', act: true, r: 15 })
+    expect(rows[2].clusters.map(x => x.r)).toEqual([2, 1])
+    expect(setLabel(LIFT, rows[2], c)).toContain('62.5×12+2+1')
+  })
+  it('a set already at or past the total has no bursts: it stays a plain set', () => {
     const c = cfg({ reps: 15, intensifier: { type: 'restpause', totalReps: 12, toTotal: true, restSec: 15, on: 'last' } })
-    const rows = applyIntensifierPlan([{ w: 35, r: 15, done: false }], c)
-    expect(sum(rows[0])).toBe(1)
+    const rows = applyIntensifierPlan([{ w: 35, r: 15, done: false }, { w: 35, r: 12, done: false }], c)
+    expect(rows).toEqual([{ w: 35, r: 15, done: false }, { w: 35, r: 12, done: false }])
+    expect(restPauseBursts(c.intensifier, 12)).toBe(0)
+    expect(restPauseBursts(c.intensifier, 10)).toBe(2)
+  })
+  it('one long set whose reps reach the total is one plain set, and progression grades it as one', () => {
+    const c = cfg({ reps: 15, intensifier: { type: 'restpause', totalReps: 12, toTotal: true, restSec: 15 } })
+    const [row, more] = built(c)
+    expect(more).toBeUndefined()
+    expect(row).toMatchObject({ r: 15 })
+    expect(row.type).toBeUndefined()
+    expect(row.clusters).toBeUndefined()
+    // Done as planned, it is a clean session, not a rest-pause set that never happened.
+    const read = readSession({ id: LIFT, target: { ...c, sets: 1 }, sets: [{ ...row, done: true }] })
+    expect(read).toMatchObject({ ok: true, reps: [15] })
   })
   it('counted as reps added, as before', () => {
     const c = cfg({ intensifier: { type: 'restpause', totalReps: 15, restSec: 15, on: 'last' } })

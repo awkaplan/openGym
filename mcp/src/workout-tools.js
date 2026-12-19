@@ -9,7 +9,7 @@
    does not stamp its changes (api/sync-stamps.js), so every device drops it on its next sync and an
    older copy cannot bring it back. */
 import { z } from 'zod'
-import { isoDate, withCustomsIndexed } from './tools.js'
+import { isoDate, withCustomsIndexed, opensAtView } from './tools.js'
 import { writePlan } from './routine-tools.js'
 import { viewOf, exercisesOf, setsOf, setSchema, exerciseSchema } from './write-tools.js'
 import { updateLoggedWorkout, deleteLoggedWorkout, EDIT_LIMITS } from '../../frontend/src/lib/workout-edit.ts'
@@ -56,8 +56,8 @@ export const updateWorkoutTool = {
     'Correct a logged workout (workout_id from list_workouts or get_workout), as the app does from History: move it to another date or start time (it keeps its length), change how long it took, rename it, change or clear its note (note: ""), and restate its sets.',
     'replace_sets restates only the exercises it names, every set of each, in the same shape as log_workout (reps or seconds, weight, warmup, failure, rir or rpe, cardio minutes and speed, left and right for a per-side exercise); the others stay as they are.',
     'exercises is the whole new exercise list in order, as in log_workout: one already in the workout keeps its place in the routine and its note, a new one is added (in a routine\'s session, as the routine adds it), one left out is removed.',
-    'routine_id files it as a session of that routine after the fact (History\'s "Session of"), e.g. a workout logged without one: each exercise the routine holds takes its slot there, so the routine\'s progression reads it as its own; the sets stay as logged. "" makes it no routine\'s.',
-    'The volume, PR badges and next weights are worked out again as the app does after an edit.',
+    'routine_id files it as a session of that routine after the fact (History\'s "Session of"), e.g. a workout logged without one (list_workouts: routine_match name_only): each exercise the routine holds takes its slot there, so the routine\'s progression reads it as its own; the sets stay as logged. null or "" makes it no routine\'s. The answer, dry run included, has `routine_opens_at`: the routine\'s next session as the app will now open it (per exercise opens_at, overridden_by_policy and the reason), so you can show the next weights the link gives.',
+    'The volume, PR badges and next weights are worked out again as the app does after an edit; the planned day it ticks off and the rotation follow the link, as they are read from it.',
     'Read the workout with get_workout first, call with dry_run: true and show the user the result, and save once they agree; pass expected_revision (from the dry run) to save only if nothing changed since.',
     'Drop sets, rest-pause, cluster and distance sets are corrected in the app.',
   ].join(' '),
@@ -68,7 +68,7 @@ export const updateWorkoutTool = {
     duration_min: z.number().min(1).max(MAX_DURATION_MIN).optional().describe('How long it really took, in minutes. The start stays.'),
     name: z.string().min(1).max(EDIT_LIMITS.maxName).optional().describe('A new name for the session.'),
     note: z.string().max(EDIT_LIMITS.maxNote).optional().describe('The note on the whole session; "" clears it.'),
-    routine_id: z.string().max(120).optional().describe('The routine it was a session of (list_routines), filed under it after the fact; "" for none.'),
+    routine_id: z.string().max(120).nullable().optional().describe('The routine it was a session of (list_routines), filed under it after the fact; null or "" for none.'),
     unit: z.enum(['kg', 'lb']).optional().describe('The unit the weights are given in; defaults to the profile\'s.'),
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speeds and distances are given in; defaults to the profile\'s.'),
     replace_sets: z.array(replaceSchema).min(1).max(EDIT_LIMITS.maxExercises).optional(),
@@ -81,7 +81,9 @@ export const updateWorkoutTool = {
     // was when first read: a retry after another device changed either reads the same numbers the same way.
     let unit = null, meanings = null
     const changes = {
-      date: p.date, start: p.start, durationMin: p.duration_min, name: p.name, note: p.note, unit: p.unit, speedUnit: p.speed_unit, routineId: p.routine_id,
+      date: p.date, start: p.start, durationMin: p.duration_min, name: p.name, note: p.note, unit: p.unit, speedUnit: p.speed_unit,
+      // null unlinks, as "" does; left out, the link stays.
+      routineId: p.routine_id === null ? '' : p.routine_id,
       ...(p.exercises != null ? { exercises: exercisesOf(p.exercises) } : {}),
       ...(p.replace_sets != null ? { replaceSets: p.replace_sets.map(x => ({ exercise: x.exercise, index: x.index, note: x.note, sets: setsOf(x.sets) })) } : {}),
     }
@@ -94,9 +96,23 @@ export const updateWorkoutTool = {
         meanings = meanings || Object.fromEntries(r.resolved.map(x => [x.id, x.weightMeans || 'as']))
         return { ...r, what: `workout ${r.workout.id} changed (${r.changed.join(', ')})` }
       }),
-      view: (S, out) => ({ changed: out.changed, workout: viewOf(out.workout, S, { resolved: out.resolved, customEx: out.customEx }, p.speed_unit || speedUnitOf(S)) }),
+      view: (S, out) => ({
+        changed: out.changed,
+        workout: viewOf(out.workout, S, { resolved: out.resolved, customEx: out.customEx }, p.speed_unit || speedUnitOf(S)),
+        // Linked: what the routine's next session opens at now that it reads this workout as its own.
+        ...(out.changed.includes('routine') ? { routine_opens_at: linkedOpenings(S, out.workout) } : {}),
+      }),
     })
   },
+}
+
+// The next opening of each routine the workout is now filed under, as get_routine shows it, today.
+function linkedOpenings(S, w) {
+  const now = new Date()
+  const iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0')
+  const ids = Array.isArray(w?.routineIds) ? w.routineIds : []
+  return ids.map(id => (S.routines || []).find(r => r && r.id === id)).filter(Boolean)
+    .map(r => ({ routine_id: r.id, routine_name: r.name, opens_on: iso, exercises: opensAtView(S, r, iso) }))
 }
 
 export const WORKOUT_TOOLS = [updateWorkoutTool, deleteWorkoutTool]

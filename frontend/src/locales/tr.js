@@ -6217,4 +6217,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Tek bir rest-pause seti: başlangıçta {0} tekrar, ardından toplam {1} tekrara ulaşana kadar kısa patlamalar, her birinden önce {2} sn dinlenme.",
   "Session of": "Ait olduğu rutin",
   "Couldn’t file it under that routine.": "O rutine eklenemedi.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Rutindeki gibi",
+  "Keep the numbers set here": "Burada ayarlanan sayıları koru",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Her zaman bu ağırlık ve bu tekrarlarla ya da o gün için ayarlanan sayılarla başlar. Kural yalnızca önerir.",
 }

@@ -6124,4 +6124,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "סט רסט-פאוז אחד: {0} חזרות בהתחלה, ואז פרצים קצרים עד {1} חזרות בסך הכול, {2} שנ׳ מנוחה לפני כל אחד.",
   "Session of": "אימון של השגרה",
   "Couldn’t file it under that routine.": "לא ניתן היה לשייך אותו לשגרה הזו.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "כמו בשגרה",
+  "Keep the numbers set here": "לשמור על המספרים שנקבעו כאן",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "תמיד מתחיל במשקל הזה ובחזרות האלה, או במספרים שנקבעו לאותו יום. הכלל רק מציע.",
 }

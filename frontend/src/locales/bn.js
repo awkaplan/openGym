@@ -6296,4 +6296,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "একটি রেস্ট-পজ সেট: শুরুতে {0} রেপ, তারপর মোট {1} রেপ না হওয়া পর্যন্ত ছোট ছোট বার্স্ট, প্রতিটির আগে {2} সে. বিশ্রাম।",
   "Session of": "যে রুটিনের সেশন",
   "Couldn’t file it under that routine.": "ওই রুটিনের অধীনে রাখা যায়নি।",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "রুটিনের মতো",
+  "Keep the numbers set here": "এখানে দেওয়া সংখ্যাগুলোই রাখুন",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "সবসময় এই ওজন আর এই রেপ দিয়ে শুরু হয়, অথবা ওই দিনের জন্য সেট করা সংখ্যা দিয়ে। নিয়ম শুধু প্রস্তাব দেয়।",
 }

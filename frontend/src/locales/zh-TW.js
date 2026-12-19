@@ -6210,4 +6210,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "一組休息暫停組：先做 {0} 下，接著分為短組做到總共 {1} 下，每次短組前休息 {2} 秒。",
   "Session of": "所屬課表",
   "Couldn’t file it under that routine.": "無法歸入該課表。",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "依課表",
+  "Keep the numbers set here": "保持這裡設定的數值",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "一律以這個重量和次數開始，或以為那一天設定的數值開始。規則只提供建議。",
 }

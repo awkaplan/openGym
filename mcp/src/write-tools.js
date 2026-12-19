@@ -32,12 +32,16 @@ function routineWarning(S, w, routineId) {
   // The routines planned that day come first; a profile with no plan to read simply has none.
   let planned = []
   try { planned = effectiveRoutineIds({ ...S, week: S.week || {} }, w.d, w.d) } catch { planned = [] }
-  const matches = routineMatches(S, (w.entries || []).map(e => e.id), planned)
+  const matches = routineMatches(S, (w.entries || []).map(e => e.id), planned, w.name)
   if (!matches.length) return {}
   const [best] = matches
+  const why = [best.byName ? `is named ${best.name}` : '', best.matched ? `has ${best.matched} of the ${best.of} exercises in ${best.name}` : '', best.plannedThatDay ? `${best.name} was planned that day` : ''].filter(Boolean).join(', ')
+  const text = `No routine_id, but this session ${why}. Logged without a routine, it counts for each exercise's history but not for the routine's own progression. If it was that routine's session, relink it with update_workout routine_id ${best.routineId} (or log it with routine_id).`
   return {
-    warning: `No routine_id, but these exercises are ${best.matched} of ${best.of} in ${best.name}${best.plannedThatDay ? ', planned that day' : ''}. Logged without a routine, it counts for each exercise's history but not for the routine's own progression. If it was that routine's session, log it with routine_id ${best.routineId} (or, once logged, update_workout with routine_id).`,
-    matching_routines: matches.map(m => ({ routine_id: m.routineId, routine_name: m.name, exercises_in_common: m.matched, routine_exercises: m.of, ...(m.plannedThatDay ? { planned_that_day: true } : {}) })),
+    // `warnings` is the list form (one entry so far); `warning` the same text, as it was first sent.
+    warnings: [{ code: 'routine_id_missing', likely_routine_id: best.routineId, likely_routine_name: best.name, message: text }],
+    warning: text,
+    matching_routines: matches.map(m => ({ routine_id: m.routineId, routine_name: m.name, exercises_in_common: m.matched, routine_exercises: m.of, ...(m.byName ? { same_name: true } : {}), ...(m.plannedThatDay ? { planned_that_day: true } : {}) })),
   }
 }
 // Saves per hour, per profile (one process may serve several over HTTP). Logging a week someone
@@ -194,7 +198,7 @@ export const logWorkout = {
     'Call with dry_run: true first when you had to interpret anything, show the user the preview, and log it once they agree.',
     'Cardio is minutes per set plus speed or distance and an optional incline: "20 min treadmill walk at 3.5 mph, incline 7" is {exercise: "treadmill", sets: [{minutes: 20, speed: 3.5, incline: 7}]} with speed_unit "mph".',
     'A per-side exercise (lunge, one-arm row, side plank) takes left and right on each set: "lunges, 10 kg, 10 left and 9 right" is {weight: 10, left: {reps: 10}, right: {reps: 9}}.',
-    'routine_id (from list_routines) logs it as that routine\'s session, as if it had been started from the routine: it ticks off the planned day or the coach week\'s session, the routine\'s progression reads it as its own, and the name defaults to the routine\'s. Exercises the routine holds take their place in it; others are added beside them; ones not done are left out. Ask the user which routine when it is not clear, and dry_run first. Without routine_id, a workout whose exercises look like a routine\'s session comes back with `warning` and `matching_routines`: ask the user and pass routine_id.',
+    'routine_id (from list_routines) logs it as that routine\'s session, as if it had been started from the routine: it ticks off the planned day or the coach week\'s session, the routine\'s progression reads it as its own, and the name defaults to the routine\'s. Exercises the routine holds take their place in it; others are added beside them; ones not done are left out. Ask the user which routine when it is not clear, and dry_run first. Without routine_id, a workout whose name is a routine\'s or whose exercises look like a routine\'s session is still saved, and comes back with `warnings` (code routine_id_missing, likely_routine_id), `warning` (the same text) and `matching_routines`: ask the user, and relink it with update_workout routine_id.',
     'Calling again with the same description does not log it twice. Supersets are not supported here, except as a routine\'s own (routine_id). To correct or delete a logged workout, use update_workout or delete_workout.',
   ].join(' '),
   schema: {

@@ -6183,4 +6183,8 @@ export default {
   "One rest-pause set: {0} reps to start, then short bursts until {1} reps in all, {2}s rest before each.": "Một hiệp rest-pause: bắt đầu với {0} reps, sau đó các đợt ngắn cho đến khi đủ tổng {1} reps, nghỉ {2} giây trước mỗi đợt.",
   "Session of": "Buổi tập của lịch",
   "Couldn’t file it under that routine.": "Không thể xếp buổi tập vào lịch tập đó.",
+  // --- A day's set type, keeping a coach's numbers (DaySession.jsx, sheets.jsx) ---
+  "As in the routine": "Theo lịch tập",
+  "Keep the numbers set here": "Giữ các số đặt ở đây",
+  "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Luôn bắt đầu với mức tạ và số reps này, hoặc các số đặt riêng cho ngày đó. Quy tắc chỉ gợi ý.",
 };

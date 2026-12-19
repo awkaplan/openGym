@@ -16,7 +16,7 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
-import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseOnLast, restPauseOneSet } from './history.ts'
+import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseOnLast, restPauseOneSet, restPauseBursts } from './history.ts'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
@@ -392,7 +392,9 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // Rest-pause (#1252) is one work row however many sets the plan names: its activation set
   // and its bursts. It used to be held to `sets` rows of `reps` and could never be done, so a
   // planned rest-pause never moved. The row is done when it is ticked at the reps it asks for.
-  if (mode === 'reps' && entry && entry.target && restPauseOneSet(target.intensifier)) {
+  // Counted to a total its own reps already reach, the set has no bursts and is graded as a plain one.
+  if (mode === 'reps' && entry && entry.target && restPauseOneSet(target.intensifier)
+    && restPauseBursts(target.intensifier, Math.max(1, Math.round(target.reps!) || 1)) > 0) {
     // `reps` is the activation set as done (what the bursts leave over), so a policy that climbs
     // reps climbs that one, not the total; an older row without one is its bursts alone.
     const rows = logged.filter(isRestPauseSet).slice(0, 1)
