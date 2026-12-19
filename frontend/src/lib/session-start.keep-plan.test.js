@@ -67,6 +67,27 @@ describe('incrementInfo', () => {
     expect(incrementInfo(st, cfg({ inc: 5 }))).toEqual({ inc: 5, unit: 'lb', source: 'exercise' })
   })
 
+  it('a step for the kind of equipment wins over the one for every lift, and names the kind', () => {
+    const st = state(routine(), { wstep: { lb: 2.5 }, wstepEq: { lb: { barbell: 5, dumbbell: 0 }, kg: { barbell: 1 } } })
+    applyProfileSteps(st)
+    expect(incrementInfo(st, cfg())).toEqual({ inc: 5, unit: 'lb', source: 'profile_default', equipment: 'barbell' })
+    // Dumbbells cleared (0): the step for every lift, with no kind named.
+    expect(incrementInfo(st, cfg({ id: '0289' }))).toEqual({ inc: 2.5, unit: 'lb', source: 'profile_default' })
+    expect(incrementInfo(st, cfg({ inc: 10 }))).toEqual({ inc: 10, unit: 'lb', source: 'exercise' })
+    // Without a step for every lift, a kind with none keeps the app's default.
+    const only = state(routine(), { wstepEq: { lb: { cable: 2.5 } } })
+    applyProfileSteps(only)
+    expect(incrementInfo(only, cfg())).toEqual({ inc: 10, unit: 'lb', source: 'equipment_default' })
+    expect(incrementInfo(only, cfg({ id: '0861' }))).toEqual({ inc: 2.5, unit: 'lb', source: 'profile_default', equipment: 'cable' })
+  })
+
+  it('the rule moves a load by its kind\'s step: 183 → 188 on the row with barbells at 5 lb', () => {
+    const r = routine()
+    const st = state(r, { wstepEq: { lb: { barbell: 5 } } })
+    applyProfileSteps(st)
+    expect(work(buildSessionEntries(st, r)[0]).map(s => [s.w, s.r])).toEqual([[188, 10], [188, 10], [188, 10]])
+  })
+
   it('a stack the gym lists steps to its next plate', () => {
     const PULLDOWN = '0150'
     const st = state(routine(), { stackWeights: { [PULLDOWN]: { unit: 'lb', weights: [100, 110, 115, 130] } } })

@@ -80,7 +80,7 @@ export const READ_BACK = new Set([
   'id', 'name', 'position', 'mode', 'summary', 'label', 'body_part', 'emoji', 'routine_emoji', 'revision',
   'opens_at', 'opens_on', 'opens_changed', 'opens_reason', 'overridden_by_policy', 'overridden_by_policy_count',
   'set_for_this_day', 'set_for_this_day_count', 'policy_name', 'policy_override', 'superset_group', 'reps_per_side',
-  'increment_effective', 'increment_unit', 'increment_source', 'deload_factor',
+  'increment_effective', 'increment_unit', 'increment_source', 'increment_equipment', 'deload_factor',
   'prescription', 'prescription_applied', 'planned', 'changed', 'differs_from_plan', 'reason', 'why',
   'weight_source', 'weight_source_text', 'reps_source', 'reps_source_text', 'opening_sets', 'burst_reps', 'row_reps',
   'routine_name', 'routine_names', 'routine_match', 'likely_routine_id', 'planned_by', 'set_by',

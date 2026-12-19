@@ -2472,7 +2472,7 @@ export const equipmentProfileSheet = profile => ui().openSheet(close => <Equipme
 // "how does this lift go up" belongs next to sets and reps, not in a separate screen. Left
 // on "follow the routine" it inherits, so most people never touch it.
 const progressionStepOf = (c, mode, ex, unit) =>
-  c.inc >= 0 ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit))
+  c.inc >= 0 ? c.inc : (mode === 'time' ? 5 : defaultIncrement(ex.id, unit, c))
 // Back-off sets step down by the same Step, so a plan using them needs one even with no rule.
 // Bodyweight reps with nothing added (#583) have no load to step: they climb in reps, then sets
 // (lib/progression.js climbsReps), so no step is asked for there.

@@ -216,6 +216,25 @@ describe('4. the progression step, in view', () => {
     _seedStateForTests(profile())
     expect(byId(tool('get_routine').handler({ routine_id: 'fb' }).exercises, ROW).increment_effective).toBe(10)
   })
+
+  test('item 8: a step per kind of equipment wins over the one for every lift and says which kind', () => {
+    // Barbells by 5 lb (the row's default is 10), every other lift by 2.5.
+    _seedStateForTests(profile({ wstep: { lb: 2.5 }, wstepEq: { lb: { barbell: 5 } }, routines: [routineB({ [TRI]: { inc: 1 } })] }))
+    const ex = tool('get_routine').handler({ routine_id: 'fb' }).exercises
+    const row = byId(ex, ROW)
+    expect(row).toMatchObject({ increment_effective: 5, increment_unit: 'lb', increment_source: 'profile_default', increment_equipment: 'barbell' })
+    expect(row.opens_at).toMatchObject({ weight: 188, reps: 10 })
+    // The cable lat raise has no kind step: the step for every lift, no kind named.
+    const lat = byId(ex, CABLE_LAT)
+    expect(lat).toMatchObject({ increment_effective: 2.5, increment_source: 'profile_default' })
+    expect(lat.increment_equipment).toBeUndefined()
+    // The triceps' own step still wins.
+    expect(byId(ex, TRI)).toMatchObject({ increment_effective: 1, increment_source: 'exercise' })
+    const prev = byId(tool('preview_session').handler({ routine_id: 'fb' }).exercises, ROW)
+    expect(prev).toMatchObject({ increment_effective: 5, increment_source: 'profile_default', increment_equipment: 'barbell' })
+    _seedStateForTests(profile())
+    expect(byId(tool('get_routine').handler({ routine_id: 'fb' }).exercises, ROW).increment_equipment).toBeUndefined()
+  })
 })
 
 describe('5. loads the coach keeps (managed_by external)', () => {

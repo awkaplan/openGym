@@ -47,7 +47,7 @@ export function backoffAt(top, k, step) {
  *  assistance machine is left out: less load is harder there, so "lighter" is the wrong way. */
 export function backoffStepOf(cfg, unit) {
   if (!isBackoff(cfg) || isAssisted(cfg)) return 0
-  return cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit)
+  return cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit, cfg)
 }
 
 // Top set, then % back-off (giulioleuci's engine v2, #823 to #825): every back-off set at

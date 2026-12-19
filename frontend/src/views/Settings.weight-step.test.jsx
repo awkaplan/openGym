@@ -73,8 +73,8 @@ afterEach(() => {
 
 const mount = () => act(() => root.render(<Settings page="units" />))
 const rowOf = text => [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes(text))
-const choose = label => {
-  act(() => { rowOf('Weight step').click() })
+const choose = (label, row = 'Weight step') => {
+  act(() => { rowOf(row).click() })
   const box = document.createElement('div')
   document.body.appendChild(box)
   const sheetRoot = createRoot(box)
@@ -115,5 +115,35 @@ describe('Settings: one weight step for every exercise', () => {
     mount()
     choose('0.1 lb')
     expect(mocks.S.wstep).toEqual({ lb: 0.1 })
+  })
+})
+
+describe('Settings: a weight step per kind of equipment', () => {
+  const mountSteps = () => act(() => root.render(<Settings page="steps" />))
+
+  it('lists the five kinds, each on the step for every lift until one is picked', () => {
+    mocks.S.unit = 'lb'
+    mountSteps()
+    for (const title of ['Barbells', 'Dumbbells and kettlebells', 'Cables', 'Machines', 'Added load on bodyweight lifts']) {
+      expect(rowOf(title).textContent).toContain('Same as every lift')
+    }
+  })
+
+  it('picks 10 lb for barbells and 5 for dumbbells in this unit only, and 0 clears one again', () => {
+    mocks.S.unit = 'lb'
+    mocks.S.wstepEq = { kg: { barbell: 2.5 } }
+    mountSteps()
+    choose('10 lb', 'Barbells')
+    choose('5 lb', 'Dumbbells and kettlebells')
+    expect(mocks.S.wstepEq).toEqual({ kg: { barbell: 2.5 }, lb: { barbell: 10, dumbbell: 5 } })
+    mountSteps()
+    expect(rowOf('Barbells').textContent).toContain('10 lb')
+    choose('Same as every lift', 'Barbells')
+    expect(mocks.S.wstepEq.lb).toEqual({ barbell: 0, dumbbell: 5 })
+  })
+
+  it('is reached from Units & language', () => {
+    mount()
+    expect(rowOf('Weight step by equipment')).toBeTruthy()
   })
 })

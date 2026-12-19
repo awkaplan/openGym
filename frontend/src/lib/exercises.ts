@@ -358,17 +358,71 @@ const BELL_EQ_ID: (string | undefined)[] = ['dumbbell', 'kettlebell']
 // (progression.js re-exports this; it lives here so history.js can reach it without a cycle.)
 // The profile's own default step (Settings → Weight step, lib/weight-step.js), one per unit, read
 // here rather than passed through every caller, the way format.js reads the weight decimals;
-// App.jsx pushes it whenever `S.wstep` changes. Nothing set keeps the per-lift default below.
+// App.jsx pushes it whenever `S.wstep` or `S.wstepEq` changes. Nothing set keeps the per-lift
+// default below. `S.wstepEq` narrows it to a kind of equipment (Settings → Weight step → By
+// equipment): a barbell that moves by 10 lb while the dumbbells move by 5. A kind's own step wins
+// over the one for every lift.
 let profileSteps: Partial<Record<WeightUnit, number>> = {}
-export const setProfileSteps = (map: Partial<Record<string, unknown>> | null | undefined): void => {
-  const out: Partial<Record<WeightUnit, number>> = {}
-  for (const u of ['kg', 'lb'] as const) { const v = Number(map?.[u]); if (v > 0 && v <= 50) out[u] = v }
-  profileSteps = out
+let profileEqSteps: Partial<Record<WeightUnit, Partial<Record<StepKind, number>>>> = {}
+
+/** The kinds of equipment a profile can give a step of its own (Settings → Weight step). */
+export const STEP_KINDS = ['barbell', 'dumbbell', 'cable', 'machine', 'bodyweight'] as const
+export type StepKind = typeof STEP_KINDS[number]
+const STEP_KIND_EQ: Record<string, StepKind> = {
+  'barbell': 'barbell', 'ez barbell': 'barbell', 'olympic barbell': 'barbell', 'trap bar': 'barbell',
+  'smith machine': 'barbell', 'landmine': 'barbell',
+  'dumbbell': 'dumbbell', 'kettlebell': 'dumbbell', 'clubbell': 'dumbbell', 'macebell': 'dumbbell',
+  'cable': 'cable',
+  'leverage machine': 'machine', 'sled machine': 'machine',
+  // The body is the load and a belt, vest or plate adds to it.
+  'body weight': 'bodyweight', 'weighted': 'bodyweight',
 }
-/** The profile's own step for `unit` (Settings → Weight step), or null for each lift's default. */
-export const profileStepFor = (unit?: string): number | null => profileSteps[unit === 'lb' ? 'lb' : 'kg'] || null
-export function defaultIncrement(exId: string | undefined, unit?: string): number {
-  const own = profileSteps[unit === 'lb' ? 'lb' : 'kg']
+const validStep = (v: unknown): number | null => { const n = Number(v); return n > 0 && n <= 50 ? n : null }
+const unitKey = (unit?: string): WeightUnit => (unit === 'lb' ? 'lb' : 'kg')
+
+/**
+ * Which of the profile's equipment steps an exercise follows, or null when none fits (a band, a
+ * medicine ball). A slot marked bodyweight is one whatever its equipment, the way the app treats
+ * it (history/modes.ts isBw); `cfg` is optional, the catalogue's equipment decides without it.
+ */
+export function stepKindOf(exId: string | undefined, cfg?: { bodyweight?: unknown } | null): StepKind | null {
+  if (cfg?.bodyweight === true) return 'bodyweight'
+  return STEP_KIND_EQ[EXIDX[exId!]?.eq as string] || null
+}
+
+export const setProfileSteps = (map: Partial<Record<string, unknown>> | null | undefined, byEq?: unknown): void => {
+  const out: Partial<Record<WeightUnit, number>> = {}
+  const eqOut: Partial<Record<WeightUnit, Partial<Record<StepKind, number>>>> = {}
+  for (const u of ['kg', 'lb'] as const) {
+    const v = validStep(map?.[u]); if (v) out[u] = v
+    const kinds = (byEq && typeof byEq === 'object' ? (byEq as Record<string, unknown>)[u] : null) as Record<string, unknown> | null
+    for (const k of STEP_KINDS) {
+      const s = validStep(kinds?.[k])
+      if (s) (eqOut[u] ||= {})[k] = s
+    }
+  }
+  profileSteps = out
+  profileEqSteps = eqOut
+}
+
+/**
+ * The profile's own step for `unit` (Settings → Weight step), or null for each lift's default.
+ * With an exercise, the step its kind of equipment has first, then the one for every lift.
+ */
+export const profileStepFor = (unit?: string, exId?: string, cfg?: { bodyweight?: unknown } | null): number | null => {
+  const u = unitKey(unit)
+  const kind = exId ? stepKindOf(exId, cfg) : null
+  return (kind && profileEqSteps[u]?.[kind]) || profileSteps[u] || null
+}
+
+/** The equipment step `profileStepFor` used for this exercise, or null when it used another. */
+export const profileStepKind = (unit?: string, exId?: string, cfg?: { bodyweight?: unknown } | null): StepKind | null => {
+  const kind = exId ? stepKindOf(exId, cfg) : null
+  return kind && profileEqSteps[unitKey(unit)]?.[kind] ? kind : null
+}
+
+export function defaultIncrement(exId: string | undefined, unit?: string, cfg?: { bodyweight?: unknown } | null): number {
+  const own = profileStepFor(unit, exId, cfg)
   if (own) return own
   const ex = EXIDX[exId!]
   // Dumbbells and kettlebells take the small step on any body part (#1659): 5 kg on a lunge is

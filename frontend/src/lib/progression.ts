@@ -107,7 +107,7 @@ export { defaultIncrement }
 // Resolve the load step for reps-mode weight controls and progression. Timed exercises use
 // `inc` for seconds, so their optional weight column must not call this helper.
 export function weightIncrement(cfg: ExerciseCfg | null | undefined, unit?: string): number {
-  return cfg && cfg.inc! > 0 ? cfg.inc! : defaultIncrement(cfg?.id, unit)
+  return cfg && cfg.inc! > 0 ? cfg.inc! : defaultIncrement(cfg?.id, unit, cfg)
 }
 export const DEFAULT_SEC_INCREMENT = 5
 // Where adding another set of push-ups stops being progress and starts being a way to spend

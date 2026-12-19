@@ -340,12 +340,15 @@ export const getRoutine = {
           // 'external': the app opens it at the numbers set here or for the day, never the rule's.
           managed_by: open.managed_by,
           // The step progression moves the load by (in increment_unit) and where it comes from:
-          // exercise (its own increment), profile_default (Settings → Weight step),
+          // exercise (its own increment), profile_default (Settings → Weight step, for every
+          // lift or by equipment: increment_equipment names the kind),
           // equipment_default (the app's default for the lift) or gym_weights (the next dumbbell
           // or stack plate the gym lists).
           increment_effective: open.increment_effective,
           increment_unit: open.increment_unit,
           increment_source: open.increment_source,
+          // profile_default from a step the profile gives this kind of equipment: which kind.
+          increment_equipment: open.increment_equipment,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
           summary: exLine(cfg, S.unit || 'kg'),
@@ -1053,6 +1056,7 @@ export function sessionOpening(S, r, iso) {
         increment_effective: incr ? incr.inc : undefined,
         increment_unit: incr ? incr.unit : undefined,
         increment_source: incr ? incr.source : undefined,
+        increment_equipment: incr && incr.equipment ? incr.equipment : undefined,
         opening_sets: rows.map(s => ({
           phase: isWarmupRow(s) ? 'warmup' : 'work',
           type: s.type || 'straight',

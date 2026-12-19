@@ -23,7 +23,7 @@ import { openForgottenPrompt } from './components/ForgottenPrompt.jsx'
 import { autoGymHere } from './lib/gym-auto.js'
 import { workoutVolume, pickedExerciseConfig } from './lib/history.ts'
 import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.js'
-import { applyProfileSteps, profileStep } from './lib/weight-step.js'
+import { applyProfileSteps, profileStepValues } from './lib/weight-step.js'
 import { stepPlaces } from './lib/progression.ts'
 import { applyOrientation } from './lib/orientation.js'
 import { initBackButton } from './lib/back.js'
@@ -249,13 +249,13 @@ function Shell() {
   const lang = effectiveLang(S, config)
   useEffect(() => { setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true) }, [lang, S.enParens, S.enOnly])
   // Same shape as the language: a module-level display setting, pushed when it changes (#139).
-  // The profile's weight step (Settings → Weight step, lib/weight-step.js) stands in for each lift's
-  // default step. Set while the shell renders, before the screens under it work out a step, and
+  // The profile's weight steps (Settings → Weight step, for every lift and by equipment,
+  // lib/weight-step.js) stand in for each lift's default step. Set while the shell renders, before the screens under it work out a step, and
   // cheap enough to repeat. A step that needs two places (0.25) shows weights with two as well, or
   // 52.25 would read 52.3.
   applyProfileSteps(S)
-  const ownStep = profileStep(S)
-  useEffect(() => { setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec) }, [S.wdec, ownStep])
+  const twoPlaces = profileStepValues(S).some(v => stepPlaces(v) >= 2)
+  useEffect(() => { setWeightDecimals(twoPlaces ? 2 : S.wdec) }, [S.wdec, twoPlaces])
   useEffect(() => { document.documentElement.lang = lang }, [langV, lang])
   // Forward navigation starts at the top; going back lands where you left off.
   // The position is recorded from scroll events rather than read at route

@@ -9,7 +9,7 @@ import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement,
 import { dropGrid } from './plates.ts'
 import { backoffStepOf, applyBackoff, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
 import { dbLoadFor, dbLoadOf, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
-import { isAssisted, profileStepFor } from './exercises.ts'
+import { isAssisted, profileStepFor, profileStepKind } from './exercises.ts'
 import { sessionHistory } from './backfill.js'
 import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
@@ -95,7 +95,9 @@ function carriedWarmups(st, cfg, routine, noProg) {
  * read (the MCP's get_routine and preview_session): `inc` in `unit` (the exercise's own unit when
  * it has one, 's' for a hold's seconds) and `source`:
  *   'exercise'           its own Step (cfg.inc)
- *   'profile_default'    Settings → Weight step, one step for every lift
+ *   'profile_default'    Settings → Weight step: the step the profile gives this kind of
+ *                        equipment (`equipment`: barbell, dumbbell, cable, machine or
+ *                        bodyweight), else the one it gives every lift
  *   'equipment_default'  the app's default for the lift: in lb 10 for the legs and back on a bar
  *                        or machine, 5 otherwise (dumbbells and kettlebells always 5); in kg 5 / 2.5;
  *                        a hold's 5 s
@@ -114,9 +116,12 @@ export function incrementInfo(stored, cfg) {
   const up = owned ? owned.filter(x => x > w + 1e-9).sort((a, b) => a - b)[0] : undefined
   if (owned && up != null) return { inc: Math.round((up - w) * 1000) / 1000, unit, source: 'gym_weights' }
   if (Number(c.inc) > 0) return { inc: Number(c.inc), unit, source: 'exercise' }
-  const profile = profileStepFor(unit)
-  if (profile) return { inc: profile, unit, source: 'profile_default' }
-  return { inc: defaultIncrement(id, unit), unit, source: 'equipment_default' }
+  const profile = profileStepFor(unit, id, c)
+  if (profile) {
+    const kind = profileStepKind(unit, id, c)
+    return { inc: profile, unit, source: 'profile_default', ...(kind ? { equipment: kind } : {}) }
+  }
+  return { inc: defaultIncrement(id, unit, c), unit, source: 'equipment_default' }
 }
 
 /**

@@ -1,7 +1,8 @@
 // One weight step for every exercise (Settings → Weight step): "do I have to change the step to
 // 0.25 for every exercise in my routines or can I apply it to every exercise at once?"
 import { afterEach, describe, expect, it } from 'vitest'
-import { STEPS, profileStep, nextStep, applyProfileSteps, stepOverrides, applyStepToAll, fmtStepLabel } from './weight-step.js'
+import { STEPS, profileStep, nextStep, applyProfileSteps, stepOverrides, applyStepToAll, fmtStepLabel, EQ_STEP_ROWS, eqStep, withEqStep, profileStepValues } from './weight-step.js'
+import { STEP_KINDS, stepKindOf, profileStepFor, profileStepKind } from './exercises.ts'
 import { defaultIncrement, weightIncrement, addStep, snapWeight, stepWeight, roundToStep, stepPlaces, deloadTo } from './progression.ts'
 import { rerampWarmups } from './history.ts'
 import { convertStateUnit, convertStep } from './units.js'
@@ -110,5 +111,69 @@ describe('fine steps do not leave float dust', () => {
     expect(convertStep(0.25, 'lb', 'kg', 2)).toBe(0.1)
     const out = convertStateUnit({ unit: 'kg', routines: [{ id: 'r', ex: [{ id: '0025', sets: 3, reps: 5, weight: 50, inc: 0.1 }] }] }, 'lb')
     expect(out.routines[0].ex[0].inc).toBe(0.25)
+  })
+})
+
+// Settings → Weight step by equipment: "barbell row and RDL go by 10 lb, but the bench by 5. Let the
+// profile set a step per kind of equipment."
+describe('the step per kind of equipment', () => {
+  const SQUAT = '0043', DB_BENCH = '0289', CABLE_ROW = '0861', LEG_EXT = '0585', PULL_UP = '0652', BAND_CURL = '0005', OTIS = '0641'
+
+  it('sorts each lift into a kind, and a bodyweight slot is one whatever its equipment', () => {
+    expect([SQUAT, DB_BENCH, CABLE_ROW, LEG_EXT, PULL_UP, OTIS].map(id => stepKindOf(id))).toEqual(['barbell', 'dumbbell', 'cable', 'machine', 'bodyweight', 'bodyweight'])
+    expect(stepKindOf(BAND_CURL)).toBe(null)
+    expect(stepKindOf('nope')).toBe(null)
+    expect(stepKindOf(SQUAT, { bodyweight: true })).toBe('bodyweight')
+    expect(EQ_STEP_ROWS.map(r => r.kind)).toEqual([...STEP_KINDS])
+  })
+
+  it('wins over the step for every lift, which still covers the kinds without one', () => {
+    applyProfileSteps({ wstep: { lb: 2.5 }, wstepEq: { lb: { barbell: 10, dumbbell: 5 } } })
+    expect(defaultIncrement(SQUAT, 'lb')).toBe(10)
+    expect(defaultIncrement(DB_BENCH, 'lb')).toBe(5)
+    expect(defaultIncrement(CABLE_ROW, 'lb')).toBe(2.5)
+    expect(defaultIncrement(BAND_CURL, 'lb')).toBe(2.5)
+    expect(profileStepFor('lb', SQUAT)).toBe(10)
+    expect(profileStepKind('lb', SQUAT)).toBe('barbell')
+    expect(profileStepKind('lb', CABLE_ROW)).toBe(null)
+    expect(profileStepFor('lb')).toBe(2.5)
+    // Kept per unit: the kg side has nothing set, so each lift's own default.
+    expect(defaultIncrement(SQUAT, 'kg')).toBe(5)
+    expect(defaultIncrement(DB_BENCH, 'kg')).toBe(2.5)
+  })
+
+  it('an exercise\'s own step still wins, and a bodyweight slot takes the added-load step', () => {
+    applyProfileSteps({ wstepEq: { kg: { barbell: 1, bodyweight: 1.25 } } })
+    expect(weightIncrement({ id: SQUAT }, 'kg')).toBe(1)
+    expect(weightIncrement({ id: SQUAT, inc: 2.5 }, 'kg')).toBe(2.5)
+    expect(weightIncrement({ id: PULL_UP, bodyweight: true, weight: 10 }, 'kg')).toBe(1.25)
+    expect(weightIncrement({ id: SQUAT, bodyweight: true }, 'kg')).toBe(1.25)
+  })
+
+  it('reads only sane numbers, and 0 or nothing leaves the kind to the step for every lift', () => {
+    applyProfileSteps({ wstepEq: { kg: { barbell: 0, cable: -1, machine: 'x', dumbbell: 99, bodyweight: 2 } } })
+    expect(defaultIncrement(SQUAT, 'kg')).toBe(5)
+    expect(defaultIncrement(CABLE_ROW, 'kg')).toBe(5)
+    expect(defaultIncrement(DB_BENCH, 'kg')).toBe(2.5)
+    expect(defaultIncrement(PULL_UP, 'kg')).toBe(2)
+    applyProfileSteps({ wstepEq: 'junk' })
+    expect(defaultIncrement(SQUAT, 'kg')).toBe(5)
+  })
+
+  it('is read and written per unit, cleared as 0, without touching the other unit', () => {
+    const S = { unit: 'lb', wstepEq: { kg: { barbell: 1 }, lb: { barbell: 10 } } }
+    expect(eqStep(S, 'barbell')).toBe(10)
+    expect(eqStep(S, 'barbell', 'kg')).toBe(1)
+    expect(eqStep(S, 'cable')).toBe(null)
+    const next = withEqStep(S, 'cable', 2.5)
+    expect(next).toEqual({ kg: { barbell: 1 }, lb: { barbell: 10, cable: 2.5 } })
+    expect(S.wstepEq.lb).toEqual({ barbell: 10 })   // a new object, the old one untouched
+    expect(withEqStep({ unit: 'lb', wstepEq: next }, 'barbell', 0).lb).toEqual({ barbell: 0, cable: 2.5 })
+    expect(withEqStep({}, 'machine', 5, 'kg')).toEqual({ kg: { machine: 5 } })
+  })
+
+  it('lists every step set in the unit, for the weight decimals', () => {
+    expect(profileStepValues({ unit: 'kg', wstep: { kg: 2.5 }, wstepEq: { kg: { dumbbell: 0.25 }, lb: { cable: 0.1 } } })).toEqual([2.5, 0.25])
+    expect(profileStepValues({ unit: 'kg' })).toEqual([])
   })
 })

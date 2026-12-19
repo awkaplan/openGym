@@ -95,7 +95,7 @@ import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidge
 import { liveOff } from '../lib/live-activity.js'
 import ForgottenRows from '../components/ForgottenRows.jsx'
 import { ROUTINE_POLICIES, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
-import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.js'
+import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel, EQ_STEP_ROWS, eqStep, withEqStep } from '../lib/weight-step.js'
 import { PAGES, ROOT_GROUPS, WATCH_PAGES, pageVisible, onRoot, searchSettings, pageTrail } from './settings-pages.js'
 import { platformNow } from '../lib/platform-now.js'
 import { pathBefore } from '../lib/nav.js'
@@ -611,6 +611,19 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     voice: () => <VoiceSettings />,
     live: () => <LiveWidgetSettings />,
     'live-custom': () => <LiveWidgetCustomise />,
+    // Settings → Units & language → Weight step by equipment: one picker per kind, kept per unit
+    // like the step for every lift. "Same as every lift" (0) leaves the kind to that step.
+    steps: () => {
+      const unit = S.unit === 'lb' ? 'lb' : 'kg'
+      const every = profileStep(S)
+      return <Section footer={t('A step set here wins over the weight step for every lift. An exercise’s own step still wins over both.')}>
+        {EQ_STEP_ROWS.map(r => <SelectRow key={r.kind} icon="steps" iconTint="var(--teal)" title={t(r.title)} sheetTitle={t(r.title)}
+          value={eqStep(S, r.kind) ?? 0}
+          onChange={v => update(s => { s.wstepEq = withEqStep(s, r.kind, v, unit) })}
+          options={[{ value: 0, label: t('Same as every lift'), subtitle: every ? fmtStepLabel(every, unit) : t('Each lift steps by its usual amount, a bigger one for legs.') },
+            ...STEPS[unit].map(v => ({ value: v, label: fmtStepLabel(v, unit) }))]} />)}
+      </Section>
+    },
     'gym-find': () => <GymFindPage />,
     'gym-edit': () => <GymEditPage />,
     workout: () => <>
@@ -1042,6 +1055,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
               },
             })} />
         })()}
+        {/* A step per kind of equipment (lib/weight-step.js EQ_STEP_ROWS), on a page of its own:
+            barbells by 10 lb while the dumbbells go by 5. It wins over the step above. */}
+        <Row icon="steps" iconTint="var(--teal)" title={t('Weight step by equipment')}
+          subtitle={t('A step of its own for barbells, dumbbells, cables, machines or bodyweight lifts.')}
+          accessory="chevron" onClick={() => open('steps')} />
         {/* Cardio speed (Discord "miles per hour"). Unlike the weight unit this converts nothing:
             speeds stay stored in km/h and only what is shown and typed follows it (lib/speed.js).
             Until chosen it follows the weight unit, so a profile in pounds already reads mph. */}

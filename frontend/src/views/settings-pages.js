@@ -39,6 +39,8 @@ export const PAGES = {
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
   // The phone app's own list of what it sent where this session (lib/net-log.js, views/NetworkLog.jsx).
+  // The weight step per kind of equipment (lib/weight-step.js EQ_STEP_ROWS), under Weight step.
+  steps: { title: 'Weight step by equipment', icon: 'steps', tint: 'var(--teal)', parent: 'units', kw: 'step increment equipment barbell dumbbell kettlebell cable machine bodyweight belt vest added load 2.5 5 10' },
   network: { title: 'Network log', icon: 'shield', tint: 'var(--green)', parent: 'about', kw: 'network log requests privacy internet offline connections traffic tracking telemetry data sent who what' },
   account: { title: 'Account', icon: 'personCircle', tint: 'var(--grey)' },
   advanced: { title: 'Fine-tuning', icon: 'wrench', tint: 'var(--grey)', parent: 'workout' },
@@ -253,6 +255,12 @@ export const SEARCH = [
   { page: 'units', title: 'Weight unit', icon: 'scale', tint: 'var(--teal)', kw: 'kg lb lbs pounds kilos kilograms unit' },
   { page: 'units', title: 'Weight decimals', icon: 'ruler', tint: 'var(--teal)', kw: 'decimals precision microplates rounding' },
   { page: 'units', title: 'Weight step', icon: 'steps', tint: 'var(--teal)', kw: 'step increment microplates 0.1 0.25 every exercise all exercises at once' },
+  { page: 'units', title: 'Weight step by equipment', icon: 'steps', tint: 'var(--teal)', kw: 'step increment equipment barbell dumbbell kettlebell cable machine bodyweight belt vest added load' },
+  { page: 'steps', title: 'Barbells', icon: 'steps', tint: 'var(--teal)', kw: 'barbell bar ez trap bar smith landmine step increment' },
+  { page: 'steps', title: 'Dumbbells and kettlebells', icon: 'steps', tint: 'var(--teal)', kw: 'dumbbell dumbbells kettlebell bells step increment' },
+  { page: 'steps', title: 'Cables', icon: 'steps', tint: 'var(--teal)', kw: 'cable pulley stack step increment' },
+  { page: 'steps', title: 'Machines', icon: 'steps', tint: 'var(--teal)', kw: 'machine leverage sled stack step increment' },
+  { page: 'steps', title: 'Added load on bodyweight lifts', icon: 'steps', tint: 'var(--teal)', kw: 'bodyweight belt vest weighted pull-up dip added load step increment' },
   { page: 'units', title: 'Speed unit', icon: 'figureRun', tint: 'var(--teal)', kw: 'speed mph kmh km/h miles cardio' },
   { page: 'units', title: '1RM formula', icon: 'chart', tint: 'var(--teal)', kw: '1rm one rep max epley brzycki lombardi formula estimate' },
   { page: 'units', title: 'Daily weigh-in value', icon: 'scale', tint: 'var(--teal)', mod: 'body', kw: 'weigh-in body weight morning first average last several day trend chart', opts: ['Morning (first)', 'Average', 'Last'] },
