@@ -23,6 +23,7 @@ import { isTmPolicy, tmParams, tmIn } from '../../frontend/src/lib/training-max.
 import { isBackoff, backoffPctOf, backoffRepsOf } from '../../frontend/src/lib/backoff.js'
 import { failureSetsOf } from '../../frontend/src/lib/failure-selection.ts'
 import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
+import { shownWeight } from '../../frontend/src/lib/ex-unit.js'
 import { convertStep } from '../../frontend/src/lib/units.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
@@ -43,6 +44,8 @@ import { effortTargetOf } from '../../frontend/src/lib/effort-target.ts'
 import { targetFor, targetFits, groupRows } from '../../frontend/src/lib/day-session.ts'
 import { favIds } from '../../frontend/src/lib/favourites.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
+import { loadingOf } from '../../frontend/src/lib/loading-write.ts'
+import { isOn } from '../../frontend/src/lib/modules.js'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -961,11 +964,12 @@ function plannedRows(cfg, mode, n) {
 
 // One opening row in the words the write tools take: weight, reps or seconds, each side's reps,
 // a warm-up, the set type, a burst count.
-function openRow(s) {
+function openRow(s, loading) {
   const side = s.sides?.L && s.sides?.R
   return {
     ...(isWarmupRow(s) ? { warmup: true } : {}),
     weight: Number(s.w) || 0,
+    ...(loading ? { loading_text: loading } : {}),
     ...(Number(s.sec) > 0 ? { seconds: Number(s.sec) } : Number(s.min) > 0 ? { minutes: Number(s.min) } : { reps: ownReps(s) }),
     ...(side ? { left_reps: ownReps(s.sides.L), right_reps: ownReps(s.sides.R) } : {}),
     ...(s.type && s.type !== 'straight' ? { type: s.type } : {}),
@@ -1020,6 +1024,9 @@ export function sessionOpening(S, r, iso) {
       const label = s => setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }, speedUnit)
       const line = list => groupRows(list, label).map(g => (g.count > 1 ? g.count + ' × ' + g.label : g.label)).join(', ')
       const warm = rows.filter(isWarmupRow)
+      // The plate line the app shows under the set, always one side ("45 + 10 per side on a 45 lb bar"),
+      // from the user's own setup when the exercise has one for that weight (set_loading).
+      const loadLine = s => (mode === 'reps' && isOn(S, 'plates') ? loadingOf(S, { ...cfg, id: cfg.id }, shownWeight(S, cfg.id, Number(s.w) || 0))?.text : undefined)
       return {
         position: i + 1,
         id: cfg.id,
@@ -1062,6 +1069,7 @@ export function sessionOpening(S, r, iso) {
           type: s.type || 'straight',
           ...(isFailureSet(s) ? { failure: true } : {}),
           label: label(s),
+          loading_text: loadLine(s),
           w: Number(s.w) || 0,
           r: Number(s.r) || 0,
           sec: Number(s.sec) || 0,
@@ -1073,7 +1081,7 @@ export function sessionOpening(S, r, iso) {
         opens_at: {
           summary: [warm.length ? 'warm-up ' + line(warm) : '', line(work)].filter(Boolean).join(' · '),
           ...(mode === 'time' ? { seconds: openSec } : mode === 'cardio' ? { minutes: openMin } : { weight: openW, reps: openR }),
-          sets: rows.map(openRow),
+          sets: rows.map(s => openRow(s, loadLine(s))),
         },
         // The date sets this exercise's sets itself (plan_day targets): the opening sets are those.
         ...(day ? { set_for_this_day: true, ...(built[i].sessionTarget.exNote ? { day_note: built[i].sessionTarget.exNote } : {}) } : {}),

@@ -427,6 +427,8 @@ final class WorkoutCard {
             JSONObject tv = c.optJSONObject("tv");
             if (tv == null) { tv = new JSONObject(); c.put("tv", tv); }
             tv.put(tileKey(field), t.optString(j, ""));
+            // The plates were for the weight before: gone until the page sends the new ones.
+            if ("w".equals(field)) tv.remove("plates");
             return new Move(next, ev, 0);
         } catch (JSONException e) {
             return null;

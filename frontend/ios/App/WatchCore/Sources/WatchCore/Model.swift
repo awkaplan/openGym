@@ -120,6 +120,14 @@ struct Entry: Codable, Equatable {
     var unit: String?
     /// What it trains, with the phone's weights (1 for a main muscle, less for a helper). Older phones never send it.
     var muscles: [String: Double]? = nil
+    /// How to load each weight of its sets, one side at a time, in the phone's words. Older phones never send it.
+    var loads: [LoadLine]? = nil
+
+    /// How to load `weight` ("2 × 45 + 10 per side"); nil for one the phone has not worked out.
+    func load(for weight: Double?) -> String? {
+        guard let weight = weight, weight > 0 else { return nil }
+        return loads?.first { abs($0.w - weight) < 0.005 }?.t
+    }
 
     var isTimed: Bool { mode == "time" }
     var isCardio: Bool { mode == "cardio" }
@@ -132,6 +140,12 @@ struct Entry: Codable, Equatable {
         if own == workoutUnit { return 1 }
         return own == "lb" ? 0.45359237 : 1 / 0.45359237
     }
+}
+
+/// One weight and how to load it.
+struct LoadLine: Codable, Equatable {
+    var w: Double
+    var t: String
 }
 
 struct BestSet: Codable, Equatable {

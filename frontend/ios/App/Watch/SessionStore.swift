@@ -343,6 +343,12 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return e.sets[si].sideUp
     }
 
+    /// How to load the set up next, one side at a time (the phone's plate line), for the rest screen.
+    var nextLoad: String? {
+        guard let e = entry, let si = setIndex, e.sets.indices.contains(si) else { return nil }
+        return e.load(for: e.sets[si].activeNumbers.w)
+    }
+
     /// The weight and reps of the set up next, for the rest screen's "Next" (#911): "60 kg × 8",
     /// "+10 kg × 8", "× 12" or "45 s", the side's own numbers on a per-side set. Nil for cardio,
     /// or when the set has nothing to say. Read from the snapshot's set rows, nothing new sent.

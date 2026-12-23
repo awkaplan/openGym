@@ -293,7 +293,7 @@ describe('Per exercise type', () => {
     mocks.S.liveWidget = { kinds: { lift: { d: [], b: [] } } }
     await render(<LiveWidgetCustomise />)
     const titles = [...host.querySelectorAll('.lrow-t')].map(e => e.textContent)
-    expect(titles).toEqual(['Own setup for Strength', 'Superset partner', 'Equipment', 'Notes', 'Less weight', 'More weight', 'One rep less', 'One rep more', 'Next exercise', 'Warm-up', 'Add set', 'Pause'])
+    expect(titles).toEqual(['Own setup for Strength', 'Plate loading', 'Superset partner', 'Equipment', 'Notes', 'Less weight', 'More weight', 'One rep less', 'One rep more', 'Next exercise', 'Warm-up', 'Add set', 'Pause'])
   })
 })
 

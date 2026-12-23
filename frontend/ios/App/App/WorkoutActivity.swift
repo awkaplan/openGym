@@ -772,6 +772,8 @@ enum LiveActivityTick {
         cur.adj = adj
         var tv = cur.tv ?? [:]
         tv[tileKey(field)] = list.t[j]
+        // The plates were for the weight before: gone until the page sends the new ones.
+        if field == "w" { tv["plates"] = nil }
         cur.tv = tv
         var next = state
         next.cur = cur

@@ -292,3 +292,57 @@ describe('your bars', () => {
     expect(barWeightFor({ ...S(), barWeights: {} }, OLY)).toBe(20)
   })
 })
+
+describe('an exercise’s own setups', () => {
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    useUI.setState({ sheets: [], toasts: [] })
+    useStore.setState({ S: { ...JSON.parse(JSON.stringify(DEF)), unit: 'lb' }, user: null })
+    document.body.innerHTML = ''
+  })
+  afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+  const click = el => act(() => el.click())
+  const setups = id => S().weightSetups[id]?.lb
+
+  it('puts one side together, saves it, edits it and removes it', () => {
+    act(() => barWeightSheet(SQUAT))
+    const host = mountTopSheet()
+    click(button(host, 'New setup'))
+    expect(button(host, 'Save setup').disabled).toBe(true)
+    click(inc(stepperOf(host, '45 lb'))); click(inc(stepperOf(host, '25 lb'))); click(inc(stepperOf(host, '25 lb')))
+    expect(host.textContent).toContain('235 lb · 45 + 2 × 25 per side')
+    expect([...host.querySelectorAll('.plateside b')].map(b => b.textContent)).toEqual(['45', '25', '25'])
+    click(button(host, 'Save setup'))
+    expect(setups(SQUAT)).toEqual([[45, 25, 25]])
+    expect(S().weightSetups[SQUAT]._ts).toEqual(expect.any(Number))
+    // Edited to another weight, it replaces the one it was opened from.
+    click(host.querySelector('[aria-label*="Edit"]'))
+    click(dec(stepperOf(host, '25 lb')))
+    click(button(host, 'Save setup'))
+    expect(setups(SQUAT)).toEqual([[45, 25]])
+    click(host.querySelector('[aria-label="Remove 185 lb"]'))
+    expect(setups(SQUAT) || []).toEqual([])
+  })
+
+  it('a dumbbell becomes plate-loaded, with a handle and setups per end', () => {
+    act(() => barWeightSheet(DUMBBELL))
+    const host = mountTopSheet()
+    expect(button(host, 'New setup')).toBeUndefined()
+    click(segButton(host, 'Plate-loaded'))
+    expect(S().loadKind[DUMBBELL]).toEqual(stamped('dumbbell'))
+    expect(stepperOf(host, 'Handle (lb)')).toBeTruthy()
+    expect(button(host, 'New setup')).toBeTruthy()
+  })
+})
+
+describe('bars of any weight', () => {
+  it('a bar of your own for a type is one of the quick picks on every exercise with one', () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    useStore.setState({ S: { ...JSON.parse(JSON.stringify(DEF)), unit: 'lb', barDefaults: { lb: { 'ez barbell': 17.5 } } }, user: null })
+    act(() => barWeightSheet(SQUAT))
+    const host = mountTopSheet()
+    act(() => button(host, '17.5 lb').click())
+    expect(S().barWeights[SQUAT]).toBe(17.5)
+    act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  })
+})

@@ -18,6 +18,10 @@ import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.ts'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.ts'
+import { baseWeightFor, loadFor } from '../lib/plates.ts'
+import { plateText, shortText, fewText } from '../lib/plate-text.js'
+import { usesBar } from '../lib/bar.ts'
+import { isOn } from '../lib/modules.js'
 import { exView } from '../lib/ex-unit.js'
 import { sessionGymView } from '../lib/gym-inventory.ts'
 import { isSideSet } from '../lib/workout-model.ts'
@@ -30,8 +34,9 @@ import { holdPortrait, releasePortrait } from '../lib/orientation.js'
 import { setSystemBarsHidden } from '../lib/system-bars.js'
 import { MOBILE } from '../lib/mobile.js'
 import { useMusic } from '../lib/music-keys.js'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet, barWeightSheet } from '../sheets.jsx'
 import Media from '../components/Media.jsx'
+import PlateSide from '../components/PlateSide.jsx'
 import Icon from '../components/Icon.jsx'
 import './FollowAlong.css'
 
@@ -76,8 +81,26 @@ function Bar({ value }) {
   </div>
 }
 
-function Title({ ex, line }) {
-  return <header className="fa-head">
+/** How to load the set on screen: the plates of one side, drawn. Words only for what the drawing
+ *  cannot say: no plates to put on, or plates you are short of. The line is still there whole for a
+ *  screen reader. */
+function Load({ S, entry, step, part, row }) {
+  if (step.mode !== 'reps' || !isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
+  const L = loadFor(S, { ...(entry.target || {}), id: entry.id }, part.w ?? row?.w)
+  if (!L) return null
+  const words = plateText(L, { unit: S.unit, base: baseWeightFor(S, entry.id), first: true, bar: usesBar(entry.id) })
+  const warn = [shortText(L, S.unit), fewText(L.few, S.unit)].filter(Boolean).join(' · ')
+  return <div className="fa-load">
+    {L.plates?.length ? <div role="img" aria-label={words}><PlateSide plates={L.plates} unit={S.unit} /></div> : <p>{words}</p>}
+    {warn && <p className="fa-short">{warn}</p>}
+  </div>
+}
+
+// `onPlates`: Plate loading for this exercise, the only setting reachable from here, as it is the one
+// you find out is wrong with the plates in your hands.
+function Title({ ex, line, onPlates }) {
+  return <header className={'fa-head' + (onPlates ? ' has-btn' : '')}>
+    {onPlates && <button type="button" className="fa-plates" aria-label={t('Plate loading')} title={t('Plate loading')} onClick={onPlates}><Icon name="plate" /></button>}
     <h1 className={'fa-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h1>
     {line?.text && <p className={'fa-line ' + line.tone}>{line.text}</p>}
   </header>
@@ -99,12 +122,13 @@ function Music({ music }) {
 }
 
 /** The whole countdown screen: a rest, a burst's short rest, the 3-2-1 before a hold, or a hold. */
-function Countdown({ progress, left, kicker, ex, line, buttons }) {
+function Countdown({ progress, left, kicker, ex, line, load, onPlates, buttons }) {
   return <>
     <Bar value={progress} />
     <div className="fa-clock" aria-live="off">{clock(left)}</div>
     {kicker && <p className="fa-kicker">{kicker}</p>}
-    <Title ex={ex} line={line} />
+    <Title ex={ex} line={line} onPlates={onPlates} />
+    {load}
     <Picture ex={ex} />
     <div className="fa-actions">{buttons}</div>
   </>
@@ -190,26 +214,28 @@ export default function FollowAlong({ actionsFor, onAdvanceUnit, onFinish, onClo
   const p = parts[n]
   const ex = exOr(entry.id)
   const line = describe(step, p, row, S.unit, effortTargetLabel(entry.target, effortOf(S)))
+  const onPlates = step.mode === 'reps' && isOn(S, 'plates') ? () => barWeightSheet(entry.id, { ...(entry.target || {}), id: entry.id }) : undefined
+  const load = <Load S={S} entry={entry} step={step} part={p} row={row} />
   const act = actionsFor(step.idx)
   const progressed = ({ unitDone } = {}) => { if (unitDone) onAdvanceUnit() }
 
   let screen
   if (countIn && countIn.owner?.idx === step.idx) {
-    screen = <Countdown progress={progress} left={countIn.left ?? countIn.total} kicker={t('Get set')} ex={ex} line={line}
+    screen = <Countdown progress={progress} left={countIn.left ?? countIn.total} kicker={t('Get set')} ex={ex} line={line} load={load} onPlates={onPlates}
       buttons={<button type="button" className="fa-go is-side" onClick={() => useUI.getState().goNow()}>{t('Start')}</button>} />
   } else if (work) {
-    screen = <Countdown progress={progress} left={work.left} kicker={t('Hold')} ex={ex} line={line}
+    screen = <Countdown progress={progress} left={work.left} kicker={t('Hold')} ex={ex} line={line} load={load} onPlates={onPlates}
       buttons={<button type="button" className="fa-go is-side" onClick={() => useUI.getState().finishWorkEarly()}>{t('Done')}</button>} />
   } else if (pause && pause.key === key) {
     const left = (pause.endsAt - Date.now()) / 1000
-    screen = <Countdown progress={progress} left={left} kicker={t('Up next')} ex={ex} line={line}
+    screen = <Countdown progress={progress} left={left} kicker={t('Up next')} ex={ex} line={line} load={load} onPlates={onPlates}
       buttons={<>
         <button type="button" className="fa-btn" aria-label={t('More time') + ', ' + t('{0} seconds', 15)}
           onClick={() => setPause(x => x && { ...x, endsAt: x.endsAt + 15000 })}>+15</button>
         <button type="button" className="fa-go" onClick={() => setPause(null)}>{t('Skip')}</button>
       </>} />
   } else if (timer && !timer.ready) {
-    screen = <Countdown progress={progress} left={timer.left} kicker={t('Up next')} ex={ex} line={line}
+    screen = <Countdown progress={progress} left={timer.left} kicker={t('Up next')} ex={ex} line={line} load={load} onPlates={onPlates}
       buttons={<>
         <button type="button" className="fa-btn" aria-label={t('More time') + ', ' + t('{0} seconds', 15)}
           onClick={() => useUI.getState().addRest(15)}>+15</button>
@@ -239,7 +265,8 @@ export default function FollowAlong({ actionsFor, onAdvanceUnit, onFinish, onClo
     }
     screen = <>
       <Bar value={progress} />
-      <Title ex={ex} line={line} />
+      <Title ex={ex} line={line} onPlates={onPlates} />
+      {load}
       <Picture ex={ex} />
       {timed ? <div className="fa-clock fa-clock-set">{clock(row?.planSec || row?.sec || 45)}</div>
         : <div className="fa-count">

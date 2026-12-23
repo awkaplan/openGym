@@ -27,6 +27,7 @@ import { BODY_PARTS, CUSTOM_NAME_MAX, createCustomExercise } from '../../fronten
 import { REST_MAX, TARGET_NOTE_MAX } from '../../frontend/src/lib/session-targets.js'
 import { ALL_EQUIPMENT } from '../../frontend/src/lib/equipment.js'
 import { MUSCLES } from '../../frontend/src/lib/muscles.ts'
+import { LOADING_INPUTS, setLoading } from '../../frontend/src/lib/loading-write.ts'
 
 const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })
@@ -276,6 +277,8 @@ export const deleteRoutineTool = {
   },
 }
 
+const made = r => ({ ...r, what: `new exercise ${r.exercise.id}` })
+
 export const createExerciseTool = {
   name: 'create_exercise',
   description: [
@@ -292,11 +295,19 @@ export const createExerciseTool = {
     description: z.string().max(1000).optional().describe('How to do it, shown on the exercise in the app.'),
     primary_muscles: z.array(z.enum(MUSCLES)).max(MUSCLES.length).optional().describe('The muscles it mainly works, as the app\'s form picks them.'),
     secondary_muscles: z.array(z.enum(MUSCLES)).max(MUSCLES.length).optional().describe('Muscles it works less.'),
+    loading: z.enum(LOADING_INPUTS).optional().describe('How plates go on it, as in set_loading: per_side, single_stack, loadable_dumbbell, none, or default (what its equipment says).'),
+    base_weight: z.number().min(0).max(500).optional().describe('The bar, handle or machine before any plate, in the profile\'s unit. Any weight.'),
     dry_run: z.boolean().optional().describe('Show the answer as it would be, without saving.'),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true,
-    change: S => { const r = createCustomExercise(S, p); return r.problems ? r : { ...r, what: `new exercise ${r.exercise.id}` } },
+    change: S => {
+      const r = createCustomExercise(S, p)
+      if (r.problems || (p.loading === undefined && p.base_weight === undefined)) return r.problems ? r : made(r)
+      // Indexed first: how it loads depends on its equipment.
+      const out = withCustomsIndexed(S, () => setLoading(S, r.exercise.id, { loading: p.loading, base_weight: p.base_weight }))
+      return out.problems ? out : made(r)
+    },
     view: (S, { exercise: c, close_matches }) => ({
       exercise: {
         id: c.id, name: c.n, body_part: c.bp, equipment: c.eq, ...(c.desc ? { description: c.desc } : {}),

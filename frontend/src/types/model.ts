@@ -205,8 +205,12 @@ export interface State {
   rotation?: { sequence?: string[]; [key: string]: unknown } | null
   /** The plates you own per unit: { [size]: pairs, _ts } (lib/plates.ts inventoryFor). */
   plates?: Partial<Record<WeightUnit, Record<string, unknown>>>
+  /** How a kind of equipment is loaded, by its name (lib/plates.ts LOAD_EQ_ROWS). */
+  loadEq?: Record<string, string>
   /** An exercise's own loading, stamped: { kind, _ts }, or the bare kind of the first builds (lib/plates.ts loadKindOf). */
   loadKind?: Record<string, { kind?: string | null; _ts?: number } | string | null>
+  /** An exercise's saved weight setups, the plates of one side, per unit: { lb: [[45, 25]], _ts } (lib/weight-setups.ts). */
+  weightSetups?: Record<string, Partial<Record<WeightUnit, number[][]>> & { _ts?: number }>
   /** What a dumbbell exercise's weight means by default, stamped: { mode, _ts } (lib/dumbbells.ts dbLoadOf). */
   dbLoad?: Record<string, { mode?: string | null; _ts?: number } | string | null>
   /** The dumbbells you own per unit, and the "none at all" switch (lib/dumbbells.ts dumbbellsOf). */

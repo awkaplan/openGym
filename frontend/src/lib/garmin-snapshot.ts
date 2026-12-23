@@ -210,10 +210,10 @@ export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = 
   if (A && Array.isArray(A.entries)) {
     const win = garminWindow(A)
     const { progress, volume } = garminTotals(A)
-    // The Garmin watch has no Muscles page and shows no session note: both would only cost bytes
+    // The Garmin watch has no Muscles page, no plate line and shows no session note: they would only cost bytes
     // (a long note filled the snapshot the watch has little room for, #1729).
     const { entries, muscleNames, note: _note, ...rest } = A
-    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i]!, 'muscles'), A.unit), i })) }
+    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i]!, 'muscles', 'loads'), A.unit), i })) }
     upNow = garminUpNow(A)
   }
   const R = snap?.ready
@@ -222,7 +222,7 @@ export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = 
       // While a workout runs today's exercises are not needed (the watch starts one only when none
       // runs; the snapshot after the workout brings them again): by name, so the snapshots that go
       // with every set stay small.
-      today: R.today ? (out.active ? nameOnly(R.today) : { ...slim(R.today, 'muscleNames'), entries: (R.today.entries || []).map(e => ({ ...slim(e, 'last', 'best', 'muscles'), sets: (e.sets || []).map(leanRow) })) }) : null,
+      today: R.today ? (out.active ? nameOnly(R.today) : { ...slim(R.today, 'muscleNames'), entries: (R.today.entries || []).map(e => ({ ...slim(e, 'last', 'best', 'muscles', 'loads'), sets: (e.sets || []).map(leanRow) })) }) : null,
       others: (R.others || []).slice(0, GARMIN_OTHERS_MAX).map(nameOnly),
     }
   }

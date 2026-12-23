@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildSnapshot, patchSetIn, _resetWatchSync } from './watch-sync.ts'
 import { buildLiveActivity } from './live-activity.js'
+import { garminSnapshot } from './garmin-snapshot.ts'
 import { withExUnit } from './ex-unit.js'
 
 const BENCH = '0025'   // barbell bench press
@@ -55,5 +56,35 @@ describe('the Lock Screen', () => {
     const live = buildLiveActivity(state())
     expect(live.state.cur.target).toBe('140×5 (lb)')
     expect(live.state.unitStarts[0].target).toBe('100×5')
+  })
+})
+
+// Which plates go on (lib/weight-setups.ts), as text keyed by weight: a weight changed on the watch
+// that the phone sent no line for shows none, rather than the old one.
+describe('the plates on the watch and the Lock Screen', () => {
+  const withSetup = () => ({ ...state(), weightSetups: { [SQUAT]: { kg: [[20, 10, 10]], _ts: 1 } } })
+  it('sends one side for each weight in the exercise, in its own unit', () => {
+    const [bench, squat] = buildSnapshot(withSetup()).active.entries
+    expect(squat.loads).toHaveLength(1)
+    expect(squat.loads[0].w).toBe(100)
+    expect(squat.loads[0].t).toContain('20 + 2 × 10 per side')
+    expect(bench.loads.map(l => l.w)).toEqual([140])
+    expect(bench.loads[0].t).toContain('per side')
+  })
+  it('sends none with the module off, and none to a Garmin', () => {
+    const off = buildSnapshot({ ...withSetup(), modules: { plates: false } })
+    expect(off.active.entries.every(e => !('loads' in e))).toBe(true)
+    expect(JSON.stringify(garminSnapshot(buildSnapshot(withSetup())))).not.toContain('per side')
+  })
+  it('the Lock Screen says it for a lift with a setup of its own, and only that one', () => {
+    const s = withSetup()
+    expect(buildLiveActivity(s).state.cur.ck || []).not.toContain('plates')
+    s.active.cur = 1
+    const { cur } = buildLiveActivity(s).state
+    expect(cur.ck).toContain('plates')
+    expect(cur.tv.plates).toBe('20 + 2 × 10 per side')
+    // Whole, however many plates: half a list is a wrong way to load the bar.
+    s.weightSetups[SQUAT] = { kg: [[20, 5, 5, 2.5, 2.5, 1.25, 1.25, 1, 0.5, 0.5, 0.25, 0.25]], _ts: 2 }
+    expect(buildLiveActivity(s).state.cur.tv.plates).toBe('20 + 2 × 5 + 2 × 2.5 + 2 × 1.25 + 1 + 2 × 0.5 + 2 × 0.25 per side')
   })
 })

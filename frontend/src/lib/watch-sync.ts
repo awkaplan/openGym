@@ -56,6 +56,7 @@ import { readWatchPrefs, settingsForWatch, writeWatchStatus, readWatchStatus, no
 import { forgottenForWatch, readForgottenPrefs, readForgottenState, onForgottenChange, gymReminderOn } from './forgotten-workout.js'
 import { garminSnapshot, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { plannedType } from './health-connect.js'
+import { loadText } from './plate-text.js'
 import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
 import { streakInfo } from './streak.ts'
 import { accentValue, accentPair, customAccentVars } from './accent.js'
@@ -371,6 +372,18 @@ function setRests (e: LiveEntry, S: WatchProfile | null | undefined): (number | 
   })
 }
 
+// How to load each weight the exercise's sets have, in the phone's words ("2 × 45 + 10 per side").
+// By weight and not by set: the watch shows the line for the weight on its screen, and none for one
+// changed at the wrist that the phone has not worked out yet, never a stale one.
+function loadsOf (e: LiveEntry, cfg: Record<string, unknown>, S: WatchProfile | null | undefined): { w: number; t: string }[] {
+  if (!S || !isOn(S, 'plates')) return []
+  const ws = new Set<number>()
+  for (const s of e.sets || []) for (const w of isSideSet(s) ? [s.sides!.L?.w, s.sides!.R?.w] : [s.w]) if ((num(w) ?? 0) > 0) ws.add(num(w)!)
+  try {
+    return [...ws].map(w => ({ w, t: stripBidi(loadText(S, cfg, w)) })).filter(x => x.t)
+  } catch { return [] }
+}
+
 // One exercise as the watch shows it. Only optional fields were added over time (bodyweight,
 // perSide, group, best, assisted), so an older watch app reads a newer phone's snapshot.
 // An exercise in a weight unit of its own (#657) goes to the watch in that unit, its weights, last
@@ -391,6 +404,7 @@ function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile 
   const stBest = S ? bestFor(S, e.id, mode) : null
   const best = stBest && own && stBest.w != null ? { ...stBest, w: shownWeight(S, e.id, stBest.w) } : stBest
   const V = own ? exView(S, e.id) : S
+  const loads = mode === 'reps' ? loadsOf(e, cfg, V) : []
   return {
     // A string always: the watch reads the whole snapshot or nothing (WatchCore Model.swift), and
     // one id that came in as a number (an import) would leave it with nothing at all.
@@ -414,6 +428,7 @@ function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile 
     // a hold too: a weighted plank's wheel fell back to the watch's 2.5 kg without it
     ...(stepOf(cfg, V) ? { step: stepOf(cfg, V)! } : {}),
     ...(own ? { unit: own } : {}),
+    ...(loads.length ? { loads } : {}),
   }
 }
 
@@ -1101,14 +1116,14 @@ export function fitSnapshot<T extends WatchSnapshot> (snap: T, max: number = SNA
     // the muscles first: the Muscles page is extra, it never costs the workout what it had before.
     // The other routines' go first, then today's, the running workout's last, so a lifter with many
     // routines keeps the page of the workout in hand.
-    () => { for (const w of out.ready?.others || []) { strip(w.entries, 'muscles'); delete w.muscleNames } },
-    () => { const w = out.ready?.today; if (w) { strip(w.entries, 'muscles'); delete w.muscleNames } },
+    () => { for (const w of out.ready?.others || []) { strip(w.entries, 'muscles', 'loads'); delete w.muscleNames } },
+    () => { const w = out.ready?.today; if (w) { strip(w.entries, 'muscles', 'loads'); delete w.muscleNames } },
     () => { const w = out.active; if (w) { strip(w.entries, 'muscles'); delete w.muscleNames } },
     () => { for (const r of out.ready?.others || []) strip(r.entries, 'last', 'best') },
     // each routine's bytes once, not the whole snapshot per routine: with no cap there can be many
     () => { const o = out.ready?.others || []; let over = size(out) - max; while (o.length && over > 0) over -= size(o.pop()) + (o.length ? 1 : 0) },
     () => { if (out.ready?.today) strip(out.ready.today.entries, 'last', 'best') },
-    () => { if (out.active) strip(out.active.entries, 'last') },
+    () => { if (out.active) strip(out.active.entries, 'last', 'loads') },
     () => { out.ready = null },
     () => { if (out.active) strip(out.active.entries, 'best') },
   ]

@@ -135,19 +135,30 @@ export type RoutineChange =
   | { key: 'note'; from: string; to: string }
 
 /** How an exercise's weight is loaded (lib/plates.ts loadKindFor). */
-export type LoadKind = 'pairs' | 'single' | 'none'
+export type LoadKind = 'pairs' | 'single' | 'dumbbell' | 'none'
 /** A plate inventory: n pairs of each size w, heaviest first (lib/plates.ts inventoryFor). */
 export type PlateInventory = { w: number; n: number }[]
 /** The plates for a weight, and what the inventory is short of (lib/plates.ts plateStack). */
 export interface PlateStack { plates: number[]; missing: number }
 /** The load line for one set row (lib/plates.ts rowLoad). */
 export interface RowLoad extends PlateStack {
-  kind: 'pairs' | 'single'
+  /** 'hands' is a pair of fixed dumbbells: no plates, `each` is the one in each hand. */
+  kind: 'pairs' | 'single' | 'dumbbell' | 'hands'
   barOnly: boolean
   /** Lighter than the bar: the log likely counts the plates without it. */
   underBar?: boolean
   bar?: number
+  /** What goes on one side (a single stack: all of it). */
   perSide: number
+  /** Dumbbells lifted at once, for 'dumbbell' and 'hands'. */
+  bells?: 1 | 2
+  each?: number
+  /** Made from a setup saved for the exercise (lib/weight-setups.ts), not worked out. */
+  own?: boolean
+  /** Sizes that setup needs more of than the profile owns (plates.ts tooFewFor). */
+  few?: number[]
+  /** What the plates come to in the logged weight's terms, when they fall short of it. */
+  makes?: number
 }
 
 /** What a dumbbell exercise's logged weight means (lib/dumbbells.ts): as entered, one bell, or both. */

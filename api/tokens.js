@@ -45,7 +45,7 @@ export const KEY_CATEGORY = {
   customEx: ['workouts', 'plans'],
   routines: ['plans'], week: ['plans'], dayPlan: ['plans'], dayPlanIds: ['plans'], queue: ['plans'], rotation: ['plans'],
   scheduleMode: ['plans'], programmes: ['plans'], programme: ['plans'],
-  loadKind: ['plans'], barWeights: ['plans'],
+  loadKind: ['plans'], weightSetups: ['plans'], barWeights: ['plans'],
   bodyweight: ['bodyweight'], targetW: ['bodyweight'], rateGoal: ['bodyweight'],
   measurements: ['measurements'], customMeasurements: ['measurements'], measurementEnabled: ['measurements'],
   dayNotes: ['notes'], exNotes: ['notes'], gymNotes: ['notes'], journalFolders: ['notes'],
@@ -187,6 +187,12 @@ export function revokeTokens(db, userId, id = null) {
 
 /* ---------- what a token sees and writes ---------- */
 
+// Settings, Equipment. A setting like any other to read (what a logged band or a gym is called needs
+// it), but one that Plans at 'apply' may change: loads and exercises are planned around it.
+const EQUIPMENT = new Set(['plates', 'dumbbells', 'barDefaults', 'barsAt', 'stackWeights', 'loadEq', 'bench', 'bands',
+  'equipProfiles', 'activeEquipId', 'invGym', 'equipFilterOn']);
+const writeCategories = k => (EQUIPMENT.has(k) ? ['plans'] : keyClass(k));
+
 // The categories a key belongs to; null for a setting, false for a key no token gets.
 function keyClass(k) {
   if (NEVER.has(k) || NEVER_RE.test(k)) return false;
@@ -201,7 +207,7 @@ const readable = (k, scopes) => {
   return c.some(id => allows(scopes, id, 'view'));
 };
 const writable = (k, scopes) => {
-  const c = keyClass(k);
+  const c = writeCategories(k);
   return Array.isArray(c) && c.some(id => allows(scopes, id, 'apply'));
 };
 
@@ -238,7 +244,7 @@ export function mergeScoped(cur, sent, scopes) {
     if (writable(k, scopes)) {
       if (!same(base[k], v)) {
         if (v === undefined) delete next[k]; else next[k] = JSON.parse(JSON.stringify(v));
-        for (const c of KEY_CATEGORY[k]) if (allows(scopes, c, 'apply')) touched.add(c);
+        for (const c of writeCategories(k)) if (allows(scopes, c, 'apply')) touched.add(c);
       }
       continue;
     }

@@ -11,9 +11,11 @@ import { WRITE_TOOLS } from './write-tools.js'
 import { ROUTINE_TOOLS } from './routine-tools.js'
 import { BODYWEIGHT_TOOLS } from './bodyweight-tools.js'
 import { WORKOUT_TOOLS } from './workout-tools.js'
+import { LOADING_TOOLS } from './loading-tools.js'
+import { EQUIPMENT_TOOLS } from './equipment-tools.js'
 
 export const VERSION = '0.2.0'
-export const ALL_TOOLS = [...TOOLS, ...WRITE_TOOLS, ...WORKOUT_TOOLS, ...ROUTINE_TOOLS, ...BODYWEIGHT_TOOLS]
+export const ALL_TOOLS = [...TOOLS, ...WRITE_TOOLS, ...WORKOUT_TOOLS, ...ROUTINE_TOOLS, ...LOADING_TOOLS, ...EQUIPMENT_TOOLS, ...BODYWEIGHT_TOOLS]
 
 // What each tool needs of a scoped token: [category, level] (api/tokens.js TOKEN_CATEGORIES).
 export const TOOL_NEEDS = {
@@ -35,9 +37,13 @@ export const TOOL_NEEDS = {
   create_exercise: ['plans', 'apply'],
   log_bodyweight: ['bodyweight', 'apply'],
   plan_day: ['plans', 'apply'],
+  // How an exercise is loaded is filed under Plans (api/tokens.js: loadKind, barWeights, weightSetups, plates).
+  get_loading: ['plans', 'view'], set_loading: ['plans', 'apply'],
+  // Any token may read the equipment (a setting); this tool answers with it under Plans, where it is changed.
+  get_equipment: ['plans', 'view'], set_equipment: ['plans', 'apply'], set_gym: ['plans', 'apply'],
 }
 const RANK = { off: 0, view: 1, apply: 2 }
-const WRITES = new Set(['log_workout', 'update_workout', 'delete_workout', 'create_routine', 'update_routine', 'delete_routine', 'create_exercise', 'log_bodyweight', 'plan_day'])
+const WRITES = new Set(['log_workout', 'update_workout', 'delete_workout', 'create_routine', 'update_routine', 'delete_routine', 'create_exercise', 'log_bodyweight', 'plan_day', 'set_loading', 'set_equipment', 'set_gym'])
 
 /* What a client shows for each tool (MCP `title`), beside the name it keys the tool by. */
 export const TOOL_TITLES = {
@@ -49,6 +55,8 @@ export const TOOL_TITLES = {
   delete_workout: 'Delete a workout', create_routine: 'Create a routine',
   update_routine: 'Update a routine', delete_routine: 'Delete a routine', create_exercise: 'Create an exercise',
   log_bodyweight: 'Log body weight', plan_day: 'Plan a date',
+  get_loading: 'Get an exercise’s loading', set_loading: 'Set an exercise’s loading',
+  get_equipment: 'Get the equipment', set_equipment: 'Set the equipment owned', set_gym: 'Add or change a gym',
 }
 
 /* MCP tool annotations: hints for a client deciding what to confirm, never a security boundary
@@ -68,6 +76,9 @@ const WRITE_HINTS = {
   create_exercise: { destructiveHint: false, idempotentHint: true },
   log_bodyweight: { destructiveHint: true, idempotentHint: true },
   plan_day: { destructiveHint: true, idempotentHint: true },
+  set_loading: { destructiveHint: true, idempotentHint: true },
+  set_equipment: { destructiveHint: true, idempotentHint: true },
+  set_gym: { destructiveHint: true, idempotentHint: true },
 }
 export function annotationsOf(name) {
   const title = TOOL_TITLES[name]
@@ -109,6 +120,8 @@ export const INSTRUCTIONS = [
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
   'Routines can sit in folders in Plan (a programme, a training block): list_routines has the folders in use and each routine\'s own, and `folder` on create_routine or update_routine files one. Put a new routine beside the ones it belongs with, and ask when it is not clear which folder. A folder named Archive (or that word in the user\'s language) is for routines no longer in use: it stays folded and its routines are left off the watch, so file nothing there the user still trains with.',
   'A plan kept by date (a calendar, an A/B rotation) is routines plus plan_day for each date; get_week_plan with from and days reads a block of dates back. Targets the app holds go in their fields (rest_sec, tempo, hold_sec, pyramid with pyramid_weight and pyramid_rest_sec for sets that differ, reps_min for a range); the exercise note is for cues and links.',
+  'How to load a weight (which plates, one side at a time) is get_loading, and `loading_text` on each opening set of get_routine and preview_session; the user\'s own setup for an exercise is saved with set_loading. Without a setup the plates come from what they own.',
+  'What the user trains with (plate quantities, dumbbells, machine stacks, bench, bands, gyms) is get_equipment, changed with set_equipment and set_gym.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything), with routine_id when it was a routine\'s session; a weigh-in, log_bodyweight. To correct or delete a logged workout, update_workout or delete_workout, dry_run first.',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',
   'To change one or a few exercises of a routine, use update_routine patch_exercises (by position or exercise) rather than restating the whole list. To change some of a date\'s numbers, plan_day with merge: true; without it, targets replaces the date\'s numbers and dropped_targets names what went.',

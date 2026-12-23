@@ -84,6 +84,7 @@ export const READ_BACK = new Set([
   'prescription', 'prescription_applied', 'planned', 'changed', 'differs_from_plan', 'reason', 'why',
   'weight_source', 'weight_source_text', 'reps_source', 'reps_source_text', 'opening_sets', 'burst_reps', 'row_reps',
   'routine_name', 'routine_names', 'routine_match', 'likely_routine_id', 'planned_by', 'set_by',
+  'loading_text',
   'sets_done', 'sets_planned', 'volume', 'prs', 'done', 'at', 'hr', 'duration', 'started_at', 'finished_at',
 ])
 

@@ -240,6 +240,9 @@ export function ownedWeightsFor(S: DbState, cfg: ExerciseCfg | null | undefined)
   if (stack.length) return stack
   const ex = exOf(cfg?.id)
   if (ex?.eq !== 'dumbbell') return null
+  // Plate-loaded dumbbells (lib/plates.ts loadKindFor) are built up from plates, not taken off a rack.
+  const kind = S?.loadKind?.[cfg?.id as string]
+  if ((isMap(kind) ? kind.kind : kind) === 'dumbbell') return null
   const ws = dumbbellsOf(S)
   if (!ws.length) return null
   return dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2 ? ws.map(w => tidy(w * 2)) : ws

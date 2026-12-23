@@ -12,7 +12,9 @@ import { EXIDX } from './exercises.ts'
 import { t } from './i18n.js'
 import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
 import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.ts'
-import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
+import { viewRow, exUnitTag, exUnitOf, exView } from './ex-unit.js'
+import { loadText } from './plate-text.js'
+import { isOn } from './modules.js'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { elapsedMs } from './workout-pause.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
@@ -31,6 +33,8 @@ import { setBandsOf, bandText, bandsOf } from './bands.js'
 
 export const TEXT_MAX = 40
 export const NOTE_MAX = 60
+/** The plates of one side: never cut in practice, as half a list is a wrong way to load the bar. */
+export const PLATES_MAX = 160
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const numish = v => num(typeof v === 'string' && v.trim() !== '' ? Number(v) : v)
@@ -152,9 +156,9 @@ export function setValues (S, A, entryIdx, setIdx, keys, opts = {}) {
   const row = (() => { try { return viewRow(S, e.id, s) } catch { return s } })()
   const work = (e.sets || []).filter(x => !isWarmupRow(x))
   const warm = !!isWarmupRow(s)
-  const put = (k, v) => { const c = clip(v, k === 'notes' ? NOTE_MAX : TEXT_MAX); if (c) out[k] = c }
+  const put = (k, v) => { const c = clip(v, k === 'plates' ? PLATES_MAX : k === 'notes' ? NOTE_MAX : TEXT_MAX); if (c) out[k] = c }
   for (const k of keys) {
-    if (!TILES[k]?.set) continue
+    if (k !== 'plates' && !TILES[k]?.set) continue
     try {
       switch (k) {
         case 'ex': put(k, exName(e)); break
@@ -182,6 +186,8 @@ export function setValues (S, A, entryIdx, setIdx, keys, opts = {}) {
         case 'band': put(k, bandsText(S, s, cfg)); break
         case 'equip': { const eq = EXIDX[e.id]?.eq; if (eq) put(k, t(eq)); break }
         case 'partner': put(k, partnerOf(A, entryIdx)); break
+        // How to load it, one side at a time; not a tile of the old builder (live-layout.js), a detail only.
+        case 'plates': if (mode === 'reps' && isOn(S, 'plates')) put(k, stripBidi(loadText(exView(S, e.id), cfg, row.sides ? (!row.sides.L?.done ? row.sides.L : row.sides.R)?.w : row.w))); break
         case 'notes': put(k, s.note || e.note || exNoteFor(S, e.id) || ''); break
         case 'pr': put(k, opts.hint ?? recordLine(S, e, s)); break
         case 'next': put(k, nextNameOf(A, entryIdx)); break

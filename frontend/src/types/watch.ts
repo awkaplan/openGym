@@ -167,6 +167,8 @@ export interface WatchEntry {
   unit?: WeightUnit
   /** What it trains, muscle slug → weight. */
   muscles?: Record<string, number>
+  /** How to load each weight of its sets, one side at a time (lib/plate-text.js loadText). */
+  loads?: { w: number; t: string }[]
 }
 
 /** A session the watch can start by itself. */

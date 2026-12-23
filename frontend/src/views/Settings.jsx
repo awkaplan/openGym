@@ -17,10 +17,11 @@ import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
 import { ACCENTS, ACCENT_NAMES, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
-import { inventoryFor, ownsPlates } from '../lib/plates.ts'
+import { inventoryFor, ownsPlates, LOAD_EQ_ROWS, eqLoadKind, withEqLoad } from '../lib/plates.ts'
 import { BAR_TYPES, ownBarDefault } from '../lib/bar.ts'
 import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.ts'
-import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.js'
+import { activeProfile as activeEquipment, benchKindOf } from '../lib/equipment.js'
+import { setBenchKind, removeGym } from '../lib/equipment-write.ts'
 import { effortOf, warmupEffortOn } from '../lib/history.ts'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.jsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.jsx'
@@ -614,6 +615,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     'live-custom': () => <LiveWidgetCustomise />,
     // Settings → Units & language → Weight step by equipment: one picker per kind, kept per unit
     // like the step for every lift. "Same as every lift" (0) leaves the kind to that step.
+    // Settings → Equipment → Plate loading by equipment (lib/plates.ts LOAD_EQ_ROWS).
+    loading: () => <Section footer={t('For a gym whose cables or machines take plates. An exercise’s own plate loading still wins.')}>
+      {LOAD_EQ_ROWS.map(r => <SelectRow key={r.title} icon="plate" iconTint="var(--orange)" title={t(r.title)} sheetTitle={t(r.title)}
+        value={eqLoadKind(S, r.eqs[0]) ?? ''} onChange={v => update(s => { s.loadEq = withEqLoad(s, r.eqs[0], v || null) })}
+        options={[{ value: '', label: t('Default') }, ...r.kinds.map(k => ({ value: k, label: t({ pairs: 'Per side', single: 'Single stack', dumbbell: 'Plate-loaded', none: 'Off' }[k]) }))]} />)}
+    </Section>,
     steps: () => {
       const unit = S.unit === 'lb' ? 'lb' : 'kg'
       const every = profileStep(S)
@@ -1120,7 +1127,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       </Section>
     </>,
 
-    equipment: () => <EquipmentCard S={S} update={update} />,
+    equipment: () => <EquipmentCard S={S} update={update} openLoading={() => open('loading')} />,
 
     look: () => <>
       <Section footer={DEMO || MOBILE || !user ? undefined : t('synced with your profile')}>
@@ -2035,15 +2042,10 @@ function profileLine(p) {
   return t('{0} equipment types', types) + ' · ' + machinesSummary(p)
 }
 
-function EquipmentCard({ S, update }) {
+function EquipmentCard({ S, update, openLoading }) {
   const toast = useUI(s => s.toast)
   const profiles = S.equipProfiles || []
-  const setBench = kind => update(s => {
-    const p = s.equipFilterOn ? (s.equipProfiles || []).find(x => x.id === s.activeEquipId) : null
-    if (p) { p.equipment = withBench(profileEquipment(p), kind); p.accV = ACC_V }
-    // Kept as a value even when it is the default, so the change wins a sync like any setting.
-    else s.bench = kind
-  })
+  const setBench = kind => update(s => { setBenchKind(s, kind) })
   // Each profile is a gym with its own plates, dumbbells, bars and stacks (#808, lib/gym-inventory.js);
   // the rows below edit the active one's, and switching here switches all of it.
   const gym = activeGym(S)
@@ -2057,13 +2059,7 @@ function EquipmentCard({ S, update }) {
   const remove = p => confirmSheet({
     title: t('Delete profile?'), message: t('"{0}" and its equipment list will be removed.', p.name),
     confirmText: t('Delete'), danger: true,
-    onConfirm: () => update(s => {
-      const rest = (s.equipProfiles || []).filter(x => x.id !== p.id)
-      if (s.activeEquipId === p.id && rest[0]) switchGym(s, rest[0].id)
-      s.equipProfiles = (s.equipProfiles || []).filter(x => x.id !== p.id)
-      if (s.activeEquipId === p.id) s.activeEquipId = null
-      if (s.invGym === p.id) delete s.invGym
-    }),
+    onConfirm: () => update(s => { removeGym(s, p.id) }),
   })
   // The plates you own, per unit (lib/plates.js) — what the set rows' plate lines load from.
   const plateSummary = ownsPlates(S)
@@ -2089,6 +2085,7 @@ function EquipmentCard({ S, update }) {
     <Row icon="plate" iconTint="var(--orange)" title={t('Plates')} subtitle={plateSummary} accessory="chevron" onClick={() => plateInventorySheet()} />
     <Row icon="dumbbell" iconTint="var(--teal)" title={t('Dumbbells')} subtitle={dumbbellSummary} accessory="chevron" onClick={() => dumbbellInventorySheet()} />
     <Row icon="barbell" iconTint="var(--blue)" title={t('Your bars')} subtitle={barSummary} accessory="chevron" onClick={() => barDefaultsSheet()} />
+    <Row icon="plate" iconTint="var(--orange)" title={t('Plate loading by equipment')} subtitle={t('Which kinds of equipment take plates, like cables or machines.')} accessory="chevron" onClick={openLoading} />
     {/* Resistance bands (lib/bands.js, Reddit): your own, lightest first, picked per set. */}
     <Row icon="kettlebell" iconTint="var(--pink)" title={t('Resistance bands')} accessory="chevron" onClick={() => bandsSheet()}
       subtitle={bandsOf(S).length ? bandsOf(S).map(b => b.name).join(' · ') : t('None yet. Add yours to log a set by its colour.')} />

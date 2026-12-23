@@ -9,12 +9,24 @@
 .fa-bar i{display:block;height:100%;border-radius:3px;background:var(--green,#30d158);transition:width 300ms ease}
 
 .fa-head{flex:none;padding-top:16px}
+.fa-head.has-btn{position:relative;padding-inline-end:56px}
+.fa-plates{position:absolute;inset-inline-end:0;top:14px;width:44px;height:44px;border-radius:50%;background:#1c1c1e;color:#8e8e93;font-size:1.375rem;display:grid;place-items:center}
+.fa-plates:active{background:#2c2c2e}
 .fa-name{margin:0;font-size:clamp(1.75rem,8vw,2.5rem);font-weight:800;line-height:1.05;letter-spacing:-.02em;color:#fff;overflow-wrap:anywhere}
 .fa-line{margin:6px 0 0;font-size:clamp(1.05rem,5vw,1.375rem);font-weight:600;color:#8e8e93;font-variant-numeric:tabular-nums}
 .fa-line.is-warmup{color:var(--orange,#ff9f0a)}
 .fa-line.is-side{color:var(--blue,#0a84ff)}
 .fa-line.is-intense{color:var(--red,#ff453a)}
 .fa-line.is-superset{color:var(--purple,#bf5af2)}
+
+/* How to load this set, one side at a time: readable from where you stand to put the plates on. */
+.fa-load{flex:none;padding-top:12px}
+.fa-load .plateside{height:clamp(60px,10vh,88px);justify-content:flex-start}
+.fa-load .plateside{margin-inline-start:-6px}
+.fa-load .plateside b{color:#aeaeb2}
+.fa-load .plateside i{border-color:#636366}
+.fa-load p{margin:8px 0 0;font-size:clamp(1.125rem,5.5vw,1.5rem);font-weight:700;line-height:1.2;color:#fff;font-variant-numeric:tabular-nums}
+.fa-load .fa-short{font-size:1rem;font-weight:600;color:var(--orange,#ff9f0a)}
 
 .fa-media{flex:1 1 auto;min-height:0;margin:14px -20px 0;display:flex}
 .fa-media .exmedia{flex:1;height:100%;margin:0;border-radius:0}
@@ -57,6 +69,10 @@
 /* A short phone, or one turned sideways despite the lock: keep the counter and the button whole. */
 @media (max-height:620px){
   .fa-round{width:68px}
+  .fa-load{padding-top:6px}
+  .fa-load .plateside{height:52px}
+  .fa-load p{margin-top:4px;font-size:1rem}
+  .fa-load .fa-short{font-size:.875rem}
   .fa-n{font-size:4.5rem}
   .fa-clock{font-size:4.5rem}
   .fa-go,.fa-btn{min-height:64px;font-size:1.375rem}

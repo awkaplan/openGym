@@ -1,0 +1,6 @@
+/* One side of the bar as a bar graph (components/PlateSide.jsx): grey outlines on whatever is
+   behind them. Left to right in every language: the first plate on is the first bar. */
+.plateside{direction:ltr;display:flex;justify-content:center;gap:6px;height:72px;min-width:0}
+.plateside b{flex:0 1 26px;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;
+  font-size:.75rem;font-weight:600;line-height:1;color:var(--label-2);font-variant-numeric:tabular-nums}
+.plateside i{flex:none;width:14px;max-width:100%;box-sizing:border-box;border:1.5px solid var(--label-3,#636366);border-radius:3px}

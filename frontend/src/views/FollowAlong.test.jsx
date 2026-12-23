@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => {
   const state = {
     S: null, timer: null, work: null, countIn: null, back: null,
-    confirmSheet: vi.fn(), skipRest: vi.fn(), addRest: vi.fn(), finishWorkEarly: vi.fn(), goNow: vi.fn(),
+    confirmSheet: vi.fn(), barWeightSheet: vi.fn(), skipRest: vi.fn(), addRest: vi.fn(), finishWorkEarly: vi.fn(), goNow: vi.fn(),
     holdPortrait: vi.fn(), releasePortrait: vi.fn(), setSystemBarsHidden: vi.fn(),
     music: null, musicEnabled: undefined,
   }
@@ -28,7 +28,7 @@ vi.mock('../store/useUI.js', () => {
   useUI.getState = mocks.ui
   return { useUI }
 })
-vi.mock('../sheets.jsx', () => ({ confirmSheet: mocks.confirmSheet }))
+vi.mock('../sheets.jsx', () => ({ confirmSheet: mocks.confirmSheet, barWeightSheet: mocks.barWeightSheet }))
 vi.mock('../components/Media.jsx', () => ({ default: () => null }))
 vi.mock('../lib/wakelock.js', () => ({ useWakeLock: () => {} }))
 vi.mock('../lib/back.js', () => ({ setOverlayBack: fn => { mocks.back = fn } }))
@@ -210,5 +210,54 @@ describe('FollowAlong', () => {
     expect(props.onClose).not.toHaveBeenCalled()
     mocks.confirmSheet.mock.calls[0][0].onConfirm()
     expect(props.onClose).toHaveBeenCalled()
+  })
+})
+
+describe('FollowAlong: how to load the bar', () => {
+  const plates = () => [...screen().querySelectorAll('.plateside b')].map(b => b.textContent)
+  const squat = sets => [{ id: '0043', target: { sets: sets.length, reps: 5 }, sets }]
+
+  it('draws one side, and says it to a screen reader only', async () => {
+    await mount(squat([work()]))
+    expect(plates()).toEqual(['25', '15'])
+    expect(screen().querySelector('.fa-load [role=img]').getAttribute('aria-label')).toMatch(/^25 \+ 15 per side/)
+    expect(screen().querySelector('.fa-load p')).toBeNull()
+  })
+
+  it('uses the exercise’s own setup at its weight', async () => {
+    await mount(squat([work()]))
+    mocks.S = { ...mocks.S, weightSetups: { '0043': { kg: [[20, 10, 10]], _ts: 1 } } }
+    await rerender()
+    expect(plates()).toEqual(['20', '10', '10'])
+    expect(screen().querySelector('.fa-load p')).toBeNull()
+    mocks.S = { ...mocks.S, plates: { kg: { 20: 1, 10: 1, _ts: 1 } } }
+    await rerender()
+    expect(text('.fa-load p')).toBe('You own too few: 10 kg')
+  })
+
+  it('opens Plate loading, also for a cable that shows no plates yet, and never for a hold', async () => {
+    await mount([{ id: '0007', target: { sets: 1, reps: 5 }, sets: [work()] }])
+    expect(screen().querySelector('.fa-load')).toBeNull()
+    await press('Plate loading')
+    expect(mocks.barWeightSheet).toHaveBeenCalledWith('0007', expect.objectContaining({ id: '0007' }))
+    mocks.S = { ...mocks.S, loadEq: { cable: 'single' } }
+    await rerender()
+    expect(plates().length).toBeGreaterThan(0)
+  })
+
+  it('says so where there are no plates to draw', async () => {
+    await mount(squat([{ ...work(), w: 20 }]))
+    expect(plates()).toEqual([])
+    expect(text('.fa-load p')).toBe('Bar only')
+  })
+
+  it('says nothing with the module off, or for an exercise with nothing to load', async () => {
+    await mount(squat([work()]))
+    mocks.S = { ...mocks.S, modules: { plates: false } }
+    await rerender()
+    expect(screen().querySelector('.fa-load')).toBeNull()
+    await act(async () => { root.unmount() }); root = null
+    await mount([{ id: '0294', target: { sets: 1, reps: 5 }, sets: [work()] }])   // a dumbbell, its weight as entered
+    expect(screen().querySelector('.fa-load')).toBeNull()
   })
 })

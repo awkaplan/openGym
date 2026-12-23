@@ -200,7 +200,10 @@ public class WorkoutCardTest {
 
     @Test
     public void plusStepsTheWeightShowsItAndQueuesTheValue() throws Exception {
-        WorkoutCard.Move m = WorkoutCard.adjust(laid(), "w1", "0:1", "w", 1, NOW);
+        JSONObject before = laid();
+        before.getJSONObject("cur").getJSONObject("tv").put("plates", "20 + 10 per side");
+        WorkoutCard.Move m = WorkoutCard.adjust(before, "w1", "0:1", "w", 1, NOW);
+        assertFalse("the plates of the weight before go", m.state.getJSONObject("cur").getJSONObject("tv").has("plates"));
         assertNotNull(m);
         assertEquals("adjust", m.event.getString("type"));
         assertEquals(82.5, m.event.getDouble("value"), 0.0001);

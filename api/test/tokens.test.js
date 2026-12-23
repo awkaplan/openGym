@@ -206,6 +206,19 @@ test('mergeScoped: a plans token sets how an exercise is loaded (#1425)', () => 
   assert.equal(b.next.barWeights['0001'], 0);
   assert.deepEqual(b.touched, ['plans']);
   assert.equal(S.loadKind['0001'].kind, 'single', 'the stored copy is not touched');
+  // An exercise's own plate setups go with them.
+  const setups = { '0001': { lb: [[45, 25, 25]], _ts: 2 } };
+  assert.deepEqual(mergeScoped(S, { weightSetups: setups }, plans).next.weightSetups, setups);
+  // And the plates owned, which any plate line is worked out from.
+  const plates = { lb: { 45: 2, _ts: 2 } };
+  assert.deepEqual(mergeScoped(S, { plates }, plans).next.plates, plates);
+  assert.deepEqual(mergeScoped(S, { loadEq: { cable: 'single' }, barDefaults: { lb: { barbell: 33 } } }, plans).touched, ['plans']);
+  // The whole Equipment page: Plans may change it, and any token still reads it as a setting.
+  const kit = { plates, bench: 'flat', bands: [{ id: 'b', name: 'Red' }], equipProfiles: [{ id: 'g', name: 'Home' }], activeEquipId: 'g', invGym: 'g', barsAt: [1, 1, 'g'], equipFilterOn: true, dumbbells: { none: { on: true } }, stackWeights: {} };
+  assert.deepEqual(mergeScoped(S, kit, plans).touched, ['plans']);
+  assert.deepEqual(scopedState(kit, { workouts: 'view' }), kit);
+  for (const k of Object.keys(kit)) assert.throws(() => mergeScoped(S, { [k]: kit[k] }, { workouts: 'apply', plans: 'view' }), e => e.code === 'scope', k);
+  assert.throws(() => mergeScoped(S, { weightSetups: setups }, { workouts: 'apply' }), e => e.code === 'scope');
   assert.equal(S.barWeights['0001'], 20);
   assert.throws(() => mergeScoped(S, { loadKind: { '0001': { kind: 'none', _ts: 3 } } }, { workouts: 'apply' }), e => e.code === 'scope');
   assert.throws(() => mergeScoped(S, { barWeights: { '0001': 10 } }, { workouts: 'apply', plans: 'view' }), e => e.code === 'scope');

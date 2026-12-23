@@ -199,10 +199,14 @@ export const DEF = {
   // or a list with no sizes = the standard set, plenty of each. Display only, like barWeights.
   plates: {},
   // How an exercise is plate-loaded when the equipment does not say, keyed by exercise id:
-  // { kind: 'pairs' | 'single' | 'none' | null, _ts } (lib/plates.js loadKindFor). A plate-loaded
+  // { kind: 'pairs' | 'single' | 'dumbbell' | 'none' | null, _ts } (lib/plates.js loadKindFor). A plate-loaded
   // leg press is 'single'; a barbell you never load plates on is 'none'. Absent or null = derived
   // from the equipment. Stamped like the plate list, for the same reason.
   loadKind: {},
+  // An exercise's own weight setups, keyed by exercise id: the plates that go on ONE side, per
+  // unit like the plate list: { lb: [[45, 25, 25], …], _ts } (lib/weight-setups.ts). A set at that
+  // total shows them; without any, the plates are worked out. Stamped like loadKind.
+  weightSetups: {},
   // What a dumbbell or kettlebell weight means, keyed by exercise id: { mode: 'each' | 'total' |
   // null, _ts } (lib/dumbbells.js). Absent or null = as entered, counted once, which is how every
   // set was read before the choice existed. A routine slot can say its own (cfg.dbLoad).

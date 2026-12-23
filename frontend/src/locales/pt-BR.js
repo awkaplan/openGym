@@ -4637,6 +4637,26 @@ export const PT_BR_OVERRIDES = {
   "As in the routine": "Como na rotina",
   "Keep the numbers set here": "Manter os números definidos aqui",
   "Always opens at this weight and these reps, or the numbers set for that day. The rule only suggests.": "Sempre começa com este peso e estas repetições, ou com os números definidos para esse dia. A regra só sugere.",
+  // --- An exercise’s own plate setups (sheets.jsx SetupEditor, lib/plate-text.js) ---
+  "{0} per side of each dumbbell": "{0} por lado de cada halter",
+  "{0} in each hand": "{0} em cada mão",
+  "No plates": "Sem anilhas",
+  "Plate-loaded": "Com anilhas",
+  "Plates on both ends of a dumbbell handle.": "Anilhas nas duas pontas da pegada de um halter.",
+  "Handle ({0})": "Pegada ({0})",
+  "The empty handle of one dumbbell, before any plate goes on.": "A pegada vazia de um halter, antes de colocar qualquer anilha.",
+  "Your setups": "Suas configurações de carga",
+  "How you load this exercise, one side at a time. A set at that weight shows your setup. Any other weight is worked out from your plates.": "Como você carrega este exercício, um lado de cada vez. Uma série com esse peso mostra a sua configuração. Qualquer outro peso é calculado a partir das suas anilhas.",
+  "New setup": "Nova configuração",
+  "The plates that go on": "As anilhas que vão",
+  "The plates on one side": "As anilhas de um lado",
+  "Your setup": "Sua configuração",
+  "You own too few: {0}": "Você não tem o suficiente: {0}",
+  "Automatic, makes {0}": "Automático, dá {0}",
+  "Plate loading by equipment": "Carga de anilhas por equipamento",
+  "Which kinds of equipment take plates, like cables or machines.": "Quais tipos de equipamento usam anilhas, como cabos ou máquinas.",
+  "For a gym whose cables or machines take plates. An exercise’s own plate loading still wins.": "Para uma academia onde os cabos ou as máquinas usam anilhas. A configuração do próprio exercício continua valendo mais.",
+  "Save setup": "Salvar configuração",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

@@ -39,6 +39,11 @@ export const BAR_TYPES: string[] = ['barbell', 'olympic barbell', 'ez barbell', 
 /** Quick picks for a bar's weight, per unit: the bars gyms actually rack (15 kg / 35 lb is the short one). */
 export const BAR_PICKS: Record<WeightUnit, number[]> = { kg: [20, 15, 10, 7.5], lb: [45, 35, 25, 15] }
 export const barPicks = (unit: WeightUnit | string | undefined): number[] => BAR_PICKS[unit === 'lb' ? 'lb' : 'kg']
+/** The same picks with the bars of your own that are none of them (a 33 lb one), heaviest first. */
+export const barPicksFor = (S: BarState): number[] => {
+  const unit = S?.unit === 'lb' ? 'lb' : 'kg'
+  return [...new Set([...barPicks(unit), ...BAR_TYPES.map(eq => ownBarDefault(S, eq)).filter((w): w is number => w !== null)])].sort((a, b) => b - a)
+}
 
 /**
  * Your own weight for a bar type, set once for the whole profile (Discord: the 15 kg short

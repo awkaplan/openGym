@@ -42,6 +42,12 @@
           "r": 6
         },
         "step": 1.25,
+        "loads": [
+          {
+            "w": 60,
+            "t": "20 per side"
+          }
+        ],
         "muscles": {
           "chest": 1,
           "front-delts": 0.4,
@@ -72,6 +78,16 @@
         ],
         "bodyweight": true,
         "step": 1.25,
+        "loads": [
+          {
+            "w": 20,
+            "t": "Load 20"
+          },
+          {
+            "w": 30,
+            "t": "Load 25 + 5"
+          }
+        ],
         "muscles": {
           "abs": 1,
           "hip-flexors": 0.4,

@@ -182,6 +182,14 @@ struct RestView: View {
                         // The lowest line, where the 45-49 mm screens round off: "62.5 kg × 8" lost its 6 there.
                         .padding(.leading, bigCase ? 10 : 0) // by the case, not the text size (roomy is off at the largest sizes)
                 }
+                if let load = store.nextLoad { // the rest is when the plates go on
+                    Text(verbatim: load)
+                        .font(.system(.footnote, design: .rounded).weight(.semibold).monospacedDigit())
+                        .foregroundStyle(accent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .padding(.horizontal, bigCase ? 14 : 0)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4) // trailing too: the workout time sat on the right edge (42 mm Series 12)

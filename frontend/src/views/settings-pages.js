@@ -39,6 +39,8 @@ export const PAGES = {
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
   // The phone app's own list of what it sent where this session (lib/net-log.js, views/NetworkLog.jsx).
+  // Which kinds of equipment take plates (lib/plates.ts LOAD_EQ_ROWS), under Equipment.
+  loading: { title: 'Plate loading by equipment', icon: 'plate', tint: 'var(--orange)', parent: 'equipment', kw: 'plate loaded plates cable pulley machine smith dumbbell barbell per side single stack' },
   // The weight step per kind of equipment (lib/weight-step.js EQ_STEP_ROWS), under Weight step.
   steps: { title: 'Weight step by equipment', icon: 'steps', tint: 'var(--teal)', parent: 'units', kw: 'step increment equipment barbell dumbbell kettlebell cable machine bodyweight belt vest added load 2.5 5 10' },
   network: { title: 'Network log', icon: 'shield', tint: 'var(--green)', parent: 'about', kw: 'network log requests privacy internet offline connections traffic tracking telemetry data sent who what' },
@@ -257,6 +259,12 @@ export const SEARCH = [
   { page: 'units', title: 'Weight decimals', icon: 'ruler', tint: 'var(--teal)', kw: 'decimals precision microplates rounding' },
   { page: 'units', title: 'Weight step', icon: 'steps', tint: 'var(--teal)', kw: 'step increment microplates 0.1 0.25 every exercise all exercises at once' },
   { page: 'units', title: 'Weight step by equipment', icon: 'steps', tint: 'var(--teal)', kw: 'step increment equipment barbell dumbbell kettlebell cable machine bodyweight belt vest added load' },
+  { page: 'equipment', title: 'Plate loading by equipment', icon: 'plate', tint: 'var(--orange)', kw: 'plate loaded plates cable pulley machine smith dumbbell barbell per side single stack' },
+  { page: 'loading', title: 'Barbells', icon: 'plate', tint: 'var(--orange)', kw: 'barbell bar ez trap plates per side single stack plate loaded' },
+  { page: 'loading', title: 'Smith machine', icon: 'plate', tint: 'var(--orange)', kw: 'smith plates per side single stack plate loaded' },
+  { page: 'loading', title: 'Dumbbells', icon: 'plate', tint: 'var(--orange)', kw: 'dumbbell handle plates per side single stack plate loaded' },
+  { page: 'loading', title: 'Cables', icon: 'plate', tint: 'var(--orange)', kw: 'cable pulley plates per side single stack plate loaded' },
+  { page: 'loading', title: 'Machines', icon: 'plate', tint: 'var(--orange)', kw: 'machine lever hammer plates per side single stack plate loaded' },
   { page: 'steps', title: 'Barbells', icon: 'steps', tint: 'var(--teal)', kw: 'barbell bar ez trap bar smith landmine step increment' },
   { page: 'steps', title: 'Dumbbells and kettlebells', icon: 'steps', tint: 'var(--teal)', kw: 'dumbbell dumbbells kettlebell bells step increment' },
   { page: 'steps', title: 'Cables', icon: 'steps', tint: 'var(--teal)', kw: 'cable pulley stack step increment' },

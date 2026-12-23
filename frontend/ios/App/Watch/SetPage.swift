@@ -65,6 +65,7 @@ struct SetPanel: View {
         let fit = room(entry, ref: ref, row: row, fixing: fixing, height: height)
         let partnerLine = fit.partner
         let lastLine = fit.last
+        let loadLine = fit.load ? entry.load(for: value(.weight)) : nil
         let twoLines = fit.twoLines
         VStack(spacing: 3) {
             // The set's lines move with ‹ › (Motion.nudge); the arrows and the button stay still.
@@ -115,6 +116,14 @@ struct SetPanel: View {
                     numbers(entry, row: row, unit: unit).frame(maxHeight: .infinity)
                 }
                 if fixing, !row.warmup, !entry.isCardio, let kind = store.effortKind { fixEffort(kind) }
+                if let load = loadLine {
+                    Text(verbatim: load)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundStyle(store.accent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .dynamicTypeSize(...DynamicTypeSize.large)
+                }
                 if lastLine, !fixing, !row.warmup, store.show.showLast, let last = entry.last, !last.isEmpty {
                     Text("Last time: \(last)")
                         .font(.system(size: 12, design: .rounded))
@@ -132,17 +141,20 @@ struct SetPanel: View {
     }
 
     /// "Set 2 of 4" and what kind of set: warm-up, the side up, done (when it is a fix).
-    /// What fits, in order of use: the superset's partner on a line of its own, last time, a
+    /// What fits, in order of use: the superset's partner on a line of its own, how to load it, last time, a
     /// second line for a long name. The set's place line, the boxes and the button always do.
-    private func room(_ entry: Entry, ref: SetRef, row: SetRow, fixing: Bool, height: CGFloat) -> (partner: Bool, last: Bool, twoLines: Bool) {
-        guard !typeSize.isAccessibilitySize else { return (false, false, false) }
+    private func room(_ entry: Entry, ref: SetRef, row: SetRow, fixing: Bool, height: CGFloat) -> (partner: Bool, load: Bool, last: Bool, twoLines: Bool) {
+        guard !typeSize.isAccessibilitySize else { return (false, false, false, false) }
         var spare = height - 146
         let partner = partnerNames(ref.entry) != nil && spare >= 15
         if partner { spare -= 15 }
+        // By the exercise, not this weight: turning the Crown must not move the boxes.
+        let load = !fixing && !(entry.loads ?? []).isEmpty && spare >= 15
+        if load { spare -= 15 }
         let hasLast = !fixing && !row.warmup && store.show.showLast && !(entry.last ?? "").isEmpty
         let last = hasLast && spare >= 14
         if last { spare -= 14 }
-        return (partner, last, spare >= 20)
+        return (partner, load, last, spare >= 20)
     }
 
     /// The exercise's name at one size; one line is used only when it fits whole (ViewThatFits).

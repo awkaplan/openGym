@@ -39,7 +39,8 @@ import { EXIDX, imgSrc, figureOf, wireScriptOf, wireStillSrc } from './exercises
 import { t } from './i18n.js'
 import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
-import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
+import { viewRow, exUnitTag, exUnitOf, exView } from './ex-unit.js'
+import { setupsFor } from './weight-setups.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
@@ -170,7 +171,11 @@ function setExtras (S, A, entryIdx, setIdx, needs, withAdj) {
   const kind = kindOf(e, s)
   if (kind !== 'lift') out.kd = kind
   const plain = plainLift(e, s)
-  const details = detailsFor(G, kind).map(k => DETAIL_TILE[k] || k)
+  // How to load it: by default only for an exercise with setups of its own (lib/weight-setups.ts), so
+  // the plates of every lift do not push the heart rate off a small surface. Customise has it for all.
+  const picked = detailsFor(G, kind)
+  if (kind === 'lift' && !G.kinds.lift?.d && setupsFor(exView(S, e.id), e.id).length) picked.push('plates')
+  const details = picked.map(k => DETAIL_TILE[k] || k)
   const keys = [...(plain ? ['weight', 'reps'] : []), ...details]
   const btns = workButtons(G, kind, { bw: bodyweightOf(e) })
   if (btns.includes('effort') && !keys.includes('effort')) keys.push('effort')

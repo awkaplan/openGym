@@ -55,8 +55,9 @@ function mount(entries, patch = {}) {
   act(() => root.render(<MemoryRouter><Workout /></MemoryRouter>))
 }
 
+// Without the "Automatic" / "Your setup" at the end, which has a test of its own.
 const lines = () => [...container.querySelectorAll('.plateline')].map(el => ({
-  text: el.querySelector('span').textContent,
+  text: el.querySelector('span').textContent.replace(/ · (Automatic(, makes [^·]+?)?|Your setup)(?=$| · )/, ''),
   moves: el.querySelector('.moves')?.textContent ?? null,
 }))
 
@@ -108,6 +109,13 @@ describe('plate line under set rows', () => {
       { text: 'Bar only', moves: null },
       { text: '25 per side', moves: '+25' },
     ])
+  })
+
+  it('says whether the plates are your setup or worked out, and which ones you do not own', () => {
+    const src = () => [...container.querySelectorAll('.plateline .src')].map(el => el.textContent)
+    mount([entry(SQUAT, [warm(45), work(95), work(235)], { w: 235 })], { plates: { lb: { 45: 1, 25: 1, _ts: 1 } }, weightSetups: { [SQUAT]: { lb: [[45, 25, 25]], _ts: 1 } } })
+    expect(src()).toEqual(['Automatic', 'Your setup'])   // the empty bar has no plates to speak of
+    expect(container.querySelector('.plateline .short').textContent).toBe('You own too few: 25 lb')
   })
 
   it('what the inventory cannot make says how much is short', () => {

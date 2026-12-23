@@ -12,7 +12,8 @@ import { weighInOff } from './lib/weigh-in-check.js'
 import { searchWithBrands } from './lib/brand-search.js'
 import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, byCategories, byEquipment, togglePick, smOf, warmSearch, similarExercises, exOr, isAssisted, betterWeight, beatsWeight, isCustomEx } from './lib/exercises.ts'
 import { exerciseCopy } from './lib/exercise-copy.ts'
-import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
+import { activeProfile, exAvailable, ALL_EQUIPMENT, profileEquipment, kitOf, knownKit } from './lib/equipment.js'
+import { saveGym } from './lib/equipment-write.ts'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
@@ -22,8 +23,11 @@ import { isoRun, ltrRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, dayOverridden, workoutDay, workoutVolume, bandCountOf, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres } from './lib/history.ts'
-import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
-import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.ts'
+import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicksFor, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
+import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, loadFrame, inventoryFor, baseWeightFor, dropGrid, defaultLoadKind, tooFewFor, loadKindOf } from './lib/plates.ts'
+import { setupsFor, setupSum, withSetup, withoutSetup, cleanSetup, SETUP_PLATES_MAX } from './lib/weight-setups.ts'
+import { stackText, fewText } from './lib/plate-text.js'
+import PlateSide from './components/PlateSide.jsx'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep, vibrate } from './lib/sound.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
@@ -1111,9 +1115,9 @@ function BarWeightEditor({ ex, cfg, extra }) {
   // a dumbbell's cfg-less 'none' is what a dumbbell row derives, and storing it would freeze
   // 'none' onto the exercise everywhere, override the 'single' an added-weight entry derives,
   // and leave no pick that takes the key off again.
-  const defaults = cfg ? [loadKindFor(null, ctx)]
-    : isBodyweightEq(ex.id) ? [true, false].map(b => loadKindFor(null, { id: ex.id, bodyweight: b }))
-    : [loadKindFor(null, ctx)]
+  const defaults = cfg ? [defaultLoadKind(st, ctx)]
+    : isBodyweightEq(ex.id) ? [true, false].map(b => defaultLoadKind(st, { id: ex.id, bodyweight: b }))
+    : [defaultLoadKind(st, ctx)]
   // Picking what the equipment already implies puts the exercise back on it (a stamped null,
   // lib/plates.js), so a later change of the equipment's own default still reaches it.
   const setKind = k => update(s => {
@@ -1136,11 +1140,13 @@ function BarWeightEditor({ ex, cfg, extra }) {
   })
   return <>
     <Segmented className="seg-inline" value={kind} onChange={setKind}
-      options={[{ value: 'pairs', label: t('Per side') }, { value: 'single', label: t('Single stack') }, { value: 'none', label: t('Off') }]} />
+      options={[ex.eq === 'dumbbell' && kind !== 'pairs' ? { value: 'dumbbell', label: t('Plate-loaded') } : { value: 'pairs', label: t('Per side') },
+        { value: 'single', label: t('Single stack') }, { value: 'none', label: t('Off') }]} />
     <div className="small dim" style={{ margin: '8px 0 12px' }}>
       {kind === 'pairs' ? t('Plates split over both sides of a bar.')
         : kind === 'single' ? t('One stack: a belt, a landmine, a plate-loaded machine, a sled.')
-          : t('No plate line under the sets.')}
+          : kind === 'dumbbell' ? t('Plates on both ends of a dumbbell handle.')
+            : t('No plate line under the sets.')}
     </div>
     {kind !== 'none' && <>
       {bar && <div className="list menu-list" style={{ marginBottom: 6 }}>
@@ -1149,23 +1155,87 @@ function BarWeightEditor({ ex, cfg, extra }) {
         </Row>
       </div>}
       {!noBar && <div className="row cfgrow" style={{ marginBottom: 6 }}>
-        <Stepper label={bar ? t('Bar ({0})', st.unit) : t('Base weight ({0})', st.unit)} value={base} step={2.5} onChange={setBar} />
+        <Stepper label={bar ? t('Bar ({0})', st.unit) : kind === 'dumbbell' ? t('Handle ({0})', st.unit) : t('Base weight ({0})', st.unit)} value={base} step={2.5} onChange={setBar} />
       </div>}
       {bar && !noBar && <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto', marginBottom: 6 }}>
-        {[...new Set([def, ...barPicks(st.unit)])].map(w => <button key={w} className={'chip nocap' + (base === w ? ' on' : '')}
+        {[...new Set([def, ...barPicksFor(st)])].map(w => <button key={w} className={'chip nocap' + (base === w ? ' on' : '')}
           aria-pressed={base === w} onClick={() => pickBar(w)}>{fmtNum(w) + ' ' + st.unit}</button>)}
       </div>}
       <div className="small dim" style={{ marginBottom: bar ? 10 : 18 }}>
         {noBar ? t('Plates are counted from 0. Turn this off for the default ({0}).', fmtNum(def) + ' ' + st.unit)
           : bar ? (explicit ? t('Set to 0 to go back to the default ({0}).', fmtNum(def) + ' ' + st.unit) : mine ? t('Your bar for this type, set in Your bars.') : t('Default for this bar type.'))
-            : t('The machine or sled itself, before any plate goes on. 0 if it is all plates.')}
+            : kind === 'dumbbell' ? t('The empty handle of one dumbbell, before any plate goes on.')
+              : t('The machine or sled itself, before any plate goes on. 0 if it is all plates.')}
         {extra ? ' ' + extra : ''}
       </div>
       {/* The profile-wide side of it: one bar weight per type, for every exercise without its own. */}
       {bar && <div className="list menu-list" style={{ marginBottom: 18 }}>
         <Row icon="barbell" title={t('Your bars')} subtitle={t('Set the bar once for every exercise of a type.')} accessory="chevron" onClick={() => barDefaultsSheet()} />
       </div>}
+      <SetupEditor ex={ex} cfg={ctx} st={st} />
     </>}
+  </>
+}
+
+// The exercise's own weight setups (lib/weight-setups.ts): how many of which plates go on ONE side.
+// Each is listed under the weight it comes to with this bar. Sizes
+// are the ones the plate list has, plus any typed here: a machine can have plates of its own.
+function SetupEditor({ ex, cfg, st }) {
+  const unit = st.unit === 'lb' ? 'lb' : 'kg'
+  const { kind, base, ends } = loadFrame(st, cfg)
+  const setups = setupsFor(st, ex.id)
+  // { plates, was }: the side being put together, and the sum of the setup it was opened from.
+  const [draft, setDraft] = useState(null)
+  const [extra, setExtra] = useState([])
+  const [size, setSize] = useState(null)
+  const total = plates => fmtNum(Math.round((base + ends * setupSum(plates)) * 100) / 100) + ' ' + unit
+  const line = plates => (kind === 'single' ? stackText(plates) : t('{0} per side', stackText(plates)))
+  // A setup that needs plates you do not own is kept and shown, and says so.
+  const few = plates => { const f = fewText(tooFewFor(st, cfg, plates), unit); return f && <span style={{ display: 'block', color: 'var(--orange)' }}>{f}</span> }
+  const store = fn => update(s => { s.weightSetups = fn({ unit, weightSetups: s.weightSetups }) })
+  if (!draft) return <>
+    <h4 className="sec">{t('Your setups')}</h4>
+    <div className="small dim" style={{ marginBottom: 10 }}>
+      {t('How you load this exercise, one side at a time. A set at that weight shows your setup. Any other weight is worked out from your plates.')}
+    </div>
+    {setups.length > 0 && <div className="list menu-list" style={{ marginBottom: 8 }}>
+      {setups.map(p => <Row key={setupSum(p)} icon="plate" title={total(p)} subtitle={<>{line(p)}{few(p)}</>}>
+        <button type="button" className="iconbtn" aria-label={nameIn(t('Edit'), total(p))} onClick={() => setDraft({ plates: p, was: setupSum(p) })}><Icon name="pencil" /></button>
+        <button type="button" className="iconbtn" aria-label={t('Remove {0}', total(p))} onClick={() => store(s => withoutSetup(s, ex.id, setupSum(p)))}><Icon name="xmark" /></button>
+      </Row>)}
+    </div>}
+    <Button icon="plus" onClick={() => setDraft({ plates: [], was: null })} style={{ marginBottom: 18 }}>{t('New setup')}</Button>
+  </>
+  const { plates, was } = draft
+  const sizes = [...new Set([...inventoryFor(st).map(p => p.w), ...plates, ...extra])].sort((a, b) => b - a)
+  const setCount = (w, n) => setDraft(d => ({ ...d, plates: cleanSetup([...d.plates.filter(x => x !== w), ...Array(Math.min(SETUP_PLATES_MAX, Math.max(0, Math.round(n || 0)))).fill(w)]) }))
+  const addSize = () => {
+    const w = Number(size)
+    if (!isPlateSize(w)) { toast(t('Plates come in steps of 0.25. Try another size.')); return }
+    setExtra(x => [...x, w])
+    if (!plates.includes(w)) setCount(w, 1)
+    setSize(null)
+  }
+  const save = () => {
+    store(s => withSetup(was != null && was !== setupSum(plates) ? { ...s, weightSetups: withoutSetup(s, ex.id, was) } : s, ex.id, plates))
+    setDraft(null)
+  }
+  return <>
+    <h4 className="sec">{kind === 'single' ? t('The plates that go on') : t('The plates on one side')}</h4>
+    <PlateSide plates={plates} unit={unit} />
+    <div className="small" aria-live="polite" style={{ margin: '8px 0 12px', textAlign: 'center' }}>{plates.length ? <>{total(plates) + ' · ' + line(plates)}{few(plates)}</> : t('No plates')}</div>
+    {sizes.map(w => <div className="row cfgrow" key={w} style={{ marginBottom: 6 }}>
+      <Stepper label={fmtPlate(w) + ' ' + unit} value={plates.filter(x => x === w).length} step={1} decimal={false} onChange={n => setCount(w, n)} />
+    </div>)}
+    <div className="row" style={{ gap: 8, margin: '10px 0 12px' }}>
+      <NumberField className="input" decimal value={size ?? ''} onChange={setSize}
+        aria-label={t('Another size ({0})', unit)} placeholder={t('Another size ({0})', unit)} onKeyDown={e => { if (e.key === 'Enter') addSize() }} />
+      <Button icon="plus" onClick={addSize} style={{ flex: '0 0 auto', width: 'auto' }}>{t('Add')}</Button>
+    </div>
+    <div className="row" style={{ gap: 8, marginBottom: 18 }}>
+      <Button variant="ghost" className="dim" onClick={() => setDraft(null)}>{t('Cancel')}</Button>
+      <Button variant="primary" disabled={!plates.length} onClick={save}>{t('Save setup')}</Button>
+    </div>
   </>
 }
 
@@ -1461,7 +1531,7 @@ function BarDefaultsSheet({ close }) {
           <Stepper label={name(eq) + ' (' + unit + ')'} value={w} step={unit === 'lb' ? 5 : 2.5} onChange={v => set(eq, v)} />
         </div>
         <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto' }}>
-          {[...new Set([builtIn, ...barPicks(unit)])].map(p => <button key={p} className={'chip nocap' + (w === p ? ' on' : '')}
+          {[...new Set([builtIn, ...barPicksFor(st)])].map(p => <button key={p} className={'chip nocap' + (w === p ? ' on' : '')}
             aria-pressed={w === p} aria-label={nameIn(name(eq), fmtNum(p) + ' ' + unit)} onClick={() => set(eq, p)}>{fmtNum(p) + ' ' + unit}</button>)}
         </div>
       </div>
@@ -1930,6 +2000,9 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
     setPrimaryTaps(current => [...current, value])
     setPrimaries(current => current.includes(value) ? current.filter(m => m !== value) : [...current, value])
   }
+  // How it is loaded (S.loadKind), so plates show from its first set. '' follows its equipment.
+  const [load, setLoad] = useState(() => (existing && loadKindOf(S().loadKind?.[existing.id])) || '')
+  const saveLoad = (s, id) => { if (load !== (loadKindOf(s.loadKind?.[id]) || '')) s.loadKind = withLoadKind(s.loadKind, id, load || null) }
   const toggleSecondary = value => setSecondaries(current => current.includes(value) ? current.filter(m => m !== value) : [...current, value])
   const save = () => {
     const name = n.trim()
@@ -1969,11 +2042,11 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
     if (existing) update(s => { const c = (s.customEx || []).find(x => x.id === id); if (c) {
       c.n = name; c.bp = bp; c.desc = d; c.tg = tg; c.sm = sm; c.muscleGroups = groups; c.primaries = prim; c.secondaries = sm; c.eq = eq
       c.mv = MUSCLE_MODEL
-      extra(c)
+      extra(c); saveLoad(s, id)
     } })
     else {
       id = 'c' + uid()
-      update(s => { const c = { id, n: name, bp, desc: d, tg, sm, muscleGroups: groups, primaries: prim, secondaries: sm, eq, custom: true, mv: MUSCLE_MODEL }; extra(c); (s.customEx = s.customEx || []).push(c) })
+      update(s => { const c = { id, n: name, bp, desc: d, tg, sm, muscleGroups: groups, primaries: prim, secondaries: sm, eq, custom: true, mv: MUSCLE_MODEL }; extra(c); (s.customEx = s.customEx || []).push(c); saveLoad(s, id) })
     }
     // The file goes to the server now rather than after the state's own debounce: another device
     // that sees the reference first shows a tile until it arrives.
@@ -1998,6 +2071,9 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
           Hevy import). It stays a chip of its own, picked, so Save does not stop on "Pick equipment". */}
       {storedEq && <button key={storedEq} className={'chip' + (eq === storedEq ? ' on' : '')} onClick={() => setEq(storedEq)}>{capFirst(t(storedEq))}</button>}
     </div>
+    {bp !== 'cardio' && eq && <SelectRow icon="plate" iconTint="var(--orange)" title={t('Plate loading')} sheetTitle={t('Plate loading')} value={load} onChange={setLoad}
+      options={[{ value: '', label: t('Default') }, ...(eq === 'dumbbell' ? [{ value: 'dumbbell', label: t('Plate-loaded') }] : [{ value: 'pairs', label: t('Per side') }]),
+        { value: 'single', label: t('Single stack') }, { value: 'none', label: t('Off') }]} />}
     <KitChips value={kit} onChange={setKit} known={knownKitList} label={t('Needs your own kit (optional)')} />
     {bp && <>
       {bp !== 'cardio' && <MultiSelectRow title={t('Primary muscle groups')} sheetTitle={t('Primary muscle groups')}
@@ -2421,20 +2497,7 @@ function EquipmentProfileSheet({ profile, close }) {
   const save = () => {
     const name = (nameRef.current.value || '').trim()
     if (!name) { return }
-    update(s => {
-      s.equipProfiles = s.equipProfiles || []
-      const fields = kinds ? machineFields([...checked], kinds) : { equipment: [...checked] }
-      if (profile) {
-        const p = s.equipProfiles.find(x => x.id === profile.id)
-        if (p) { p.name = name; p.equipment = fields.equipment; p.accV = ACC_V; if (fields.machines) p.machines = fields.machines; if (kit.length) p.kit = kit; else delete p.kit }
-      } else {
-        const p = newProfile(name); p.equipment = fields.equipment
-        if (kit.length) p.kit = kit
-        if (fields.machines?.length) p.machines = fields.machines
-        s.equipProfiles.push(p)
-        if (!s.activeEquipId) s.activeEquipId = p.id
-      }
-    })
+    update(s => { saveGym(s, profile?.id ?? null, { name, equipment: [...checked], machines: kinds, kit }) })
     close()
   }
   const summaryOf = kinds ? machinesSummary(machineFields([...checked], kinds)) : machinesSummary(draft)

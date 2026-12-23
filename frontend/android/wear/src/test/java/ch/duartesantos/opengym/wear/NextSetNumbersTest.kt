@@ -23,4 +23,12 @@ class NextSetNumbersTest {
         assertEquals("22 kg × 7", nextSetNumbers(lunge, 0, "kg"))
         assertNull(nextSetNumbers(lunge, 3, "kg"))
     }
+
+    @Test fun howToLoadIt() {
+        val e = Entry("sq", "Squat", sets = listOf(SetRow(w = 155.0, r = 5.0), SetRow(w = 160.0, r = 5.0)), loads = listOf(LoadLine(155.0, "45 + 10 per side")))
+        assertEquals("45 + 10 per side", nextSetLoad(e, 0))
+        assertNull("a weight the phone has not worked out", nextSetLoad(e, 1))
+        assertNull("an older phone", nextSetLoad(e.copy(loads = null), 0))
+        assertNull(nextSetLoad(e, 9))
+    }
 }

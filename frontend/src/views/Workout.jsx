@@ -14,8 +14,8 @@ import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
-import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
-import { plateText } from '../lib/plate-text.js'
+import { loadKindFor, baseWeightFor, loadFor, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
+import { plateText, sourceText, fewText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst } from '../lib/format.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
@@ -577,8 +577,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const plateLoading = mode === 'reps' && !editing
   const loadKind = plateLoading ? loadKindFor(S, cfg) : 'none'
   const base = baseWeightFor(S, entry.id)
-  const loadSeq = loadKind === 'none' ? [] : (() => {
-    const inv = inventoryFor(S)
+  // 'none' can still have a line: a pair of dumbbells says what is in each hand (lib/plates.ts loadFor).
+  const loadSeq = !plateLoading ? [] : (() => {
     const out = []
     entry.sets.forEach((s, i) => {
       let w = s.w
@@ -587,8 +587,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         if (L && R && L !== R) return
         w = L || R
       }
-      out.push({ key: String(i), load: rowLoad(loadKind, w, base, inv) })
-      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, load: rowLoad(loadKind, d.w, base, inv) }))
+      out.push({ key: String(i), load: loadFor(S, { ...cfg, id: entry.id }, w) })
+      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, load: loadFor(S, { ...cfg, id: entry.id }, d.w) }))
     })
     return out
   })()
@@ -596,6 +596,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // not a "Bar 50 lb".
   const loadSummary = loadKind === 'none' ? t('Off')
     : loadKind === 'single' ? t('Single stack')
+      : loadKind === 'dumbbell' ? t('Plate-loaded')
       : !usesBar(ex) ? t('Per side')
         : base > 0 ? t('Bar {0}', fmtNum(base) + ' ' + S.unit) : t('No bar')
   // The line under a set row (or a drop sub-row): shown on the first loaded row and whenever the
@@ -617,7 +618,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const moves = d ? [...d.strip.map(w => '−' + fmtPlate(w)), ...d.add.map(w => '+' + fmtPlate(w))] : []
     return <div className="plateline">
       <Icon name="plate" />
-      <span>{text}{L.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(L.missing) + ' ' + S.unit)}</span></>}</span>
+      <span>{text}{L.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(L.missing) + ' ' + S.unit)}</span></>}
+        {sourceText(L, S.unit) && <> · <span className="src">{sourceText(L, S.unit)}</span></>}
+        {L.few && <> · <span className="short">{fewText(L.few, S.unit)}</span></>}</span>
       {moves.length > 0 && <span className="moves">{moves.join(' ')}</span>}
     </div>
   }

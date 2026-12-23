@@ -144,6 +144,7 @@ import ch.duartesantos.opengym.wear.DailyForm
 import ch.duartesantos.opengym.wear.RoundEdge
 import ch.duartesantos.opengym.wear.TitleFit
 import ch.duartesantos.opengym.wear.WorkoutSummary
+import ch.duartesantos.opengym.wear.nextSetLoad
 import ch.duartesantos.opengym.wear.nextSetNumbers
 import ch.duartesantos.opengym.wear.nudge
 
@@ -721,6 +722,9 @@ fun SetPanel(onScreen: Boolean) {
         if (tight) spare += 28 - 8 + 22 + (if (effortKind != null) 8 else 0)
         val partnerLine = partners != null && spare >= 18
         if (partnerLine) spare -= 18
+        // By the exercise, not this weight: turning the crown must not move the boxes.
+        val loadLine = !fixing && !e.loads.isNullOrEmpty() && spare >= 18
+        if (loadLine) spare -= 18
         val hasLast = !fixing && !row.warmup && s.settings.show?.showLast != false && !e.last.isNullOrEmpty()
         val lastLine = hasLast && spare >= 18
         if (lastLine) spare -= 18
@@ -771,6 +775,7 @@ fun SetPanel(onScreen: Boolean) {
                         }
                     }
                     if (effortLine && effortKind != null) FixEffort(effortKind, fix)
+                    if (loadLine) e.loadFor(value(Field.W))?.let { LoadText(it) }
                     if (lastLine) Quiet(stringResource(R.string.last_time, e.last ?: ""), 12.sp, lines = 1)
                 }
             }
@@ -1082,6 +1087,13 @@ private fun RestShiftCircle(shift: Int) {
     }
 }
 
+/** How to load a set, one side at a time (the phone's plate line). */
+@Composable
+private fun LoadText(text: String) {
+    Text(text, color = LocalAccent.current.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+}
+
 /** "Up next: Bench Press, set 3/4 · Left", and under it what to load (#911). */
 @Composable
 private fun UpNext(roomy: Boolean) {
@@ -1098,6 +1110,7 @@ private fun UpNext(roomy: Boolean) {
         (side?.let { " · " + stringResource(if (it == "L") R.string.left else R.string.right) } ?: "")
     val set = e.name + tail
     val numbers = nextSetNumbers(e, si, w.unit)
+    val load = nextSetLoad(e, si) // the rest is when the plates go on
     // The workout's time (#1100), standing still while the phone has the workout paused.
     val time: @Composable () -> Unit = {
         WearStore.workoutStart()?.let { start ->
@@ -1116,6 +1129,7 @@ private fun UpNext(roomy: Boolean) {
         }
         Quiet(set, 12.sp, lines = 2)
         numbers?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, style = Og.Number) }
+        load?.let { LoadText(it) }
     } else {
         // A 40/41 mm watch has two lines for it (measured on the emulator): "Up next: the set", then what to load and the time.
         // A long name gives way with "…"; the count after it stays in view (seen on a 40 mm watch: "set 1/3" was cut off).
@@ -1131,6 +1145,7 @@ private fun UpNext(roomy: Boolean) {
             numbers?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, style = Og.Number, modifier = Modifier.weight(1f, fill = false)); Spacer(Modifier.width(8.dp)) }
             time()
         }
+        load?.let { LoadText(it) }
     }
 }
 

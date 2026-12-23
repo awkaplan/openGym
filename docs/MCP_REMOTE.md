@@ -123,14 +123,14 @@ preview writes with `dry_run`, save after the user agrees.
 
 | Tool | Needs |
 |---|---|
-| list_routines, get_routine, preview_session, get_week_plan, get_programme | Plans: See |
+| list_routines, get_routine, preview_session, get_week_plan, get_programme, get_loading, get_equipment | Plans: See |
 | list_workouts, get_workout, estimate_1rm, muscle_balance | Workouts: See |
 | search_exercises | Workouts or Plans: See (the library, not your data) |
 | list_favourites | Workouts or Plans: See (the exercises you starred) |
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
 | log_workout, update_workout, delete_workout | Workouts: Change directly |
-| create_routine, update_routine, delete_routine, create_exercise, plan_day | Plans: Change directly |
+| create_routine, update_routine, delete_routine, create_exercise, plan_day, set_loading, set_equipment, set_gym | Plans: Change directly |
 | log_bodyweight | Body weight: Change directly |
 
 `update_routine` and `update_workout` with `expected_revision`, and `delete_routine` and

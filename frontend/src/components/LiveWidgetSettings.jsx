@@ -10,6 +10,7 @@ import { platformNow } from '../lib/platform-now.js'
 import { ACTIONS } from '../lib/live-layout.js'
 import { liveStatus, tryLive, endTryLive, TRY_SECONDS, liveOff, setLiveOff, askLiveNotifications } from '../lib/live-activity.js'
 import { openAppSettings } from '../lib/gym-reminder.js'
+import { isOn } from '../lib/modules.js'
 import { recordHintsOn } from '../lib/set-records.js'
 import { glanceOf, glanceView, shortOf, isDefaultGlance, normalizeGlance, KINDS, KIND_DETAILS, KIND_BUTTONS, detailsFor, workButtons } from '../lib/live-glance.js'
 import { sampleLive, sampleIds, sampleLabel, sampleBase } from '../lib/live-samples.js'
@@ -33,7 +34,7 @@ const SURFACES = [
 ]
 const surfaceName = id => SURFACES.find(x => x.id === id)?.label() || ''
 export const kindName = k => ({ lift: t('Strength'), band: t('Bands'), hold: t('Holds'), cardio: t('Cardio'), carry: t('Carries') })[k]
-const detailName = k => ({ effort: t('Effort'), record: t('Record hint'), partner: t('Superset partner'), equip: t('Equipment'), notes: t('Notes') })[k]
+const detailName = k => ({ effort: t('Effort'), record: t('Record hint'), partner: t('Superset partner'), equip: t('Equipment'), plates: t('Plate loading'), notes: t('Notes') })[k]
 // The three moments of the main page. The kinds (a hold, cardio, a carry, a band, a superset) are
 // previewed where they are set up, on Per exercise type.
 const MOMENTS = ['strength', 'rest', 'done']
@@ -465,7 +466,7 @@ export function LiveWidgetCustomise () {
     useUI.getState().toast(t('Back to the defaults.'), { action: t('Undo'), onAction: () => update(s => { if (before == null) delete s.liveWidget; else s.liveWidget = before }) })
   }
   const toggle = (list, k) => (list.includes(k) ? list.filter(x => x !== k) : [...list, k])
-  const detailKeys = KIND_DETAILS[kind].filter(k => (k !== 'effort' || effortOn) && (k !== 'record' || recordHintsOn(S)))
+  const detailKeys = KIND_DETAILS[kind].filter(k => (k !== 'effort' || effortOn) && (k !== 'record' || recordHintsOn(S)) && (k !== 'plates' || isOn(S, 'plates')))
   const buttonKeys = KIND_BUTTONS[kind].filter(k => k !== 'effort' || effortOn)
   return <div className="gl-settings">
     <div className="gl-preview-head">

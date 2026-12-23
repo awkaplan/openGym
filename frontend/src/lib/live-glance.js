@@ -45,7 +45,7 @@ export const DEFAULTS = Object.freeze({
 // What "Customise" offers per kind: the details (keys of lib/live-tiles.js setValues) and the
 // buttons a set of that kind can use. Log set is always there and is not a choice.
 export const KIND_DETAILS = {
-  lift: ['effort', 'record', 'partner', 'equip', 'notes'],
+  lift: ['effort', 'plates', 'record', 'partner', 'equip', 'notes'],
   band: ['effort', 'record', 'partner', 'notes'],
   hold: ['partner', 'equip', 'notes'],
   cardio: ['partner', 'notes'],

@@ -118,7 +118,13 @@ data class Entry(
     val unit: String? = null,
     /** What it trains, with the phone's weights (1 main, 0.4 helper). Older phones never send it. */
     val muscles: Map<String, Double>? = null,
+    /** How to load each weight of its sets, one side at a time, in the phone's words. Older phones never send it. */
+    val loads: List<LoadLine>? = null,
 ) {
+    /** How to load [weight] ("2 × 45 + 10 per side"); null for one the phone has not worked out. */
+    fun loadFor(weight: Double?): String? =
+        if (weight == null || weight <= 0) null else loads?.firstOrNull { Math.abs(it.w - weight) < 0.005 }?.t
+
     val isTimed get() = mode == "time"
     val isCardio get() = mode == "cardio"
     val isBodyweight get() = bodyweight == true
@@ -132,6 +138,10 @@ data class Entry(
     /** The step the weight moves in: the phone's, else 2.5 kg / 5 lb. */
     fun stepOr(workoutUnit: String) = step?.takeIf { it > 0 } ?: if (weightUnit(workoutUnit) == "lb") 5.0 else 2.5
 }
+
+/** One weight and how to load it. */
+@Serializable
+data class LoadLine(val w: Double = 0.0, val t: String = "")
 
 @Serializable
 data class BestSet(val w: Double? = null, val r: Double? = null, val sec: Double? = null)
@@ -235,6 +245,12 @@ fun nextSetNumbers(e: Entry, si: Int, workoutUnit: String): String? {
         return if (times != null) "$kg $times" else kg
     }
     return times
+}
+
+/** How to load set `si` of `e`, the side's own weight on a per-side set (Apple Watch: SessionStore.nextLoad). */
+fun nextSetLoad(e: Entry, si: Int): String? {
+    val s = e.sets.getOrNull(si) ?: return null
+    return e.loadFor(s.sideUp?.let { s.sides?.get(it)?.w } ?: s.w)
 }
 
 private fun fmtNum(v: Double): String {
